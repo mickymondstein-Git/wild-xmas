@@ -158,12 +158,13 @@ export const saveSpin = (api, roomId, plan) =>
 
 /** Spiel starten: Inhalte laden, Anfangszustand schreiben, TV umschalten. */
 /**
- * Eigene Inhalte eines Spiels als Liste. Gespeichert sind sie entweder als
+ * Eigene Inhalte eines Spiels als Liste. Sie gehören zum Spiel (library/{spiel})
+ * und gelten für jeden Abend, bis sie ausgetauscht werden. Gespeichert sind sie entweder als
  * Liste (JSON-Upload) oder als Objekt mit Schlüsseln (z. B. Bilder aus dem
  * Bild-Editor, sortiert nach n). Jedes Element bekommt seinen Schlüssel als _key.
  */
 export function contentItems(state, gameId) {
-  const c = state.hostOnly?.content?.[gameId];
+  const c = state.library?.[gameId];
   if (!c) return [];
   if (Array.isArray(c)) return c.filter(Boolean);
   return Object.entries(c)
@@ -263,7 +264,8 @@ export function endEvening(api, roomId) {
 export const reopenEvening = (api, roomId) => api.update(`${room(roomId)}/meta`, { view: 'hub', endedAt: null });
 
 /* ---------------------------------------------------------------------
-   Inhalte (Fragen/Begriffe) – liegen NUR in hostOnly, nie im Repo
+   Inhalte (Fragen/Begriffe/Bilder) – liegen in library/{spiel}, nie im Repo.
+   Sie gehören zum Spiel, nicht zu einem Abend.
    --------------------------------------------------------------------- */
 
 /**
@@ -271,14 +273,14 @@ export const reopenEvening = (api, roomId) => api.update(`${room(roomId)}/meta`,
  * Format: { "<spiel-id>": [ … ], … }
  * Liefert Liste von Meldungen pro Spiel.
  */
-export async function uploadContent(api, roomId, raw, games) {
+export async function uploadContent(api, raw, games) {
   const report = [];
   const upd = {};
   for (const g of games) {
     if (!(g.id in raw)) continue;
     const res = g.validateContent(raw[g.id]);
     if (res.ok) {
-      upd[`content/${g.id}`] = res.items;
+      upd[g.id] = res.items;
       report.push({ ok: true, text: `${g.icon} ${g.title}: ${g.contentLabel(res.items.length)} geladen` });
     } else {
       report.push({ ok: false, text: `${g.icon} ${g.title}: ${res.error}` });
@@ -286,8 +288,8 @@ export async function uploadContent(api, roomId, raw, games) {
   }
   const unknown = Object.keys(raw).filter((k) => !games.some((g) => g.id === k));
   for (const k of unknown) report.push({ ok: false, text: `„${k}“ ist kein bekanntes Spiel – ignoriert.` });
-  if (Object.keys(upd).length) await api.update(`hostOnly/${roomId}`, upd);
+  if (Object.keys(upd).length) await api.update('library', upd);
   return report;
 }
 
-export const clearContent = (api, roomId, gameId) => api.remove(`hostOnly/${roomId}/content/${gameId}`);
+export const clearContent = (api, gameId) => api.remove(`library/${gameId}`);

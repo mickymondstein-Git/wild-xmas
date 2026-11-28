@@ -13,12 +13,12 @@ const ID = 'bild-haeppchen';
 
 export default function mount(el, ctx) {
   const { esc, patch, toast, confirmDialog } = ctx.ui;
-  const base = `hostOnly/${ctx.roomId}/content/${ID}`;
+  const base = `library/${ID}`;     // gehört zum Spiel, gilt für jeden Abend
 
   el.innerHTML = `
     <div class="bh-ce">
-      <p class="small">Fotos werden automatisch verkleinert und nur in diesem Raum gespeichert
-        (nur für die Moderation sichtbar). Der <b>Dateiname wird zur Lösung</b>, z. B. <code>Helene Fischer.jpg</code>.
+      <p class="small">Die Bilder gehören zum Spiel und gelten an <b>jedem Abend</b>, bis du sie austauschst.
+        Sie werden automatisch verkleinert und sind nur für die Moderation sichtbar. Der <b>Dateiname wird zur Lösung</b>, z. B. <code>Helene Fischer.jpg</code>.
         Eine Nummer vorne legt die Reihenfolge fest und wird weggelassen: <code>03 Eiffelturm.jpg</code> → „Eiffelturm“.</p>
       <div class="bh-ce-adds">
         <label class="btn btn-block btn-green bh-ce-add">📁 Ganzen Ordner importieren
@@ -34,7 +34,7 @@ export default function mount(el, ctx) {
   const prog = el.querySelector('.bh-ce-progress');
 
   const items = () => {
-    const c = ctx.state.hostOnly?.content?.[ID];
+    const c = ctx.state.library?.[ID];
     if (!c || Array.isArray(c)) return [];
     return Object.entries(c).map(([k, v]) => ({ ...v, key: k })).sort((a, b) => (a.n || 0) - (b.n || 0));
   };
@@ -126,7 +126,7 @@ export default function mount(el, ctx) {
     const its = items();
     const i = its.findIndex((x) => x.key === b.dataset.key);
     if (b.dataset.act === 'del') {
-      if (!(await confirmDialog('Bild löschen?', `„${its[i]?.antwort || 'Ohne Lösung'}“ wird aus diesem Raum entfernt.`, 'Löschen', 'btn-red'))) return;
+      if (!(await confirmDialog('Bild löschen?', `„${its[i]?.antwort || 'Ohne Lösung'}“ wird aus dem Spiel entfernt (für alle Abende).`, 'Löschen', 'btn-red'))) return;
       await ctx.api.remove(`${base}/${b.dataset.key}`);
     }
     if (b.dataset.act === 'up' || b.dataset.act === 'down') {

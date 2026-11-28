@@ -121,7 +121,8 @@ Die Regeln stehen in der Datei `database.rules.json`.
 - **Moderation** sind Admins sowie Geräte mit dem geheimen Moderations-Link. Nur sie steuern das Spiel, vergeben Punkte und verwalten Teams.
 - **Spieler** dürfen nur ihren eigenen Eintrag (Name, Emoji, Team) ändern. Nach Schließen der Lobby dürfen sie sich nicht mehr selbst freischalten oder das Team wechseln.
 - **Buzzer:** Ein Buzz kann nur geschrieben werden, solange noch keiner da ist, der Buzzer freigegeben ist und die Person nicht gesperrt ist. So ist garantiert, dass wirklich nur der Erste zählt.
-- **Bilder für Unwrapped** liegen ebenfalls in `hostOnly/…`. Erst wenn ein Bild drankommt, gibt die Moderation genau dieses eine unter `rooms/{id}/gameMedia` für den TV frei.
+- **Eigene Inhalte** (Fragen, Bilder) liegen spielweise in `library/…` und gelten für jeden Abend. Lesen und ändern dürfen sie nur Admins und die Moderation des **aktiven** Abends.
+- **Bilder für Unwrapped** liegen dort ebenfalls. Erst wenn ein Bild drankommt, gibt die Moderation genau dieses eine unter `rooms/{id}/gameMedia` für den TV frei.
 - **Fragen und Lösungen** (`hostOnly/…`) kann nur die Moderation lesen. **Geheime Begriffe** für einzelne Personen (`private/{id}`) kann nur diese Person lesen. TV und Handys sehen also nie mehr, als sie sollen.
 
 ---
@@ -215,13 +216,13 @@ Format: **eine** JSON-Datei mit einem Abschnitt pro Spiel.
 }
 ```
 
-In der Moderation gehst du auf ⚙️ **Raum → 📂 JSON-Datei hochladen**. Die Inhalte werden nur in diesem Raum gespeichert und sind nur für die Moderation lesbar. Hast du für ein Spiel nichts hochgeladen, nimmt die App die Beispielinhalte aus dem Repo (`games/<spiel>/beispiel.json`).
+In der Moderation gehst du auf ⚙️ **Raum → 📂 JSON-Datei hochladen**. Die Inhalte gehören zum **Spiel**, nicht zum Abend: Sie gelten an jedem Abend, bis du sie austauschst oder unter ⚙️ Raum → Inhalte löschst. Lesbar sind sie nur für die Moderation. Hast du für ein Spiel nichts hochgeladen, nimmt die App die Beispielinhalte aus dem Repo (`games/<spiel>/beispiel.json`).
 
 **Fotos für Unwrapped** lädst du nicht per JSON hoch, sondern direkt am Tablet: ⚙️ **Raum → Inhalte → 🖼️ Bilder verwalten**.
 
 1. Lege die Bilder in einen Ordner auf deinem PC, am besten `inhalte/unwrapped/` im Projektordner (Git ignoriert ihn, nichts davon landet im öffentlichen Repo).
 2. **Der Dateiname ist die Lösung:** `Helene Fischer.jpg` → „Helene Fischer“. Eine Nummer vorne legt die Reihenfolge fest und wird weggelassen: `03 Eiffelturm.jpg` → „Eiffelturm“.
-3. In der Moderation am PC: **📁 Ganzen Ordner importieren** und den Ordner wählen – oder den Ordner einfach ins Fenster ziehen. Die Bilder werden auf max. 1600 px verkleinert und nur in diesem Raum gespeichert.
+3. In der Moderation am PC: **📁 Ganzen Ordner importieren** und den Ordner wählen – oder den Ordner einfach ins Fenster ziehen. Die Bilder werden auf max. 1600 px verkleinert und gehören zum Spiel – sie gelten an jedem Abend, bis du sie austauschst (z. B. nächstes Jahr: alte löschen, neuen Ordner importieren).
 4. Kommen später Bilder dazu: einfach nochmal importieren. Bilder mit schon vorhandener Lösung werden übersprungen.
 5. Lösungen bei Bedarf korrigieren, mit ▲/▼ umsortieren, 🗑 löscht ein Bild.
 
@@ -316,8 +317,8 @@ rooms/{id}/
   game                     öffentlicher Zustand des laufenden Spiels
   gameMedia                aktuelles Bild für den TV (Unwrapped)
   private/{uid}            nur für diese Person
+library/{spiel}            eigene Inhalte je Spiel (Fragen/Bilder) – für jeden Abend
 hostOnly/{id}/
-  content/{spiel}          hochgeladene Fragen/Begriffe/Bilder
   game                     geheimer Spielzustand (z. B. alle Lösungen)
 ```
 

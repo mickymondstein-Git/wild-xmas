@@ -132,6 +132,11 @@
       }
     },
 
+    "library": {
+      ".read": "auth != null && (root.child('admins/' + auth.uid).exists() || root.child('rooms/' + root.child('activeRoom').val() + '/hosts/' + auth.uid).exists())",
+      ".write": "auth != null && (root.child('admins/' + auth.uid).exists() || root.child('rooms/' + root.child('activeRoom').val() + '/hosts/' + auth.uid).exists())"
+    },
+
     "hostOnly": {
       "$roomId": {
         ".read": "auth != null && (root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists())",

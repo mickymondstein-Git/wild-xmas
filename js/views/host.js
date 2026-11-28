@@ -312,8 +312,8 @@ function buildRoomUI(store, id) {
       });
     },
     clearContent: async (d) => {
-      if (!(await confirmDialog('Inhalte löschen?', 'Die hochgeladenen Inhalte dieses Spiels werden entfernt. Dann gelten wieder die Beispielinhalte.', 'Löschen', 'btn-red'))) return;
-      await A.clearContent(api, id, d.game);
+      if (!(await confirmDialog('Inhalte löschen?', 'Die eigenen Inhalte dieses Spiels werden entfernt – für alle Abende. Dann gelten wieder die Beispielinhalte.', 'Löschen', 'btn-red'))) return;
+      await A.clearContent(api, d.game);
     },
     clearPhotos: async () => {
       if (!(await confirmDialog('Alle Selfies löschen?', 'Die Comic-Selfies aller Spieler werden aus der Datenbank gelöscht. Es bleiben Ersatz-Symbole.', 'Löschen', 'btn-red'))) return;
@@ -359,7 +359,7 @@ function buildRoomUI(store, id) {
     try {
       const raw = JSON.parse(await file.text());
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Die Datei muss ein JSON-Objekt sein: { "buzzer-quiz": [ … ] }');
-      const report = await A.uploadContent(api, id, raw, GAMES);
+      const report = await A.uploadContent(api, raw, GAMES);
       await modal({
         title: 'Inhalte hochgeladen',
         html: report.length
@@ -523,7 +523,7 @@ function buildRoomUI(store, id) {
                 <span class="h-game-icon">${esc(g.icon)}</span>
                 <div class="h-game-text">
                   <b>${esc(g.title)}</b> ${count ? `<span class="h-pill ok">✓ ${count}× gespielt</span>` : ''}
-                  <div class="muted small">${own?.length ? `Eigene Inhalte: ${esc(g.contentLabel(own.length))}` : 'Beispielinhalte (eigene unter ⚙️ Raum hochladen)'}</div>
+                  <div class="muted small">${own?.length ? `Eigene Inhalte: ${esc(g.contentLabel(own.length))}` : 'Beispielinhalte (eigene unter ⚙️ Raum → Inhalte)'}</div>
                 </div>
                 <button class="btn" data-action="startGame" data-game="${g.id}">Starten</button>
               </div>`;
@@ -753,8 +753,9 @@ function buildRoomUI(store, id) {
 
       <div class="panel h-card">
         <h2 class="script gold-text h-title">Inhalte</h2>
-        <p class="small">Lade deine Fragen/Begriffe als JSON-Datei hoch. Sie werden nur in diesem Raum gespeichert
-          und sind ausschließlich für die Moderation lesbar – an die Handys geht nur, was gerade gezeigt wird.</p>
+        <p class="small">Inhalte gehören zum <b>Spiel</b>, nicht zum Abend: einmal hochgeladen, gelten sie an jedem Abend,
+          bis du sie austauschst. Lesen kann sie nur die Moderation – an die Handys geht nur, was gerade gezeigt wird.
+          Fragen/Begriffe lädst du als JSON-Datei hoch.</p>
         <label class="btn btn-block h-upload">📂 JSON-Datei hochladen
           <input type="file" id="contentFile" accept=".json,application/json" hidden></label>
         <div class="h-gamelist">

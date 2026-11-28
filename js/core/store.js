@@ -16,7 +16,8 @@
      rooms/{roomId}/wheel      letzter Glücksrad-Dreh
      rooms/{roomId}/game       öffentlicher Zustand des laufenden Spiels
      rooms/{roomId}/private/{uid}  nur für diese Person (geheime Begriffe)
-     hostOnly/{roomId}         nur Moderation: Inhalte, Lösungen
+     hostOnly/{roomId}         nur Moderation: Lösungen des laufenden Spiels
+     library/{gameId}          nur Moderation: Inhalte je Spiel (für JEDEN Abend)
    ===================================================================== */
 
 const PARTS = ['meta', 'teams', 'players', 'photos', 'presence', 'matches', 'bonus', 'wheel', 'game'];
@@ -43,6 +44,7 @@ export function roomStore(api, roomId, { privateUid = null, host = false } = {})
     game: null,
     priv: null,
     hostOnly: {},
+    library: {},        // Inhalte je Spiel (unabhängig vom Abend)
   };
 
   const subs = new Set();
@@ -70,6 +72,7 @@ export function roomStore(api, roomId, { privateUid = null, host = false } = {})
   }
   if (host) {
     unsubs.push(api.on(`hostOnly/${roomId}`, (v) => { state.hostOnly = v || {}; emit(); }));
+    unsubs.push(api.on('library', (v) => { state.library = v || {}; emit(); }));
   }
 
   return {

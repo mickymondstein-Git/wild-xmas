@@ -19,7 +19,7 @@
      answer        Lösung – erst nach „richtig“ oder „Auflösen“
    rooms/{id}/gameMedia: { bild, n }  – das aktuelle Bild (nur das eine)
    hostOnly/{id}/game:   { items: [{ antwort, src | key }] }
-   hostOnly/{id}/content/bild-haeppchen/{key}: { bild, antwort, n }
+   library/bild-haeppchen/{key}: { bild, antwort, n }   (gilt für jeden Abend)
      ← Bilder aus dem Bild-Editor in der Moderation (⚙️ Raum → Inhalte)
    ===================================================================== */
 

@@ -19,7 +19,7 @@ export default function mount(el, ctx) {
   function imageOf(item) {
     if (!item) return null;
     if (item.src) return item.src;
-    const c = ctx.state.hostOnly?.content?.['bild-haeppchen'];
+    const c = ctx.state.library?.['bild-haeppchen'];
     return c?.[item.key]?.bild || null;
   }
 
