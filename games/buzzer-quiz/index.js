@@ -28,7 +28,6 @@ export default {
   title: 'Buzzer-Quiz',
   icon: '🔔',
   wheelLabel: 'Buzzer',
-  tagline: 'Wer zuerst drückt, darf antworten!',
   rules: 'Frage zeigen → alle buzzern → Schnellste*r antwortet. Richtig: +1 fürs Team. Falsch: nur diese Person ist für die Frage gesperrt.',
   styles: new URL('./style.css', import.meta.url).href,
   sample: new URL('./beispiel.json', import.meta.url).href,

@@ -8,7 +8,6 @@
      title: 'Buzzer-Quiz',         Kachel-Titel
      icon: '🔔',                   Emoji für Kachel und Glücksrad
      wheelLabel: 'Buzzer',         kurzer Text im Glücksrad-Segment
-     tagline: '…',                 Untertitel auf der Kachel
      rules: '…',                   kurze Regeln (Moderation)
      styles: URL der style.css     (optional)
      sample: URL der beispiel.json (Beispielinhalte, falls nichts hochgeladen)

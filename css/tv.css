@@ -211,10 +211,14 @@ html, body.tv {
   gap: 2px;
 }
 .tile-icon { font-size: 76px; line-height: 1; filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
-.tile-title { font-size: 66px; }
-.tile-tag { font-size: 24px; color: var(--ink-2); }
+.tile-title { font-size: 66px; white-space: nowrap; }
+.tile-title.is-long { font-size: 48px; }
 .tile-badge {
   margin-top: 6px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 22px;
   padding: 4px 12px;
   border-radius: 999px;

@@ -267,8 +267,7 @@ function renderHub(s) {
       <article class="tile marquee ${highlight ? 'is-picked' : ''} ${wins.length ? 'is-played' : ''}">
         <div class="marquee-inner tile-inner">
           <div class="tile-icon">${esc(g.icon)}</div>
-          <div class="tile-title script gold-text">${esc(g.title)}</div>
-          <div class="tile-tag">${esc(g.tagline || '')}</div>
+          <div class="tile-title script gold-text ${g.title.length > 9 ? 'is-long' : ''}">${esc(g.title)}</div>
           ${lastWin ? `<div class="tile-badge label">✓ Gespielt · ${esc(s.teams?.[lastWin.winnerTeamId]?.name || '')}</div>` : ''}
         </div>
       </article>`;

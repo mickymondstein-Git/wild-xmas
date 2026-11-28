@@ -121,7 +121,7 @@ Die Regeln stehen in der Datei `database.rules.json`.
 - **Moderation** sind Admins sowie Geräte mit dem geheimen Moderations-Link. Nur sie steuern das Spiel, vergeben Punkte und verwalten Teams.
 - **Spieler** dürfen nur ihren eigenen Eintrag (Name, Emoji, Team) ändern. Nach Schließen der Lobby dürfen sie sich nicht mehr selbst freischalten oder das Team wechseln.
 - **Buzzer:** Ein Buzz kann nur geschrieben werden, solange noch keiner da ist, der Buzzer freigegeben ist und die Person nicht gesperrt ist. So ist garantiert, dass wirklich nur der Erste zählt.
-- **Bilder für Bild-Häppchen** liegen ebenfalls in `hostOnly/…`. Erst wenn ein Bild drankommt, gibt die Moderation genau dieses eine unter `rooms/{id}/gameMedia` für den TV frei.
+- **Bilder für Unwrapped** liegen ebenfalls in `hostOnly/…`. Erst wenn ein Bild drankommt, gibt die Moderation genau dieses eine unter `rooms/{id}/gameMedia` für den TV frei.
 - **Fragen und Lösungen** (`hostOnly/…`) kann nur die Moderation lesen. **Geheime Begriffe** für einzelne Personen (`private/{id}`) kann nur diese Person lesen. TV und Handys sehen also nie mehr, als sie sollen.
 
 ---
@@ -190,7 +190,7 @@ Mit **Firebase** (nach Schritt 2–6):
    - Bei **Gleichstand** startest du einen **⚡ Tiebreak**. Dann spielen nur noch die gleichauf liegenden Teams weiter, bis es einen eindeutigen Sieger gibt.
 6. **Die Spiele:**
    - **Buzzer-Quiz:** Frage erscheint, wer zuerst buzzert, antwortet.
-   - **🖼️ Bild-Häppchen:** Ein Foto liegt unter 9 schief geschnittenen Schnipseln im 70er-Tapetenmuster. Alle 4 Sekunden fällt einer weg – in zufälliger Reihenfolge, verstreut übers Bild, nie zwei Nachbarn direkt nacheinander. Wer das Motiv erkennt, buzzert und antwortet dir. **✓ Richtig** gibt einen Punkt fürs Team und deckt alles auf; danach **Nächstes Bild**. **✗ Falsch** sperrt die Person für dieses Bild, und das Aufdecken läuft genau dort weiter, wo es beim Buzz stand. Außerdem gibt es **⏸ Pause** und **👁 Auflösen** (ohne Punkt). Am Tablet siehst du das ganze Bild, die verdeckten Häppchen nur abgedunkelt.
+   - **🎁 Unwrapped** (intern `bild-haeppchen`): Ein Foto liegt unter 9 schief geschnittenen Schnipseln im 70er-Tapetenmuster. Alle 4 Sekunden fällt einer weg – in zufälliger Reihenfolge, verstreut übers Bild, nie zwei Nachbarn direkt nacheinander. Wer das Motiv erkennt, buzzert und antwortet dir. **✓ Richtig** gibt einen Punkt fürs Team und deckt alles auf; danach **Nächstes Bild**. **✗ Falsch** sperrt die Person für dieses Bild, und das Aufdecken läuft genau dort weiter, wo es beim Buzz stand. Außerdem gibt es **⏸ Pause** und **👁 Auflösen** (ohne Punkt). Am Tablet siehst du das ganze Bild, die verdeckten Häppchen nur abgedunkelt.
    - Der **Moderator** auf dem TV reagiert mit: Spannung beim Buzz, Jubel bei richtig, Kopfschütteln bei falsch.
 7. **Korrekturen** machst du jederzeit unter 🏆 **Punkte**, mit −/+ oder indem du eine Wertung löschst.
 
@@ -215,7 +215,7 @@ Format: **eine** JSON-Datei mit einem Abschnitt pro Spiel.
 
 In der Moderation gehst du auf ⚙️ **Raum → 📂 JSON-Datei hochladen**. Die Inhalte werden nur in diesem Raum gespeichert und sind nur für die Moderation lesbar. Hast du für ein Spiel nichts hochgeladen, nimmt die App die Beispielinhalte aus dem Repo (`games/<spiel>/beispiel.json`).
 
-**Fotos für Bild-Häppchen** lädst du nicht per JSON hoch, sondern direkt am Tablet: ⚙️ **Raum → Inhalte → 🖼️ Bilder verwalten**.
+**Fotos für Unwrapped** lädst du nicht per JSON hoch, sondern direkt am Tablet: ⚙️ **Raum → Inhalte → 🖼️ Bilder verwalten**.
 
 1. **＋ Bilder hinzufügen** und Fotos auswählen (mehrere auf einmal gehen). Sie werden im Browser auf max. 1600 px verkleinert und nur in diesem Raum gespeichert.
 2. Die **Lösung** schlägt die App aus dem Dateinamen vor (`der-weihnachtsmann.jpg` → „Der weihnachtsmann“). Prüfe und korrigiere sie.
@@ -310,7 +310,7 @@ rooms/{id}/
   bonus/{key}              manuelle Korrekturen
   wheel                    letzter Glücksrad-Dreh
   game                     öffentlicher Zustand des laufenden Spiels
-  gameMedia                aktuelles Bild für den TV (Bild-Häppchen)
+  gameMedia                aktuelles Bild für den TV (Unwrapped)
   private/{uid}            nur für diese Person
 hostOnly/{id}/
   content/{spiel}          hochgeladene Fragen/Begriffe/Bilder

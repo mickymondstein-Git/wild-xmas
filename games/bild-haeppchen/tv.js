@@ -162,7 +162,7 @@ export default function mount(el, ctx) {
     // ---- Unten: Buzz / Falsch / Lösung ----
     let bottom = '';
     if (idle) {
-      bottom = '<div class="bh-hint">Gleich geht’s los – was steckt hinter den Häppchen?</div>';
+      bottom = '<div class="bh-hint">Gleich geht’s los – was steckt dahinter?</div>';
     } else if (g.buzz) {
       const t = ctx.team(g.buzz.teamId);
       const ok = g.step === 'correct';
