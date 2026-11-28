@@ -157,7 +157,18 @@ body.player-body {
   pointer-events: none;
   box-shadow: 0 0 0 999px rgba(0, 0, 0, .12);
 }
-.selfie-zoom { width: min(72vw, 300px); accent-color: var(--gold-300); }
+.selfie-slider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(80vw, 320px);
+  font: 400 1.05rem/1 var(--font-label);
+  letter-spacing: .04em;
+  color: var(--gold-200);
+}
+.selfie-slider span { width: 5.6em; text-align: left; white-space: nowrap; }
+.selfie-slider input { flex: 1; min-width: 0; accent-color: var(--gold-300); }
+.p-selfie-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .selfie .modal-actions { width: 100%; justify-content: center; flex-wrap: nowrap; }
 .selfie .modal-actions .btn { flex: 1; padding: .55em .6em; }
 .selfie-stickers { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }

@@ -85,7 +85,7 @@ app.addEventListener('input', (e) => {
 });
 // Selfie aufnehmen/auswählen → Comic-Editor
 app.addEventListener('change', async (e) => {
-  if (e.target.id !== 'selfieFile') return;
+  if (!e.target.classList.contains('selfie-input')) return;
   const file = e.target.files?.[0];
   e.target.value = '';
   if (!file) return;
@@ -228,10 +228,14 @@ function joinScreen(s, me) {
       <div class="p-selfie">
         ${face(draft.photo, draft.emoji || '📸', 'face-xl')}
         <div class="p-selfie-actions">
-          <label class="btn btn-sm btn-red p-selfie-btn">📸 ${draft.photo ? 'Neues Selfie' : 'Comic-Selfie machen'}
-            <input type="file" id="selfieFile" accept="image/*" hidden></label>
+          <div class="p-selfie-row">
+            <label class="btn btn-sm btn-red p-selfie-btn">📸 ${draft.photo ? 'Neues Selfie' : 'Selfie'}
+              <input type="file" class="selfie-input" accept="image/*" capture="user" hidden></label>
+            <label class="btn btn-sm btn-dark p-selfie-btn">🖼️ Foto
+              <input type="file" class="selfie-input" accept="image/*" hidden></label>
+          </div>
           ${draft.photo ? '<button type="button" class="btn btn-sm btn-dark" data-action="noPhoto">Foto entfernen</button>' : ''}
-          <p class="p-selfie-note">Wird zum Comic und nur für diesen Abend gespeichert.</p>
+          <p class="p-selfie-note">Tipp: Handy auf Armlänge halten, dann wirkt das Gesicht nicht verzerrt. Wird nur für diesen Abend gespeichert.</p>
         </div>
       </div>
       <div class="label p-label p-label-sub">… oder ein Emoji</div>

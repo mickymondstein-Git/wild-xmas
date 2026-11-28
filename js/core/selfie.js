@@ -68,16 +68,25 @@ function boxBlur(src, w, h, r) {
   return out;
 }
 
-function comicify(ctx, n) {
+/**
+ * strength 0…1: 0 = Originalfoto, 0.4 = sanfter Comic-Look (Standard),
+ * 1 = kräftiger Comic. Das Ergebnis wird mit dem Original gemischt, damit
+ * Gesichter natürlich bleiben und nicht fleckig/verzerrt wirken.
+ */
+function comicify(ctx, n, strength = 0.4) {
+  if (strength <= 0) return;
   const img = ctx.getImageData(0, 0, n, n);
   const d = img.data;
-  const soft = boxBlur(d, n, n, 2);
+  const orig = new Uint8ClampedArray(d);
+  const soft = boxBlur(d, n, n, strength > 0.6 ? 2 : 1);
 
   // Graustufen des weichgezeichneten Bildes für die Kanten
   const gray = new Float32Array(n * n);
   for (let i = 0; i < n * n; i++) gray[i] = 0.299 * soft[i * 3] + 0.587 * soft[i * 3 + 1] + 0.114 * soft[i * 3 + 2];
 
-  const LEVELS = 5;
+  const LEVELS = strength > 0.6 ? 5 : 7;
+  const sat = 1 + 0.3 * strength;      // Farbverstärkung
+  const post = 0.35 + 0.4 * strength;  // Anteil der Helligkeitsstufen
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
       const i = y * n + x;
@@ -85,13 +94,13 @@ function comicify(ctx, n) {
       const L = gray[i];
 
       // Kräftigere Farben
-      r = L + (r - L) * 1.3;
-      g = L + (g - L) * 1.3;
-      b = L + (b - L) * 1.3;
+      r = L + (r - L) * sat;
+      g = L + (g - L) * sat;
+      b = L + (b - L) * sat;
 
-      // Helligkeit in Stufen (Cel-Shading), leicht abgemildert
+      // Helligkeit in Stufen (Cel-Shading), abgemildert
       let Lq = Math.round((L / 255) * (LEVELS - 1)) / (LEVELS - 1) * 255;
-      Lq = 0.75 * Lq + 0.25 * L;
+      Lq = post * Lq + (1 - post) * L;
       const f = Lq / Math.max(8, L);
       r *= f; g *= f; b *= f;
 
@@ -105,14 +114,22 @@ function comicify(ctx, n) {
         const gx = -p(-1, -1) - 2 * p(-1, 0) - p(-1, 1) + p(1, -1) + 2 * p(1, 0) + p(1, 1);
         const gy = -p(-1, -1) - 2 * p(0, -1) - p(1, -1) + p(-1, 1) + 2 * p(0, 1) + p(1, 1);
         const mag = Math.hypot(gx, gy);
-        const a = Math.min(1, Math.max(0, (mag - 55) / 70)) * 0.92;
+        // nur deutliche Konturen nachziehen, feine Hautstrukturen ignorieren
+        const thr = 120 - 55 * strength;
+        const a = Math.min(1, Math.max(0, (mag - thr) / 80)) * (0.35 + 0.5 * strength);
         if (a > 0) {
           r = r * (1 - a) + 30 * a;
           g = g * (1 - a) + 8 * a;
           b = b * (1 - a) + 12 * a;
         }
       }
-      d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = 255;
+      // mit dem Original mischen (Stärke)
+      const k = 0.25 + 0.75 * strength;
+      const o = i * 4;
+      d[o] = orig[o] + (r - orig[o]) * k;
+      d[o + 1] = orig[o + 1] + (g - orig[o + 1]) * k;
+      d[o + 2] = orig[o + 2] + (b - orig[o + 2]) * k;
+      d[o + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -265,18 +282,22 @@ export async function openSelfieEditor(file) {
   let zoom = 1;
   let cx = W / 2, cy = H / 2;           // Mittelpunkt des Ausschnitts
   let sticker = 'hat';
+  let strength = 0.4;
 
   const bd = document.createElement('div');
   bd.className = 'modal-backdrop';
   bd.innerHTML = `
     <div class="modal panel selfie">
       <div class="script gold-text selfie-title">Dein Comic-Ich</div>
-      <p class="selfie-help">Zieh dein Gesicht in das Oval und zoome mit dem Regler.</p>
+      <p class="selfie-help">Zieh dein Gesicht ins Oval und zoome mit dem Regler.</p>
       <div class="selfie-stage">
         <canvas class="selfie-canvas" width="${WORK}" height="${WORK}"></canvas>
         <div class="selfie-guide" aria-hidden="true"></div>
       </div>
-      <input class="selfie-zoom" type="range" min="1" max="3" step="0.01" value="1" aria-label="Zoom">
+      <label class="selfie-slider"><span>🔍 Zoom</span>
+        <input class="selfie-zoom" type="range" min="1" max="3" step="0.01" value="1"></label>
+      <label class="selfie-slider"><span>🎨 Comic</span>
+        <input class="selfie-strength" type="range" min="0" max="1" step="0.05" value="${strength}"></label>
       <div class="selfie-stickers">
         ${Object.entries(STICKERS).map(([k, s]) => `<button type="button" class="seg-btn ${k === sticker ? 'is-on' : ''}" data-st="${k}">${s.label}</button>`).join('')}
       </div>
@@ -303,7 +324,7 @@ export async function openSelfieEditor(file) {
     clamp();
     const s = cropSize();
     wctx.drawImage(src, cx - s / 2, cy - s / 2, s, s, 0, 0, WORK, WORK);
-    if (comic) comicify(wctx, WORK);
+    if (comic) comicify(wctx, WORK, strength);
     const st = STICKERS[sticker].draw;
     if (st) st(wctx);
     vctx.drawImage(work, 0, 0);
@@ -335,6 +356,11 @@ export async function openSelfieEditor(file) {
   view.addEventListener('pointercancel', end);
 
   zoomEl.addEventListener('input', () => { zoom = +zoomEl.value; renderSoon(); });
+  bd.querySelector('.selfie-strength').addEventListener('input', (e) => {
+    strength = +e.target.value;
+    clearTimeout(timer);
+    timer = setTimeout(() => render(true), 60);
+  });
 
   bd.querySelector('.selfie-stickers').addEventListener('click', (e) => {
     const b = e.target.closest('[data-st]');
