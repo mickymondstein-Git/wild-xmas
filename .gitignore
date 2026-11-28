@@ -1,0 +1,14 @@
+# Lokale Inhalte – echte Fragen NIE ins öffentliche Repo!
+inhalte/
+*.private.json
+
+# System
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / Tools
+.vscode/
+.idea/
+.claude/
+node_modules/

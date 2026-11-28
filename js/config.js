@@ -1,0 +1,68 @@
+/* =====================================================================
+   Wild Xmas – zentrale Einstellungen
+   ---------------------------------------------------------------------
+   Alles, was du als Veranstalter*in anpassen möchtest, steht HIER.
+   Der restliche Code liest diese Werte nur.
+   ===================================================================== */
+
+/** Name der App (Fenstertitel, Überschriften). */
+export const APP_NAME = 'Wild Xmas';
+
+/**
+ * Feste Spieler-Adresse. Sie steckt im QR-Code im Startbild und wird
+ * in der Lobby als kleiner Text unter dem Glücksrad angezeigt.
+ */
+export const PLAYER_URL = 'https://mickymondstein-git.github.io/wild-xmas/';
+export const PLAYER_URL_LABEL = 'mickymondstein-git.github.io/wild-xmas';
+
+/**
+ * STARTBILD der Lobby – die EINZIGE Stelle, an der der Dateiname steht.
+ * Wenn du die Version mit QR-Code hast: Datei nach Media/Pictures legen
+ * und hier den Namen eintragen (exakte Groß-/Kleinschreibung!).
+ */
+export const START_IMAGE = 'Media/Pictures/Wilde Weihnachten - Startseite.png';
+
+/**
+ * Lage des Team-Panels in der Lobby, in Prozent des 16:9-Bildes.
+ * So gewählt, dass Moderator (links), Glücksrad (rechts) und Buzzer
+ * frei bleiben. Bei einem neuen Startbild ggf. hier nachjustieren.
+ */
+export const LOBBY_PANEL = { left: 40.5, top: 54, width: 24, height: 34 };
+
+/**
+ * FIREBASE-KONFIGURATION – aus der Firebase-Konsole kopieren
+ * (Projekteinstellungen → Allgemein → Deine Apps → Web-App → Konfiguration).
+ * Diese Werte sind KEIN Geheimnis; geschützt wird alles über die
+ * Security Rules (database.rules.json).
+ *
+ * Solange hier noch "HIER_EINTRAGEN" steht, läuft die App im
+ * DEMO-MODUS: alles funktioniert, aber nur innerhalb dieses einen
+ * Browsers (zum Ausprobieren mit mehreren Tabs).
+ */
+export const FIREBASE_CONFIG = {
+  apiKey: 'HIER_EINTRAGEN',
+  authDomain: '',
+  databaseURL: '',
+  projectId: '',
+  appId: '',
+};
+
+/**
+ * Teams: erlaubte Anzahl und Voreinstellung beim Anlegen eines Abends.
+ */
+export const TEAM_LIMITS = { min: 2, max: 4, default: 2 };
+
+/**
+ * SOUNDS. Steht hier null, erzeugt der Browser einen Platzhalter-Klang.
+ * Für eigene Sounds: Datei z. B. nach Media/Sounds/ legen und den Pfad
+ * eintragen, etwa  fanfare: 'Media/Sounds/fanfare.mp3'.
+ */
+export const SOUND_FILES = {
+  tick: null,      // Glücksrad-Klicken
+  fanfare: null,   // Ergebnis Glücksrad / Spielsieg
+  buzz: null,      // jemand hat gebuzzert
+  correct: null,   // richtige Antwort
+  wrong: null,     // falsche Antwort
+  join: null,      // neuer Spieler in der Lobby
+  reveal: null,    // Lösung wird gezeigt
+};
