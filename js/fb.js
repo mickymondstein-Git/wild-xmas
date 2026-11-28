@@ -27,7 +27,15 @@ import { FIREBASE_CONFIG } from './config.js';
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
 
 /** true, solange keine Firebase-Konfiguration eingetragen ist. */
-export const isDemo = !FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith('HIER');
+export const isDemo = !FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith('HIER') || forceDemo();
+
+/** Test-Hilfe: …?demo erzwingt den Demo-Modus (pro Tab gemerkt), echte Daten bleiben unberührt. */
+function forceDemo() {
+  try {
+    if (new URLSearchParams(location.search).has('demo')) sessionStorage.setItem('wx-demo', '1');
+    return sessionStorage.getItem('wx-demo') === '1';
+  } catch { return false; }
+}
 
 /**
  * Test-Hilfe: index.html?testspieler=2 erzeugt im selben Browser eine

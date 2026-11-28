@@ -12,3 +12,6 @@ desktop.ini
 .idea/
 .claude/
 node_modules/
+
+# Sicherungen der Moderator-Bilder vor dem Freistellen (nicht ins Repo)
+Media/Pictures/Moderator/_original/

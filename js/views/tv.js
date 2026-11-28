@@ -23,6 +23,7 @@ import { unlockAudio, audioReady, play, lobbyMusic, toggleMusicMute, hasMusic } 
 import { keepAwake } from '../core/device.js';
 import { bulbifyAll } from '../core/bulbs.js';
 import { startSnow } from '../core/snow.js';
+import { createModerator } from '../core/moderator.js';
 
 const stage = $('#stage');
 
@@ -49,9 +50,14 @@ const L = {
 };
 const overlay = $('.overlay', stage);
 
+// Animierter Moderator: in der Lobby aus (er ist im Startbild),
+// auf der Hauptseite steht er neben dem Rad, im Spiel rechts neben dem Geschehen.
+const mod = createModerator(stage);
+
 function showLayer(name) {
   for (const [k, el] of Object.entries(L)) el.classList.toggle('is-active', k === name);
   lobbyMusic(name === 'lobby' || name === 'wait');
+  mod.setMode(name === 'hub' ? 'stand' : name === 'game' ? 'side' : 'off');
 }
 
 /* ---------- Bedienknöpfe (Ton, Vollbild) ---------- */
@@ -310,12 +316,15 @@ function handleWheel(s) {
   spinning = true;
   spinResultGame = null;
   rerender();
+  mod.hold('rad');
   wheelCtl.spin(w.rotation, Math.max(1500, w.duration - Math.max(0, age))).then(() => {
     if (lastSpinId !== w.spinId) return;
     spinning = false;
     spinResultGame = w.gameId;
     spinFresh = true;
     play('fanfare');
+    mod.release();
+    mod.react('ansage', 4500);
     rerender();
   });
 }
@@ -326,6 +335,7 @@ const rerender = () => store && render(store.state);
    SPIEL – Kopfzeile + Spielmodul
    --------------------------------------------------------------------- */
 let gameBuilt = false;
+let lastScoreSig = null;
 let mountedKey = null;
 let unmountGame = null;
 
@@ -374,6 +384,14 @@ function renderGame(s) {
   }).join('');
   patch($('.gb-scores', L.game), scores);
 
+  // Punkte geändert → Moderator zeigt die Punktetafel (wenn das Spiel
+  // nicht gerade selbst reagiert, z. B. mit „Richtig!“)
+  const scoreSig = `${g.startedAt}|${JSON.stringify(g.roundScores || {})}`;
+  if (lastScoreSig && scoreSig !== lastScoreSig && scoreSig.split('|')[0] === lastScoreSig.split('|')[0]) {
+    mod.suggest('punkte');
+  }
+  lastScoreSig = scoreSig;
+
   const tb = $('.tiebreak-banner', L.game);
   if (g.tiebreakTeams && g.phase !== 'result') {
     tb.hidden = false;
@@ -385,7 +403,9 @@ function renderGame(s) {
   if (key !== mountedKey) {
     teardownGame();
     mountedKey = key;
-    const ctx = makeCtx({ api, store, roomId: currentRoom, role: 'tv' });
+    // frisch gestartetes Spiel → Moderator kündigt es an
+    if (Math.abs(api.now() - (Number(g.startedAt) || 0)) < 15000) setTimeout(() => mod.react('ansage', 3500), 400);
+    const ctx = makeCtx({ api, store, roomId: currentRoom, role: 'tv', moderator: mod });
     mountGameView('tv', $('.game-main', L.game), ctx, g.id).then((un) => {
       if (mountedKey === key) unmountGame = un; else un();
     });
@@ -397,6 +417,7 @@ function renderGame(s) {
    --------------------------------------------------------------------- */
 let lastResultKey = null;
 let firstOverlay = true;
+let jubelHeld = false;
 
 function renderOverlay(s, view) {
   const g = s.game;
@@ -409,6 +430,8 @@ function renderOverlay(s, view) {
       if (!firstOverlay) play('fanfare');
       lastResultKey = key;
     }
+    if (mod.pose !== 'jubel') mod.hold('jubel');
+    jubelHeld = true;
     html = `
       <div class="show-moment" style="--team:${teamColor(t)}">
         ${sparkles(26)}
@@ -429,6 +452,7 @@ function renderOverlay(s, view) {
         </div>
       </div>`;
   }
+  if (jubelHeld && !(view === 'game' && g?.phase === 'result')) { jubelHeld = false; mod.release(); }
   firstOverlay = false;
   patch(overlay, html);
 }

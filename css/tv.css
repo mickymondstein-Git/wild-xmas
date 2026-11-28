@@ -186,7 +186,7 @@ html, body.tv {
   position: absolute;
   left: 80px;
   top: 300px;
-  width: 1060px;
+  width: 840px;
   height: 500px;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -231,10 +231,10 @@ html, body.tv {
 /* Glücksrad */
 .hub-wheel {
   position: absolute;
-  right: 70px;
-  top: 90px;
-  width: 700px;
-  height: 730px;
+  right: 50px;
+  top: 110px;
+  width: 650px;
+  height: 680px;
 }
 .wheel-glow {
   position: absolute;
@@ -432,7 +432,7 @@ html, body.tv {
   bottom: 230px;
   left: 80px;
   right: auto;
-  width: 1060px;
+  width: 780px;
   height: 260px;
   border-radius: 36px;
   border: 5px solid transparent;
@@ -445,8 +445,68 @@ html, body.tv {
 .spin-result.is-fresh { animation: zoom-in .7s cubic-bezier(.2, 1.5, .4, 1); }
 .spin-result .sm-kicker { font-size: 40px; }
 .sr-row { position: relative; display: flex; align-items: center; gap: 26px; }
-.sr-icon { font-size: 120px; filter: drop-shadow(0 8px 10px rgba(0,0,0,.6)); }
-.spin-result .sm-title { font-size: 130px; animation: none; padding: 0; }
+.sr-icon { font-size: 96px; filter: drop-shadow(0 8px 10px rgba(0,0,0,.6)); }
+.spin-result .sm-title { font-size: 96px; animation: none; padding: 0; white-space: nowrap; max-width: 590px; overflow: hidden; text-overflow: ellipsis; }
 
 @keyframes zoom-in { from { transform: scale(.3); opacity: 0; } }
 @keyframes bounce-in { from { transform: translateY(-300px) scale(.5); opacity: 0; } }
+
+/* =====================================================================
+   MODERATOR (animierte Figur, siehe js/core/moderator.js)
+   ===================================================================== */
+.moderator {
+  position: absolute;
+  z-index: 11;                      /* über den Show-Momenten */
+  pointer-events: none;
+  aspect-ratio: 2 / 3;
+  transition: transform .55s cubic-bezier(.2, 1.3, .4, 1), opacity .35s;
+}
+.moderator.is-off { display: none; }
+.moderator.is-stand { left: 860px; bottom: 196px; height: 640px; }
+.moderator.is-cameo { right: 10px; bottom: -70px; height: 720px; }
+.moderator.is-side { right: -10px; bottom: 34px; height: 690px; }
+/* Im Spiel: rechts eine Spalte für den Moderator freihalten */
+.layer-game .game-main { right: 400px; }
+.moderator.is-hidden { transform: translateY(110%); opacity: 0; transition: transform .45s ease-in, opacity .45s ease-in; }
+
+.mod-bob {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  animation: mod-bob 2.6s ease-in-out infinite;
+}
+@keyframes mod-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg) scaleY(1); }
+  50% { transform: translateY(-6px) rotate(.6deg) scaleY(1.008); }
+}
+.mod-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  opacity: 0;
+  filter: drop-shadow(0 24px 26px rgba(0, 0, 0, .55)) drop-shadow(0 0 30px rgba(255, 190, 90, .18));
+  transition: opacity .22s;
+}
+.mod-img.is-front { opacity: 1; }
+/* kleiner „Hüpfer“ beim Posenwechsel */
+.moderator.pop .mod-img.is-front { animation: mod-pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes mod-pop {
+  0% { transform: scale(.94) translateY(10px); }
+  100% { transform: none; }
+}
+/* Bühnenlicht-Schatten am Boden */
+.moderator::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -14px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, .55), transparent 70%);
+  z-index: -1;
+}
+.moderator.is-cameo::after { display: none; }

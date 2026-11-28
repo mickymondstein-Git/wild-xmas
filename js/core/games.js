@@ -48,12 +48,20 @@ export function ensureStyles(game) {
  * Kontext-Objekt, das jedes Spielmodul bekommt.
  * role: 'tv' | 'host' | 'player'
  */
-export function makeCtx({ api, store, roomId, role }) {
+export function makeCtx({ api, store, roomId, role, moderator = null }) {
   const S = () => store.state;
   return {
     api,
     roomId,
     role,
+    /**
+     * Nur TV: animierter Moderator. Spiele können ihn reagieren lassen:
+     *   ctx.moderator?.react('richtig')        kurz zeigen (ca. 3 s)
+     *   ctx.moderator?.hold('spannung')        bleibt, bis release()
+     *   ctx.moderator?.release()
+     * Posen: stehen, winken, rad, ansage, spannung, richtig, falsch, punkte, jubel
+     */
+    moderator,
     uid: api.uid,
     get state() { return S(); },
     subscribe: (fn) => store.subscribe(fn),

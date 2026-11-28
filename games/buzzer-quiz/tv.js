@@ -28,13 +28,18 @@ export default function mount(el, ctx) {
     if (!g) return;
 
     // ---- Sounds nur bei echten Änderungen (nicht beim Neuladen) ----
+    const mod = ctx.moderator;
     if (prev) {
-      if (g.buzz && g.buzz.uid !== prev.buzzUid) play('buzz');
-      if (g.lastCorrect && g.lastCorrect.at !== prev.correctAt) play('correct');
-      if (g.lastWrong && g.lastWrong.at !== prev.wrongAt) play('wrong');
+      if (g.buzz && g.buzz.uid !== prev.buzzUid) { play('buzz'); mod?.hold('spannung'); }
+      if (g.lastCorrect && g.lastCorrect.at !== prev.correctAt) { play('correct'); mod?.release(); mod?.react('richtig', 3500); }
+      if (g.lastWrong && g.lastWrong.at !== prev.wrongAt) { play('wrong'); mod?.release(); mod?.react('falsch', 3200); }
       if (g.step === 'revealed' && prev.step !== 'revealed') play('reveal');
+      if (!g.buzz && prev.buzzUid && g.lastWrong?.at === prev.wrongAt && g.lastCorrect?.at === prev.correctAt) mod?.release();
+      if (g.qIndex !== prev.qIndex && g.qIndex >= 0) { mod?.release(); mod?.react('ansage', 2600); }
+    } else if (g.buzz && g.step !== 'correct') {
+      mod?.hold('spannung');   // TV neu geladen, während jemand antwortet
     }
-    prev = { buzzUid: g.buzz?.uid, correctAt: g.lastCorrect?.at, wrongAt: g.lastWrong?.at, step: g.step };
+    prev = { buzzUid: g.buzz?.uid, correctAt: g.lastCorrect?.at, wrongAt: g.lastWrong?.at, step: g.step, qIndex: g.qIndex };
 
     // ---- Kopf ----
     patch($('.bq-progress'), g.qIndex >= 0 ? `Frage ${g.qIndex + 1} / ${g.qTotal}` : `${g.qTotal} Fragen warten`);
@@ -85,5 +90,5 @@ export default function mount(el, ctx) {
     patch($('.bq-bottom'), bottom);
   });
 
-  return () => unsub();
+  return () => { unsub(); ctx.moderator?.release(); };
 }
