@@ -17,10 +17,16 @@ export default function mount(el, ctx) {
 
   el.innerHTML = `
     <div class="bh-ce">
-      <p class="small">Wähle Fotos aus – sie werden automatisch verkleinert und nur in diesem Raum gespeichert
-        (nur für die Moderation sichtbar). Trag bei jedem Bild die <b>Lösung</b> ein.</p>
-      <label class="btn btn-block btn-green bh-ce-add">＋ Bilder hinzufügen
-        <input type="file" accept="image/*" multiple hidden></label>
+      <p class="small">Fotos werden automatisch verkleinert und nur in diesem Raum gespeichert
+        (nur für die Moderation sichtbar). Der <b>Dateiname wird zur Lösung</b>, z. B. <code>Helene Fischer.jpg</code>.
+        Eine Nummer vorne legt die Reihenfolge fest und wird weggelassen: <code>03 Eiffelturm.jpg</code> → „Eiffelturm“.</p>
+      <div class="bh-ce-adds">
+        <label class="btn btn-block btn-green bh-ce-add">📁 Ganzen Ordner importieren
+          <input type="file" class="bh-ce-folder" webkitdirectory multiple hidden></label>
+        <label class="btn btn-block btn-dark bh-ce-add">＋ Einzelne Bilder
+          <input type="file" class="bh-ce-files" accept="image/*" multiple hidden></label>
+      </div>
+      <div class="bh-ce-drop small">… oder Bilder bzw. einen Ordner einfach hierher ziehen</div>
       <div class="bh-ce-progress small" hidden></div>
       <div class="bh-ce-list"></div>
     </div>`;
@@ -33,31 +39,79 @@ export default function mount(el, ctx) {
     return Object.entries(c).map(([k, v]) => ({ ...v, key: k })).sort((a, b) => (a.n || 0) - (b.n || 0));
   };
 
-  // Vorschlag für die Lösung aus dem Dateinamen: "der-weihnachtsmann_2.jpg" → "Der Weihnachtsmann"
+  // Lösung aus dem Dateinamen: "03_der-weihnachtsmann_2.jpg" → "Der weihnachtsmann"
   const guess = (name) => {
-    const s = name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s*\d+$/, '').trim();
+    let s = name.replace(/\.[^.]+$/, '')
+      .replace(/^\s*\d+\s*[-_.)]?\s*/, '')           // Nummer vorne (nur Reihenfolge)
+      .replace(/_+/g, ' ');
+    if (!/\s/.test(s)) s = s.replace(/-+/g, ' ');     // "helene-fischer" → "helene fischer", "Jean-Claude Van Damme" bleibt
+    s = s.replace(/\s*\(\d+\)$|\s+\d+$/, '')          // „(2)“ oder Nummer hinten
+      .replace(/\s+/g, ' ').trim();
     return s ? s[0].toUpperCase() + s.slice(1) : '';
   };
+  const isImage = (f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|avif|bmp)$/i.test(f.name);
 
-  el.querySelector('input[type=file]').addEventListener('change', async (e) => {
-    const files = [...e.target.files];
-    e.target.value = '';
-    if (!files.length) return;
+  /** Bilder importieren: nach Dateiname sortiert, bereits vorhandene Lösungen werden übersprungen. */
+  async function importFiles(list) {
+    const all = [...list].filter((f) => !f.name.startsWith('.'));
+    const files = all.filter(isImage)
+      .sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true, sensitivity: 'base' }));
+    if (!files.length) return toast(all.length ? 'Keine Bilder gefunden (JPG, PNG, WEBP …).' : 'Nichts ausgewählt.', 'bad');
+    const have = new Set(items().map((it) => (it.antwort || '').toLowerCase()));
+    const maxN = Math.max(0, ...items().map((it) => Number(it.n) || 0));
     prog.hidden = false;
-    let n = 0;
-    const t0 = Date.now();
+    let n = 0, added = 0, skipped = 0, failed = 0;
     for (const f of files) {
-      prog.textContent = `⏳ Bild ${++n} von ${files.length} wird vorbereitet …`;
+      prog.textContent = `⏳ Bild ${++n} von ${files.length}: ${f.name}`;
+      const antwort = guess(f.name);
+      if (antwort && have.has(antwort.toLowerCase())) { skipped++; continue; }
       try {
         const bild = await fileToJpeg(f);
         const key = ctx.api.newKey(base);
-        await ctx.api.set(`${base}/${key}`, { bild, antwort: guess(f.name), n: t0 + n });
+        await ctx.api.set(`${base}/${key}`, { bild, antwort, n: maxN + n });
+        have.add(antwort.toLowerCase());
+        added++;
       } catch (err) {
-        toast(err.message || `„${f.name}“ ging nicht.`, 'bad');
+        failed++;
+        toast(`„${f.name}“ ging nicht: ${err.message || 'unbekannter Fehler'}`, 'bad');
       }
     }
     prog.hidden = true;
-    toast(`${files.length} ${files.length === 1 ? 'Bild' : 'Bilder'} hinzugefügt. Lösungen prüfen!`, 'ok');
+    const parts = [`${added} ${added === 1 ? 'Bild' : 'Bilder'} hinzugefügt`];
+    if (skipped) parts.push(`${skipped} schon vorhanden`);
+    if (failed) parts.push(`${failed} fehlgeschlagen`);
+    toast(`${parts.join(' · ')}. Lösungen prüfen!`, added ? 'ok' : '');
+  }
+
+  el.querySelectorAll('.bh-ce-folder, .bh-ce-files').forEach((inp) => inp.addEventListener('change', (e) => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    importFiles(files);
+  }));
+
+  // Ziehen & Ablegen – auch ganze Ordner (Unterordner werden mit eingelesen)
+  const box = el.querySelector('.bh-ce');
+  const readEntry = (entry) => new Promise((resolve) => {
+    if (entry.isFile) entry.file((f) => resolve([f]), () => resolve([]));
+    else if (entry.isDirectory) {
+      const reader = entry.createReader();
+      const out = [];
+      const next = () => reader.readEntries(async (batch) => {
+        if (!batch.length) return resolve((await Promise.all(out.map(readEntry))).flat());
+        out.push(...batch);
+        next();
+      }, () => resolve([]));
+      next();
+    } else resolve([]);
+  });
+  box.addEventListener('dragover', (e) => { e.preventDefault(); box.classList.add('is-drag'); });
+  box.addEventListener('dragleave', (e) => { if (!box.contains(e.relatedTarget)) box.classList.remove('is-drag'); });
+  box.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    box.classList.remove('is-drag');
+    const entries = [...(e.dataTransfer.items || [])].map((it) => it.webkitGetAsEntry?.()).filter(Boolean);
+    const files = entries.length ? (await Promise.all(entries.map(readEntry))).flat() : [...e.dataTransfer.files];
+    importFiles(files);
   });
 
   // Lösung ändern (beim Verlassen des Feldes speichern)

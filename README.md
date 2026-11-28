@@ -219,9 +219,11 @@ In der Moderation gehst du auf ⚙️ **Raum → 📂 JSON-Datei hochladen**. Di
 
 **Fotos für Unwrapped** lädst du nicht per JSON hoch, sondern direkt am Tablet: ⚙️ **Raum → Inhalte → 🖼️ Bilder verwalten**.
 
-1. **＋ Bilder hinzufügen** und Fotos auswählen (mehrere auf einmal gehen). Sie werden im Browser auf max. 1600 px verkleinert und nur in diesem Raum gespeichert.
-2. Die **Lösung** schlägt die App aus dem Dateinamen vor (`der-weihnachtsmann.jpg` → „Der weihnachtsmann“). Prüfe und korrigiere sie.
-3. Mit ▲/▼ legst du die Reihenfolge fest, 🗑 löscht ein Bild.
+1. Lege die Bilder in einen Ordner auf deinem PC, am besten `inhalte/unwrapped/` im Projektordner (Git ignoriert ihn, nichts davon landet im öffentlichen Repo).
+2. **Der Dateiname ist die Lösung:** `Helene Fischer.jpg` → „Helene Fischer“. Eine Nummer vorne legt die Reihenfolge fest und wird weggelassen: `03 Eiffelturm.jpg` → „Eiffelturm“.
+3. In der Moderation am PC: **📁 Ganzen Ordner importieren** und den Ordner wählen – oder den Ordner einfach ins Fenster ziehen. Die Bilder werden auf max. 1600 px verkleinert und nur in diesem Raum gespeichert.
+4. Kommen später Bilder dazu: einfach nochmal importieren. Bilder mit schon vorhandener Lösung werden übersprungen.
+5. Lösungen bei Bedarf korrigieren, mit ▲/▼ umsortieren, 🗑 löscht ein Bild.
 
 Ohne eigene Fotos spielt die App vier gezeichnete Beispielbilder.
 

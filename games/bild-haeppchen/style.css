@@ -266,6 +266,16 @@
 /* Bilder verwalten */
 .bh-ce { display: grid; gap: 12px; }
 .bh-ce-add { cursor: pointer; }
+.bh-ce-adds { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+.bh-ce-drop {
+  padding: 14px;
+  border-radius: 12px;
+  text-align: center;
+  color: var(--ink-2);
+  border: 2px dashed rgba(239, 195, 90, .35);
+}
+.bh-ce.is-drag .bh-ce-drop { border-color: var(--gold-200); color: var(--gold-100); background: rgba(239, 195, 90, .1); }
+@media (max-width: 600px) { .bh-ce-adds { grid-template-columns: 1fr; } }
 .bh-ce-progress { color: var(--gold-200); }
 .bh-ce-list { display: grid; gap: 8px; }
 .bh-ce-item {
