@@ -514,3 +514,49 @@ html, body.tv {
   z-index: -1;
 }
 .moderator.is-cameo::after { display: none; }
+
+/* ---------- Ende des Abends ---------- */
+.layer-end { background: radial-gradient(ellipse at 40% 40%, rgba(120, 20, 30, .55), rgba(20, 4, 8, .9)); }
+.end-wrap {
+  position: absolute;
+  left: 80px;
+  right: 440px;
+  top: 50px;
+  bottom: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+}
+.end-kicker { position: relative; font-size: 34px; color: var(--gold-100); text-shadow: 0 3px 10px #000; }
+.end-title { position: relative; font-size: 150px; line-height: 1; animation: zoom-in .9s cubic-bezier(.2, 1.4, .4, 1); }
+.end-champ {
+  position: relative;
+  padding: 18px 60px 24px;
+  border-radius: 28px;
+  background: rgba(0, 0, 0, .4);
+  box-shadow: inset 0 0 0 3px var(--team), 0 0 70px color-mix(in srgb, var(--team) 45%, transparent);
+  animation: bounce-in 1s cubic-bezier(.2, 1.6, .4, 1);
+}
+.end-champ-kicker { font-size: 34px; color: var(--gold-200); }
+.end-champ-name { font-size: 92px; line-height: 1.1; color: #fff; filter: drop-shadow(0 0 22px var(--team)) drop-shadow(0 4px 8px rgba(0, 0, 0, .7)); }
+.end-faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 10px; font-size: 30px; }
+.end-rank { position: relative; display: grid; gap: 10px; min-width: 780px; }
+.end-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 28px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, .38);
+  box-shadow: inset 8px 0 0 var(--team);
+  font: 700 38px/1.2 var(--font-body);
+  color: var(--ink-1, #fff);
+}
+.end-rank.is-many .end-row { font-size: 30px; padding: 6px 24px; }
+.end-place { font-family: var(--font-script); color: var(--gold-200); min-width: 56px; text-align: left; }
+.end-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.end-pts { margin-left: auto; padding-left: 30px; font-family: var(--font-script); color: var(--gold-100); white-space: nowrap; }
+.end-foot { position: relative; font-size: 32px; color: var(--ink-2); }

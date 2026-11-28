@@ -41,12 +41,14 @@ stage.innerHTML = `
   <div class="layer layer-lobby"></div>
   <div class="layer layer-hub"></div>
   <div class="layer layer-game"></div>
+  <div class="layer layer-end"></div>
   <div class="overlay"></div>`;
 const L = {
   wait: $('.layer-wait', stage),
   lobby: $('.layer-lobby', stage),
   hub: $('.layer-hub', stage),
   game: $('.layer-game', stage),
+  end: $('.layer-end', stage),
 };
 const overlay = $('.overlay', stage);
 
@@ -56,8 +58,8 @@ const mod = createModerator(stage);
 
 function showLayer(name) {
   for (const [k, el] of Object.entries(L)) el.classList.toggle('is-active', k === name);
-  lobbyMusic(name === 'lobby' || name === 'wait');
-  mod.setMode(name === 'hub' ? 'stand' : name === 'game' ? 'side' : 'off');
+  lobbyMusic(name === 'lobby' || name === 'wait' || name === 'end');
+  mod.setMode(name === 'hub' ? 'stand' : name === 'game' || name === 'end' ? 'side' : 'off');
 }
 
 /* ---------- Bedienknöpfe (Ton, Vollbild) ---------- */
@@ -144,6 +146,14 @@ function render(s) {
     return;
   }
   const view = s.meta.view || 'lobby';
+  if (view === 'ended') {
+    showLayer('end');      // zuerst: Moduswechsel setzt die Moderator-Pose zurück
+    renderEnd(s);
+    renderOverlay(s, view);
+    return;
+  }
+  if (endHeld) { endHeld = false; mod.release(); }
+  lastView = view;
   renderLobby(s);
   renderHub(s);
   renderGame(s);
@@ -412,6 +422,50 @@ function renderGame(s) {
 }
 
 /* ---------------------------------------------------------------------
+   ENDE DES ABENDS – Endstand, Siegerteam, Abschied
+   --------------------------------------------------------------------- */
+let endHeld = false;
+let lastView = null;
+
+function renderEnd(s) {
+  teardownGame();
+  // Fanfare nur, wenn der Abend gerade eben beendet wurde (nicht beim Neuladen)
+  if (lastView && lastView !== 'ended') play('fanfare');
+  lastView = 'ended';
+  if (mod.pose !== 'jubel') mod.hold('jubel');
+  endHeld = true;
+  // Direkt nach dem Laden sind die Posen-Bilder evtl. noch nicht da → kurz danach nochmal
+  setTimeout(() => { if (endHeld && mod.pose !== 'jubel') mod.hold('jubel'); }, 1500);
+
+  const rk = ranking(s);
+  const top = rk.filter((t) => t.place === 1 && t.points > 0);
+  const winners = top.flatMap((t) => playerList(s.players, t.id).filter((p) => p.approved));
+  const champ = top.length ? `
+    <div class="end-champ" style="--team:${teamColor(top[0])}">
+      <div class="label end-champ-kicker">${top.length > 1 ? '🤝 Gleichstand an der Spitze' : '🏆 Sieger des Abends'}</div>
+      <div class="script end-champ-name">${top.map((t) => esc(t.name)).join(' &amp; ')}</div>
+      ${winners.length ? `<div class="end-faces">${winners.slice(0, 12).map((p) => face(s.photos[p.uid], p.emoji, 'face-lg')).join('')}</div>` : ''}
+    </div>` : '';
+  patch(L.end, `
+    <div class="end-wrap">
+      ${sparkles(30)}
+      <div class="label end-kicker">Das war ${esc(APP_NAME)} · ${esc(s.meta.name || '')}</div>
+      <div class="script gold-text end-title">Gute Nacht!</div>
+      ${champ}
+      <div class="end-rank ${rk.length > 4 ? 'is-many' : ''}">
+        ${rk.map((t) => `
+          <div class="end-row" style="--team:${teamColor(t)}">
+            <span class="end-place">${t.place}.</span>
+            <span class="team-swatch"></span>
+            <span class="end-name">${esc(t.name)}</span>
+            <span class="end-pts">${t.points} ${t.points === 1 ? 'Punkt' : 'Punkte'}</span>
+          </div>`).join('')}
+      </div>
+      <div class="label end-foot">Danke fürs Mitspielen – frohe Weihnachten! 🎄</div>
+    </div>`);
+}
+
+/* ---------------------------------------------------------------------
    OVERLAY – Glücksrad-Ergebnis & Spielsieger (Show-Momente)
    --------------------------------------------------------------------- */
 let lastResultKey = null;
@@ -451,7 +505,7 @@ function renderOverlay(s, view) {
         </div>
       </div>`;
   }
-  if (jubelHeld && !(view === 'game' && g?.phase === 'result')) { jubelHeld = false; mod.release(); }
+  if (jubelHeld && !(view === 'game' && g?.phase === 'result')) { jubelHeld = false; if (view !== 'ended') mod.release(); }
   firstOverlay = false;
   patch(overlay, html);
 }

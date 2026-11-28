@@ -178,6 +178,7 @@ function buildRoomUI(store, id) {
         <section class="h-sec" data-sec="control">
           <div class="ctl-lobby"></div>
           <div class="ctl-hub"></div>
+          <div class="ctl-ended"></div>
           <div class="ctl-game">
             <div class="ctl-game-head"></div>
             <div class="ctl-game-grid">
@@ -319,6 +320,19 @@ function buildRoomUI(store, id) {
       await A.clearPhotos(api, id);
       toast('Alle Selfies gelöscht.', 'ok');
     },
+    endEvening: async () => {
+      const running = !!S().game;
+      if (!(await confirmDialog('Abend beenden?',
+        `Der Fernseher zeigt den Endstand mit dem Siegerteam, die Handys verabschieden sich und die Lobby wird geschlossen.${running ? ' Das laufende Spiel wird OHNE Wertung abgebrochen.' : ''} Punkte und Selfies bleiben erhalten – du kannst den Abend wieder öffnen.`,
+        'Abend beenden', 'btn-red'))) return;
+      await A.endEvening(api, id);
+      tab = 'control'; localStorage.setItem('wx-host-tab', tab);
+      toast('Der Abend ist beendet. Gute Nacht! 🌙', 'ok');
+    },
+    reopenEvening: async () => {
+      await A.reopenEvening(api, id);
+      toast('Der Abend ist wieder geöffnet.', 'ok');
+    },
     newEvening: () => { location.href = 'host.html'; },
     demoReset: async () => {
       if (!(await confirmDialog('Demo zurücksetzen?', 'Alle Demo-Daten in diesem Browser werden gelöscht.', 'Zurücksetzen', 'btn-red'))) return;
@@ -426,6 +440,8 @@ function buildRoomUI(store, id) {
     badge.textContent = pending.length;
 
     // Steuerung
+    $('.ctl-ended', root).hidden = view !== 'ended';
+    if (view === 'ended') renderEndedCtl(s);
     $('.ctl-lobby', root).hidden = !(view === 'lobby' && !s.game);
     $('.ctl-hub', root).hidden = !(view === 'hub' && !s.game);
     $('.ctl-game', root).hidden = !s.game;
@@ -516,6 +532,26 @@ function buildRoomUI(store, id) {
       </div>
       <div class="h-actions">
         <button class="btn btn-dark" data-action="view" data-view="lobby">◀ Zurück zur Lobby</button>
+        <button class="btn btn-red" data-action="endEvening">🏁 Abend beenden</button>
+      </div>`);
+  }
+
+  /* ---------- Steuerung: Abend beendet ---------- */
+  function renderEndedCtl(s) {
+    const rk = ranking(s);
+    const photos = Object.keys(s.photos).length;
+    patch($('.ctl-ended', root), `
+      <div class="panel h-card">
+        <h2 class="script gold-text h-title">🌙 Der Abend ist beendet</h2>
+        <p>Der Fernseher zeigt den Endstand, die Handys verabschieden sich.</p>
+        <div class="h-end-rank">
+          ${rk.map((t) => `<div class="h-end-row" style="--team:${teamColor(t)}"><b>${t.place}.</b> <span class="team-swatch"></span> ${esc(t.name)} <span class="muted">· ${t.points} ${t.points === 1 ? 'Punkt' : 'Punkte'}</span></div>`).join('')}
+        </div>
+        <div class="h-actions">
+          <button class="btn" data-action="reopenEvening">↩ Abend wieder öffnen</button>
+          ${photos ? `<button class="btn btn-dark" data-action="clearPhotos">🗑 Alle Selfies löschen (${photos})</button>` : ''}
+          <button class="btn btn-dark" data-action="newEvening">＋ Neuen Abend anlegen</button>
+        </div>
       </div>`);
   }
 
@@ -745,6 +781,9 @@ function buildRoomUI(store, id) {
         <div class="h-actions">
           ${isActive ? '' : '<button class="btn" data-action="makeActive">Als aktiven Raum festlegen</button>'}
           ${Object.keys(s.photos).length ? `<button class="btn btn-dark" data-action="clearPhotos">🗑 Alle Selfies löschen (${Object.keys(s.photos).length})</button>` : ''}
+          ${s.meta.view === 'ended'
+            ? '<button class="btn" data-action="reopenEvening">↩ Abend wieder öffnen</button>'
+            : '<button class="btn btn-red" data-action="endEvening">🏁 Abend beenden</button>'}
           <button class="btn btn-dark" data-action="newEvening">＋ Neuen Abend anlegen</button>
           ${isDemo ? '<button class="btn btn-red" data-action="demoReset">Demo zurücksetzen</button>' : ''}
         </div>

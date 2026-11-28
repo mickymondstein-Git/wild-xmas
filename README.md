@@ -194,6 +194,8 @@ Mit **Firebase** (nach Schritt 2–6):
    - Der **Moderator** auf dem TV reagiert mit: Spannung beim Buzz, Jubel bei richtig, Kopfschütteln bei falsch.
 7. **Korrekturen** machst du jederzeit unter 🏆 **Punkte**, mit −/+ oder indem du eine Wertung löschst.
 
+8. **🏁 Abend beenden** (Steuerung → Hauptseite oder ⚙️ Raum, mit Nachfrage): Der Fernseher zeigt „Gute Nacht!“ mit dem Siegerteam und dem Endstand, die Handys verabschieden sich, die Lobby schließt. Ein laufendes Spiel wird ohne Wertung abgebrochen. Punkte und Selfies bleiben erhalten; mit **↩ Abend wieder öffnen** geht es weiter.
+
 Über die Knöpfe **TV: Lobby / Hauptseite / Spiel** oben im Tablet bestimmst du jederzeit, was der Fernseher zeigt.
 
 ---

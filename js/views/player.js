@@ -13,6 +13,7 @@ import { roomStore } from '../core/store.js';
 import { $, esc, patch, onAction, toast, showDemoBanner, fehlertext, vibrate, face } from '../core/ui.js';
 import { openSelfieEditor } from '../core/selfie.js';
 import { sortedTeams, playerList, teamColor } from '../core/teams.js';
+import { ranking } from '../core/scoring.js';
 import { getGame } from '../../games/registry.js';
 import { makeCtx, mountGameView } from '../core/games.js';
 import { keepAwake } from '../core/device.js';
@@ -139,6 +140,14 @@ function render(s) {
     presenceOff = api.presence(`rooms/${roomId}/presence/${api.uid}`, { online: true, at: api.TS }, { online: false, at: api.TS });
   }
 
+  // Abend beendet → alle bekommen den Abschied (auch wer nie beigetreten ist)
+  if (s.meta.view === 'ended') {
+    headEl.hidden = true;
+    teardownGame();
+    showScreen(centerCard('🌙', 'Danke fürs Mitspielen!', endText(s, me)));
+    return;
+  }
+
   if (!me || editing) {
     headEl.hidden = true;
     teardownGame();
@@ -188,6 +197,21 @@ function render(s) {
         ${s.meta.lobbyOpen ? '<button class="btn btn-dark btn-sm" data-action="edit">✏️ Name, Selfie oder Team ändern</button>' : ''}
       </div>`);
   }
+}
+
+/** Abschiedstext mit Siegerteam des Abends. */
+function endText(s, me) {
+  const rk = ranking(s);
+  const top = rk.filter((t) => t.place === 1 && t.points > 0);
+  let win = '';
+  if (top.length === 1) {
+    win = me?.teamId === top[0].id
+      ? `Euer Team „${top[0].name}“ hat den Abend gewonnen! 🏆 `
+      : `Gewonnen hat „${top[0].name}“ mit ${top[0].points} ${top[0].points === 1 ? 'Punkt' : 'Punkten'}. `;
+  } else if (top.length > 1) {
+    win = `Gleichstand an der Spitze: ${top.map((t) => `„${t.name}“`).join(' und ')}! `;
+  }
+  return `${win}Der Abend ist vorbei – frohe Weihnachten! 🎄`;
 }
 
 function showScreen(html) {

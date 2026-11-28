@@ -259,3 +259,7 @@ a { color: var(--gold-200); }
 .ce-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ce-head .h-title { margin: 0; }
 .ce-body { min-height: 0; overflow: auto; }
+
+/* Abend beendet */
+.h-end-rank { display: grid; gap: 6px; margin: 10px 0 14px; }
+.h-end-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: rgba(0, 0, 0, .3); box-shadow: inset 4px 0 0 var(--team); }

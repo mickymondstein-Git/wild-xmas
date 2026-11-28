@@ -241,6 +241,27 @@ export function closeGame(api, roomId) {
   });
 }
 
+/**
+ * Abend beenden: ein laufendes Spiel wird ohne Wertung geschlossen, die
+ * Lobby geht zu, TV und Handys zeigen den Endstand. Punkte, Teams und
+ * Selfies bleiben erhalten – der Abend lässt sich wieder öffnen.
+ */
+export function endEvening(api, roomId) {
+  return api.update('', {
+    [`${room(roomId)}/game`]: null,
+    [`${room(roomId)}/private`]: null,
+    [`${room(roomId)}/gameMedia`]: null,
+    [`hostOnly/${roomId}/game`]: null,
+    [`${room(roomId)}/meta/view`]: 'ended',
+    [`${room(roomId)}/meta/currentGame`]: null,
+    [`${room(roomId)}/meta/lobbyOpen`]: false,
+    [`${room(roomId)}/meta/endedAt`]: api.TS,
+  });
+}
+
+/** Beendeten Abend wieder öffnen → zurück zur Hauptseite. */
+export const reopenEvening = (api, roomId) => api.update(`${room(roomId)}/meta`, { view: 'hub', endedAt: null });
+
 /* ---------------------------------------------------------------------
    Inhalte (Fragen/Begriffe) – liegen NUR in hostOnly, nie im Repo
    --------------------------------------------------------------------- */
