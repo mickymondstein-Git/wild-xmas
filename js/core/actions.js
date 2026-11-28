@@ -157,10 +157,24 @@ export const saveSpin = (api, roomId, plan) =>
   api.set(`${room(roomId)}/wheel`, { ...plan, startedAt: api.TS });
 
 /** Spiel starten: Inhalte laden, Anfangszustand schreiben, TV umschalten. */
+/**
+ * Eigene Inhalte eines Spiels als Liste. Gespeichert sind sie entweder als
+ * Liste (JSON-Upload) oder als Objekt mit Schlüsseln (z. B. Bilder aus dem
+ * Bild-Editor, sortiert nach n). Jedes Element bekommt seinen Schlüssel als _key.
+ */
+export function contentItems(state, gameId) {
+  const c = state.hostOnly?.content?.[gameId];
+  if (!c) return [];
+  if (Array.isArray(c)) return c.filter(Boolean);
+  return Object.entries(c)
+    .map(([k, v]) => ({ ...v, _key: k }))
+    .sort((a, b) => (a.n || 0) - (b.n || 0));
+}
+
 export async function startGame(api, state, gameId) {
   const game = getGame(gameId);
   if (!game) throw new Error('Unbekanntes Spiel');
-  let content = state.hostOnly?.content?.[gameId];
+  let content = contentItems(state, gameId);
   let source = 'upload';
   if (!content || !content.length) {
     content = await loadSample(game);
@@ -184,6 +198,7 @@ export async function startGame(api, state, gameId) {
     },
     [`hostOnly/${state.roomId}/game`]: hostOnly,
     [`${room(state.roomId)}/private`]: null,
+    [`${room(state.roomId)}/gameMedia`]: null,
     [`${room(state.roomId)}/wheel`]: null,
     [`${room(state.roomId)}/meta/view`]: 'game',
     [`${room(state.roomId)}/meta/currentGame`]: gameId,
@@ -219,6 +234,7 @@ export function closeGame(api, roomId) {
   return api.update('', {
     [`${room(roomId)}/game`]: null,
     [`${room(roomId)}/private`]: null,
+    [`${room(roomId)}/gameMedia`]: null,
     [`hostOnly/${roomId}/game`]: null,
     [`${room(roomId)}/meta/view`]: 'hub',
     [`${room(roomId)}/meta/currentGame`]: null,

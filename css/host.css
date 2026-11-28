@@ -253,3 +253,9 @@ a { color: var(--gold-200); }
   .h-tab { font-size: 1.05rem; min-height: 52px; }
   .h-teamcards { grid-template-columns: 1fr; }
 }
+
+/* ---------- Inhalts-Editor eines Spiels (Vollbild-Dialog) ---------- */
+.content-editor { width: min(1000px, 100%); max-height: 94vh; display: flex; flex-direction: column; gap: 12px; }
+.ce-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ce-head .h-title { margin: 0; }
+.ce-body { min-height: 0; overflow: auto; }

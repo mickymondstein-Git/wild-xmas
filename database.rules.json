@@ -47,6 +47,11 @@
           ".write": "auth != null && (root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists())"
         },
 
+        "gameMedia": {
+          ".read": "auth != null",
+          ".write": "auth != null && (root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists())"
+        },
+
         "hosts": {
           "$uid": {
             ".read": "auth != null && auth.uid === $uid",

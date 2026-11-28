@@ -54,6 +54,8 @@ Danach öffnest du im Browser:
 
 > `?testspieler=N` erzeugt im selben Browser eine eigene Spieler-Identität. Ohne diesen Zusatz teilen sich alle Tabs eines Browsers dieselbe Person.
 
+> **Demo trotz eingetragenem Firebase:** Häng `?demo` an die Adresse (z. B. `tv.html?demo`, `host.html?demo`). Der Tab bleibt dann im Demo-Modus, bis du ihn schließt – praktisch zum Ausprobieren, ohne die echte Datenbank anzufassen.
+
 Zum Zurücksetzen gehst du in der Moderation auf ⚙️ **Raum** → **Demo zurücksetzen**.
 
 ---
@@ -119,6 +121,7 @@ Die Regeln stehen in der Datei `database.rules.json`.
 - **Moderation** sind Admins sowie Geräte mit dem geheimen Moderations-Link. Nur sie steuern das Spiel, vergeben Punkte und verwalten Teams.
 - **Spieler** dürfen nur ihren eigenen Eintrag (Name, Emoji, Team) ändern. Nach Schließen der Lobby dürfen sie sich nicht mehr selbst freischalten oder das Team wechseln.
 - **Buzzer:** Ein Buzz kann nur geschrieben werden, solange noch keiner da ist, der Buzzer freigegeben ist und die Person nicht gesperrt ist. So ist garantiert, dass wirklich nur der Erste zählt.
+- **Bilder für Bild-Häppchen** liegen ebenfalls in `hostOnly/…`. Erst wenn ein Bild drankommt, gibt die Moderation genau dieses eine unter `rooms/{id}/gameMedia` für den TV frei.
 - **Fragen und Lösungen** (`hostOnly/…`) kann nur die Moderation lesen. **Geheime Begriffe** für einzelne Personen (`private/{id}`) kann nur diese Person lesen. TV und Handys sehen also nie mehr, als sie sollen.
 
 ---
@@ -185,7 +188,11 @@ Mit **Firebase** (nach Schritt 2–6):
 5. **Spielen.** Am Ende tippst du auf **🏁 Spiel beenden & werten**.
    - Der Sieger des *n*-ten Spiels bekommt ***n* Punkte**: Spiel 1 bringt 1 Punkt, Spiel 2 bringt 2 Punkte und so weiter.
    - Bei **Gleichstand** startest du einen **⚡ Tiebreak**. Dann spielen nur noch die gleichauf liegenden Teams weiter, bis es einen eindeutigen Sieger gibt.
-6. **Korrekturen** machst du jederzeit unter 🏆 **Punkte**, mit −/+ oder indem du eine Wertung löschst.
+6. **Die Spiele:**
+   - **Buzzer-Quiz:** Frage erscheint, wer zuerst buzzert, antwortet.
+   - **🖼️ Bild-Häppchen:** Ein Foto liegt unter 24 Häppchen im 70er-Tapetenmuster. Alle 4 Sekunden klappt eines weg. Wer das Motiv erkennt, buzzert und antwortet dir. **✓ Richtig** gibt einen Punkt fürs Team und deckt alles auf; danach **Nächstes Bild**. **✗ Falsch** sperrt die Person für dieses Bild, und das Aufdecken läuft genau dort weiter, wo es beim Buzz stand. Außerdem gibt es **⏸ Pause** und **👁 Auflösen** (ohne Punkt). Am Tablet siehst du das ganze Bild, die verdeckten Häppchen nur abgedunkelt.
+   - Der **Moderator** auf dem TV reagiert mit: Spannung beim Buzz, Jubel bei richtig, Kopfschütteln bei falsch.
+7. **Korrekturen** machst du jederzeit unter 🏆 **Punkte**, mit −/+ oder indem du eine Wertung löschst.
 
 Über die Knöpfe **TV: Lobby / Hauptseite / Spiel** oben im Tablet bestimmst du jederzeit, was der Fernseher zeigt.
 
@@ -207,6 +214,14 @@ Format: **eine** JSON-Datei mit einem Abschnitt pro Spiel.
 ```
 
 In der Moderation gehst du auf ⚙️ **Raum → 📂 JSON-Datei hochladen**. Die Inhalte werden nur in diesem Raum gespeichert und sind nur für die Moderation lesbar. Hast du für ein Spiel nichts hochgeladen, nimmt die App die Beispielinhalte aus dem Repo (`games/<spiel>/beispiel.json`).
+
+**Fotos für Bild-Häppchen** lädst du nicht per JSON hoch, sondern direkt am Tablet: ⚙️ **Raum → Inhalte → 🖼️ Bilder verwalten**.
+
+1. **＋ Bilder hinzufügen** und Fotos auswählen (mehrere auf einmal gehen). Sie werden im Browser auf max. 1600 px verkleinert und nur in diesem Raum gespeichert.
+2. Die **Lösung** schlägt die App aus dem Dateinamen vor (`der-weihnachtsmann.jpg` → „Der weihnachtsmann“). Prüfe und korrigiere sie.
+3. Mit ▲/▼ legst du die Reihenfolge fest, 🗑 löscht ein Bild.
+
+Ohne eigene Fotos spielt die App vier gezeichnete Beispielbilder.
 
 ---
 
@@ -295,9 +310,10 @@ rooms/{id}/
   bonus/{key}              manuelle Korrekturen
   wheel                    letzter Glücksrad-Dreh
   game                     öffentlicher Zustand des laufenden Spiels
+  gameMedia                aktuelles Bild für den TV (Bild-Häppchen)
   private/{uid}            nur für diese Person
 hostOnly/{id}/
-  content/{spiel}          hochgeladene Fragen/Begriffe
+  content/{spiel}          hochgeladene Fragen/Begriffe/Bilder
   game                     geheimer Spielzustand (z. B. alle Lösungen)
 ```
 

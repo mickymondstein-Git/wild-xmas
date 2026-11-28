@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900">
+  <defs><pattern id="check" width="120" height="120" patternUnits="userSpaceOnUse"><rect width="120" height="120" fill="#f3e1c0"/><rect width="60" height="60" fill="#e8cfa2"/><rect x="60" y="60" width="60" height="60" fill="#e8cfa2"/></pattern></defs>
+  <rect width="1200" height="900" fill="url(#check)"/>
+  <ellipse cx="600" cy="820" rx="360" ry="40" fill="#000" opacity=".15"/>
+  <path d="M600 90 a110 110 0 1 1 -0.1 0Z M520 300 L300 330 a55 55 0 0 0 10 110 L470 430 L380 720 a60 60 0 0 0 110 40 L600 560 L710 760 a60 60 0 0 0 110 -40 L730 430 L890 440 a55 55 0 0 0 10 -110 L680 300Z" fill="#b8682a"/>
+  <g fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"><path d="M330 350 q15 25 0 50 q-15 25 0 50"/><path d="M870 350 q-15 25 0 50 q15 25 0 50"/><path d="M420 700 q30 20 60 0"/><path d="M720 700 q30 20 60 0"/><path d="M550 245 q50 40 100 0"/></g>
+  <circle cx="560" cy="180" r="14" fill="#fff"/><circle cx="640" cy="180" r="14" fill="#fff"/>
+  <circle cx="600" cy="370" r="20" fill="#e0262f"/><circle cx="600" cy="440" r="20" fill="#2fb36d"/><circle cx="600" cy="510" r="20" fill="#e0262f"/>
+  <path d="M540 300 L600 330 L660 300 L660 350 L600 322 L540 350Z" fill="#2a6fdb"/>
+</svg>

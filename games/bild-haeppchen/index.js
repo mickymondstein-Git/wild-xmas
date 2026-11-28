@@ -1,0 +1,80 @@
+/* =====================================================================
+   Spielmodul: BILD-HÄPPCHEN
+   ---------------------------------------------------------------------
+   Ein Foto ist auf dem TV komplett verdeckt. Alle 4 Sekunden fällt ein
+   Häppchen der Abdeckung weg, das Motiv wird nach und nach sichtbar.
+   Wer es erkennt, buzzert – die Uhr bleibt stehen – und antwortet.
+     • Richtig  → +1 fürs Team, Bild wird ganz aufgedeckt, nächstes Bild
+     • Falsch   → nur diese Person ist für dieses Bild gesperrt,
+                  das Aufdecken läuft weiter
+   Am Ende wertet der Kern das Team mit den meisten Treffern.
+
+   Datenstruktur (rooms/{id}/game, öffentlich – OHNE Lösung):
+     step          'idle' | 'running' | 'correct' | 'revealed'
+     imgIndex/imgTotal  Fortschritt
+     cols/rows/interval Raster und Takt
+     order         Reihenfolge, in der die Häppchen aufgehen
+     base/runningSince  Uhr (siehe logic.js); runningSince = null → Pause
+     buzzerOpen, buzz {uid,teamId,name,at}, lockedPlayers, lastWrong/lastCorrect
+     answer        Lösung – erst nach „richtig“ oder „Auflösen“
+   rooms/{id}/gameMedia: { bild, n }  – das aktuelle Bild (nur das eine)
+   hostOnly/{id}/game:   { items: [{ antwort, src | key }] }
+   hostOnly/{id}/content/bild-haeppchen/{key}: { bild, antwort, n }
+     ← Bilder aus dem Bild-Editor in der Moderation (⚙️ Raum → Inhalte)
+   ===================================================================== */
+
+import { GRID, INTERVAL } from './logic.js';
+
+export default {
+  id: 'bild-haeppchen',
+  title: 'Bild-Häppchen',
+  icon: '🖼️',
+  wheelLabel: 'Häppchen',
+  tagline: 'Stück für Stück – wer erkennt’s zuerst?',
+  rules: 'Bild starten → alle 4 s fällt ein Häppchen weg. Wer buzzert, hält die Uhr an und antwortet. Richtig: +1 fürs Team. Falsch: nur diese Person ist für das Bild gesperrt, es geht weiter.',
+  styles: new URL('./style.css', import.meta.url).href,
+  sample: new URL('./beispiel.json', import.meta.url).href,
+  contentEditLabel: '🖼️ Bilder verwalten',
+
+  contentLabel: (n) => `${n} ${n === 1 ? 'Bild' : 'Bilder'}`,
+
+  /**
+   * JSON-Upload (optional): [{ "bild": "https://… oder data:image/…", "antwort": "…" }]
+   * Bequemer: Bilder direkt in der Moderation hochladen (⚙️ Raum → Inhalte).
+   */
+  validateContent(raw) {
+    if (!Array.isArray(raw)) {
+      return { ok: false, error: 'Erwartet wird eine Liste: [ { "bild": "…", "antwort": "…" } ]' };
+    }
+    const items = [];
+    for (const it of raw) {
+      const bild = String(it?.bild ?? it?.image ?? '').trim();
+      const antwort = String(it?.antwort ?? it?.answer ?? '').trim();
+      if (bild && antwort) items.push({ bild, antwort: antwort.slice(0, 200) });
+    }
+    if (!items.length) return { ok: false, error: 'Keine gültigen Bilder – jedes braucht "bild" und "antwort".' };
+    return { ok: true, items };
+  },
+
+  /** Anfangszustand. Große Bilder werden NICHT kopiert, nur referenziert. */
+  setup({ content }) {
+    const items = content.map((it) => (it._key
+      ? { antwort: it.antwort || '', key: it._key }
+      : { antwort: it.antwort || '', src: it.bild }));
+    return {
+      public: {
+        step: 'idle', imgIndex: -1, imgTotal: items.length,
+        cols: GRID.cols, rows: GRID.rows, interval: INTERVAL,
+        buzzerOpen: false,
+      },
+      hostOnly: { items },
+    };
+  },
+
+  views: {
+    tv: () => import('./tv.js'),
+    host: () => import('./host.js'),
+    player: () => import('./player.js'),
+    content: () => import('./content.js'),
+  },
+};

@@ -1,0 +1,279 @@
+/* =====================================================================
+   Bild-Häppchen – Aussehen
+   70er-Jahre-Fernsehtruhe: Nussbaum-Holz, gewölbte Bildröhre, Knöpfe;
+   die Häppchen tragen Tapetenmuster in Orange, Braun, Senf und Oliv.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   TV
+   --------------------------------------------------------------------- */
+.bh-tv {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 14px;
+}
+.bh-top { display: flex; justify-content: space-between; align-items: center; padding: 0 20px; min-height: 56px; }
+.bh-progress { font-size: 44px; color: var(--gold-200); text-shadow: 0 3px 8px #000; }
+.bh-state { font-size: 44px; display: flex; align-items: center; gap: 18px; }
+.bh-open { color: var(--pine-300); text-shadow: 0 0 20px var(--pine-400); }
+.bh-paused { color: var(--gold-100); animation: pulse-soft 1.2s ease-in-out infinite; display: inline-block; }
+.bh-next {
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  font: 400 40px/1 var(--font-label);
+  color: #3a2205;
+  background: radial-gradient(circle at 35% 30%, #fff2c6, #f3cd62 55%, #b07a1e);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .5);
+}
+
+.bh-stage { display: grid; place-items: center; min-height: 0; }
+
+/* Fernsehtruhe */
+.bh-set {
+  position: relative;
+  padding: 34px 34px 56px;
+  border-radius: 46px;
+  background:
+    repeating-linear-gradient(92deg, rgba(255, 255, 255, .05) 0 3px, transparent 3px 11px),
+    repeating-linear-gradient(88deg, rgba(0, 0, 0, .12) 0 2px, transparent 2px 17px),
+    linear-gradient(160deg, #8a5426, #5b3315 45%, #3d200b);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 220, 170, .35),
+    inset 0 -6px 14px rgba(0, 0, 0, .5),
+    0 0 0 5px #2a1405,
+    0 0 0 9px rgba(239, 195, 90, .55),
+    0 30px 60px rgba(0, 0, 0, .65);
+}
+.bh-screen {
+  position: relative;
+  width: 1200px;
+  height: 900px;
+  max-width: 100%;
+  border-radius: 38px / 30px;          /* leicht gewölbte Bildröhre */
+  overflow: hidden;
+  background: #120806;
+  box-shadow: inset 0 0 0 6px #1b0d05, 0 0 0 3px #b58a46;
+}
+.bh-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  visibility: hidden;
+}
+.bh-screen.has-img .bh-img { visibility: visible; }
+/* Glas-Spiegelung der Röhre */
+.bh-glass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 60% at 30% 18%, rgba(255, 255, 255, .16), transparent 60%),
+    radial-gradient(ellipse at 50% 50%, transparent 62%, rgba(0, 0, 0, .45));
+  z-index: 3;
+}
+.bh-knobs {
+  position: absolute;
+  left: 34px;
+  right: 34px;
+  bottom: 10px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.bh-knobs i {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff2c6, #c9961a 55%, #6b4510);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, .6);
+}
+.bh-brand {
+  margin-left: auto;
+  font: 400 26px/1 var(--font-script);
+  color: #f3cd62;
+  text-shadow: 0 2px 0 #2a1405;
+  letter-spacing: .04em;
+}
+
+/* Häppchen-Abdeckung */
+.bh-covers {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 6), 1fr);
+  grid-template-rows: repeat(var(--rows, 4), 1fr);
+  perspective: 1400px;
+  z-index: 2;
+}
+.bh-screen.is-idle .bh-covers { display: grid; }
+.bh-cover {
+  position: relative;
+  background-color: var(--b);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35), inset 0 0 0 4px rgba(255, 230, 170, .12);
+  transform-origin: 50% 0;
+  transition: transform .7s cubic-bezier(.5, 0, .7, .4), opacity .7s ease-in;
+  backface-visibility: hidden;
+}
+/* Muster 1: konzentrische Kreise (klassische 70er-Tapete) */
+.bh-cover.is-ring {
+  background-image: radial-gradient(circle at 50% 50%,
+    var(--c) 0 12%, var(--b) 12% 22%, var(--a) 22% 34%, var(--b) 34% 44%, var(--c) 44% 56%, var(--a) 56% 70%, transparent 70%);
+}
+/* Muster 2: Blümchen aus vier Halbkreisen */
+.bh-cover.is-flower {
+  background-color: var(--a);
+  background-image:
+    radial-gradient(circle at 50% 50%, var(--c) 0 13%, transparent 14%),
+    radial-gradient(circle at 50% 18%, var(--b) 0 22%, transparent 23%),
+    radial-gradient(circle at 50% 82%, var(--b) 0 22%, transparent 23%),
+    radial-gradient(circle at 18% 50%, var(--b) 0 22%, transparent 23%),
+    radial-gradient(circle at 82% 50%, var(--b) 0 22%, transparent 23%);
+}
+.bh-cover.is-open {
+  transform: rotateX(-100deg);
+  opacity: 0;
+}
+
+/* Unten: Buzz, Falsch, Lösung */
+.bh-bottom { display: grid; justify-items: center; align-content: start; min-height: 120px; }
+.bh-hint { font: 700 38px/1.2 var(--font-body); color: var(--ink-2); padding-top: 10px; }
+.bh-buzz {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 12px 34px 12px 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team) 60%, #2a0409), rgba(26, 2, 8, .92));
+  box-shadow: 0 0 0 4px var(--team), 0 0 40px color-mix(in srgb, var(--team) 60%, transparent), var(--depth-2);
+  animation: buzz-in .45s cubic-bezier(.2, 1.6, .4, 1);
+}
+.bh-buzz-face { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: rgba(0, 0, 0, .3); }
+.bh-face.face { width: 100%; height: 100%; font-size: 60px; box-shadow: none; background: none; }
+.bh-buzz-name { font: 900 54px/1 var(--font-body); }
+.bh-buzz-team { font-size: 30px; color: var(--ink-2); margin-top: 4px; }
+.bh-buzz-badge {
+  margin-left: 12px;
+  font-size: 38px;
+  padding: 8px 22px;
+  border-radius: 999px;
+  color: #3a2205;
+  background: linear-gradient(180deg, #fff2c6, #f3cd62 45%, #c8902a 60%, #ebbd50);
+}
+.bh-buzz.is-correct .bh-buzz-badge { color: #fff; background: linear-gradient(180deg, #5fe39a, #1f8a4f); }
+.bh-wrong {
+  font: 800 40px/1.2 var(--font-body);
+  padding: 12px 30px;
+  border-radius: 18px;
+  background: rgba(120, 10, 20, .85);
+  box-shadow: 0 0 0 3px #e8343f;
+  animation: shake .5s;
+}
+.bh-answer {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 40px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #6b3a12, #3d200b);
+  box-shadow: 0 0 0 4px #f3cd62, 0 0 50px rgba(243, 205, 98, .45), var(--depth-2);
+  animation: buzz-in .5s cubic-bezier(.2, 1.6, .4, 1);
+}
+.bh-answer-label { font-size: 34px; color: var(--gold-200); }
+.bh-answer-text { font: 400 64px/1.1 var(--font-script); color: #fff4d0; text-shadow: 0 3px 0 #2a1405; }
+@keyframes buzz-in { from { transform: scale(.3) rotate(-4deg); opacity: 0; } }
+@keyframes shake { 20%, 60% { transform: translateX(-14px); } 40%, 80% { transform: translateX(14px); } }
+
+/* ---------------------------------------------------------------------
+   Moderation
+   --------------------------------------------------------------------- */
+.bh-host .h-card { gap: 14px; }
+.bh-h-intro { font-size: 1.2rem; margin: 0; }
+.bh-h-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.bh-h-count { color: var(--gold-200); }
+.bh-h-pic {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 0 0 3px #8a5426, var(--depth-2);
+  background: #120806;
+}
+.bh-h-pic img { display: block; width: 100%; max-height: 46vh; object-fit: contain; }
+.bh-h-grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 6), 1fr);
+  grid-template-rows: repeat(var(--rows, 4), 1fr);
+}
+.bh-h-grid i { background: rgba(40, 14, 4, .72); box-shadow: inset 0 0 0 1px rgba(243, 205, 98, .25); transition: background .4s; }
+.bh-h-grid i.is-open { background: transparent; box-shadow: none; }
+.bh-h-answer {
+  padding: 12px 16px;
+  border-radius: 12px;
+  font: 800 1.35rem/1.3 var(--font-body);
+  background: rgba(0, 0, 0, .3);
+  box-shadow: inset 0 0 0 1.5px rgba(239, 195, 90, .35);
+}
+.bh-h-answer .label { font-size: 1.05rem; color: var(--gold-200); margin-right: 8px; }
+.bh-h-buzz {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--team) 18%, rgba(0, 0, 0, .35));
+  box-shadow: inset 0 0 0 2px var(--team);
+}
+.bh-h-buzz-who { font-size: 1.5rem; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bh-h-judge { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bh-h-judge .btn { min-height: 88px; font-size: 2rem; }
+.bh-h-verdict { font: 800 1.3rem/1 var(--font-body); color: var(--pine-300); }
+.bh-h-state {
+  padding: 14px;
+  border-radius: 14px;
+  text-align: center;
+  font: 800 1.2rem/1.2 var(--font-body);
+  background: rgba(0, 0, 0, .3);
+}
+.bh-h-state.is-open { box-shadow: inset 0 0 0 2px var(--ok); }
+.bh-h-next { margin: 0; font-style: italic; }
+
+/* Bilder verwalten */
+.bh-ce { display: grid; gap: 12px; }
+.bh-ce-add { cursor: pointer; }
+.bh-ce-progress { color: var(--gold-200); }
+.bh-ce-list { display: grid; gap: 8px; }
+.bh-ce-item {
+  display: grid;
+  grid-template-columns: auto 96px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, .28);
+  box-shadow: inset 0 0 0 1px rgba(239, 195, 90, .2);
+}
+.bh-ce-no { font: 400 1.5rem/1 var(--font-label); color: var(--gold-200); min-width: 1.4em; text-align: center; }
+.bh-ce-thumb { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; box-shadow: 0 0 0 2px #8a5426; }
+.bh-ce-answer.is-missing { box-shadow: inset 0 0 0 2px var(--warn); }
+.bh-ce-btns { display: flex; gap: 6px; }
+.bh-ce-btns .btn { min-width: 44px; padding: 0 10px; }
+@media (max-width: 640px) {
+  .bh-ce-item { grid-template-columns: 72px 1fr; }
+  .bh-ce-no { display: none; }
+  .bh-ce-thumb { width: 72px; height: 54px; }
+  .bh-ce-btns { grid-column: 1 / -1; justify-content: flex-end; }
+}
+.bh-answer-who {
+  font: 800 34px/1 var(--font-body);
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--team) 55%, #1f0a03);
+  box-shadow: 0 0 0 3px var(--team);
+}

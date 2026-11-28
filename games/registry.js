@@ -7,10 +7,12 @@
    Kacheln, Glücksrad und Moderation bauen sich daraus automatisch.
    ===================================================================== */
 
+import bildHaeppchen from './bild-haeppchen/index.js';
 import buzzerQuiz from './buzzer-quiz/index.js';
 
 export const GAMES = [
-  buzzerQuiz,
+  bildHaeppchen,
+  buzzerQuiz,     // klassisches Quiz – in der Hinterhand
 ];
 
 export const getGame = (id) => GAMES.find((g) => g.id === id) || null;

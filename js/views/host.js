@@ -286,6 +286,30 @@ function buildRoomUI(store, id) {
       toast('Neuer Moderations-Link erzeugt.', 'ok');
       render(S());
     },
+    /** Inhalts-Editor eines Spiels (z. B. Bilder hochladen) als Vollbild-Dialog */
+    editContent: async (d) => {
+      const game = getGame(d.game);
+      if (!game?.views.content) return;
+      ensureStyles(game);
+      const bd = document.createElement('div');
+      bd.className = 'modal-backdrop content-editor-backdrop';
+      bd.innerHTML = `
+        <div class="modal panel content-editor">
+          <div class="ce-head">
+            <h2 class="script gold-text h-title">${esc(game.icon)} ${esc(game.title)}</h2>
+            <button class="btn btn-sm btn-dark ce-close">✕ Schließen</button>
+          </div>
+          <div class="ce-body"></div>
+        </div>`;
+      document.body.append(bd);
+      const ctx = makeCtx({ api, store, roomId: id, role: 'host' });
+      const mod = await game.views.content();
+      const cleanup = mod.default(bd.querySelector('.ce-body'), ctx);
+      bd.querySelector('.ce-close').addEventListener('click', () => {
+        try { cleanup?.(); } catch (e) { console.error(e); }
+        bd.remove();
+      });
+    },
     clearContent: async (d) => {
       if (!(await confirmDialog('Inhalte löschen?', 'Die hochgeladenen Inhalte dieses Spiels werden entfernt. Dann gelten wieder die Beispielinhalte.', 'Löschen', 'btn-red'))) return;
       await A.clearContent(api, id, d.game);
@@ -476,7 +500,7 @@ function buildRoomUI(store, id) {
         <h2 class="script gold-text h-title">Oder direkt wählen</h2>
         <div class="h-gamelist">
           ${GAMES.map((g) => {
-            const own = s.hostOnly?.content?.[g.id];
+            const own = A.contentItems(s, g.id);
             const count = played.filter((m) => m.gameId === g.id).length;
             return `
               <div class="h-game">
@@ -699,7 +723,7 @@ function buildRoomUI(store, id) {
           <input type="file" id="contentFile" accept=".json,application/json" hidden></label>
         <div class="h-gamelist">
           ${GAMES.map((g) => {
-            const own = s.hostOnly?.content?.[g.id];
+            const own = A.contentItems(s, g.id);
             return `
               <div class="h-game">
                 <span class="h-game-icon">${esc(g.icon)}</span>
@@ -707,6 +731,7 @@ function buildRoomUI(store, id) {
                   <div class="muted small">${own?.length ? `✅ Eigene Inhalte: ${esc(g.contentLabel(own.length))}` : '⚠️ Noch keine – es gelten die Beispielinhalte'}</div>
                   <div class="muted small">Schlüssel in der JSON: <code>"${esc(g.id)}"</code> · <a href="${esc(g.sample)}" target="_blank" rel="noopener">Vorlage ansehen</a></div>
                 </div>
+                ${g.views.content ? `<button class="btn btn-sm" data-action="editContent" data-game="${g.id}">${esc(g.contentEditLabel || '✏️ Bearbeiten')}</button>` : ''}
                 ${own?.length ? `<button class="btn btn-sm btn-dark" data-action="clearContent" data-game="${g.id}">Löschen</button>` : ''}
               </div>`;
           }).join('')}

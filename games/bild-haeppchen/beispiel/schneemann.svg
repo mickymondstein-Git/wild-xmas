@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1d4a"/><stop offset="1" stop-color="#3a5fa8"/></linearGradient>
+    <radialGradient id="snow" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfdcf0"/></radialGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#sky)"/>
+  <circle cx="1010" cy="140" r="70" fill="#fff6c8"/>
+  <g fill="#fff" opacity=".85"><circle cx="120" cy="90" r="6"/><circle cx="300" cy="200" r="4"/><circle cx="480" cy="70" r="5"/><circle cx="820" cy="260" r="6"/><circle cx="1100" cy="380" r="4"/><circle cx="200" cy="420" r="5"/><circle cx="950" cy="520" r="5"/><circle cx="640" cy="160" r="4"/></g>
+  <path d="M0 720 Q300 640 600 700 T1200 690 V900 H0Z" fill="#e8f0fb"/>
+  <circle cx="600" cy="640" r="190" fill="url(#snow)"/>
+  <circle cx="600" cy="400" r="135" fill="url(#snow)"/>
+  <circle cx="600" cy="215" r="95" fill="url(#snow)"/>
+  <rect x="520" y="70" width="160" height="90" rx="10" fill="#1d1d24"/><rect x="490" y="150" width="220" height="24" rx="8" fill="#1d1d24"/><rect x="520" y="128" width="160" height="18" fill="#c0262f"/>
+  <circle cx="568" cy="205" r="11" fill="#1d1d24"/><circle cx="632" cy="205" r="11" fill="#1d1d24"/>
+  <path d="M600 228 L690 245 L600 250Z" fill="#f07a1a"/>
+  <g fill="#1d1d24"><circle cx="560" cy="272" r="6"/><circle cx="580" cy="282" r="6"/><circle cx="600" cy="285" r="6"/><circle cx="620" cy="282" r="6"/><circle cx="640" cy="272" r="6"/></g>
+  <path d="M505 300 Q600 345 695 300 L700 335 Q600 380 500 335Z" fill="#c0262f"/><path d="M640 330 L665 440 L700 432 L672 325Z" fill="#c0262f"/>
+  <g fill="#1d1d24"><circle cx="600" cy="390" r="12"/><circle cx="600" cy="450" r="12"/><circle cx="600" cy="600" r="14"/></g>
+  <path d="M470 400 L330 300 M360 322 L330 270 M360 322 L300 320" stroke="#6b3e1f" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <path d="M730 400 L880 320 M850 336 L880 280 M850 336 L910 345" stroke="#6b3e1f" stroke-width="14" stroke-linecap="round" fill="none"/>
+</svg>

@@ -1,0 +1,8 @@
+{
+  "bild-haeppchen": [
+    { "bild": "games/bild-haeppchen/beispiel/schneemann.svg", "antwort": "Schneemann" },
+    { "bild": "games/bild-haeppchen/beispiel/tannenbaum.svg", "antwort": "Tannenbaum" },
+    { "bild": "games/bild-haeppchen/beispiel/lebkuchenmann.svg", "antwort": "Lebkuchenmann" },
+    { "bild": "games/bild-haeppchen/beispiel/geschenk.svg", "antwort": "Geschenk" }
+  ]
+}
