@@ -89,7 +89,7 @@ export default function mount(el, ctx) {
         </div>
         ${g.buzz ? `
           <div class="bq-h-buzz" style="--team:${ctx.teamColor(g.buzz.teamId)}">
-            <div class="bq-h-buzz-who">🔔 <span class="bq-h-emoji">${esc(g.buzz.emoji || '')}</span> <b>${esc(g.buzz.name)}</b>
+            <div class="bq-h-buzz-who">🔔 ${ctx.face(g.buzz.uid, g.buzz.emoji, 'face-lg')} <b>${esc(g.buzz.name)}</b>
               <span class="muted">· ${esc(buzzTeam?.name || '')}</span></div>
             ${g.step === 'correct' ? '<div class="bq-h-verdict ok">✅ Richtig gewertet</div>' : `
               <div class="bq-h-judge">

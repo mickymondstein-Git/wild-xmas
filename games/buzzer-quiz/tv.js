@@ -58,7 +58,7 @@ export default function mount(el, ctx) {
       const ok = g.step === 'correct';
       bottom = `
         <div class="bq-buzz ${ok ? 'is-correct' : ''}" style="--team:${ctx.teamColor(g.buzz.teamId)}">
-          <span class="bq-buzz-emoji">${esc(g.buzz.emoji || '🔔')}</span>
+          <span class="bq-buzz-emoji">${ctx.face(g.buzz.uid, g.buzz.emoji || '🔔', 'bq-buzz-face')}</span>
           <div class="bq-buzz-text">
             <div class="bq-buzz-name">${esc(g.buzz.name)}</div>
             <div class="label bq-buzz-team">${esc(t?.name || '')}</div>

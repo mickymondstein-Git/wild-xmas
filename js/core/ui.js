@@ -139,6 +139,16 @@ export function showDemoBanner() {
   document.body.append(b);
 }
 
+/**
+ * Avatar einer Person: Comic-Selfie (falls vorhanden), sonst Emoji.
+ * cls: zusätzliche CSS-Klasse für die Größe (z. B. 'face-sm').
+ */
+export function face(photo, emoji, cls = '') {
+  return photo
+    ? `<img class="face ${cls}" src="${esc(photo)}" alt="">`
+    : `<span class="face face-emoji ${cls}">${esc(emoji || '🎅')}</span>`;
+}
+
 /** Kurz vibrieren (falls das Handy es kann). */
 export function vibrate(pattern) {
   try { navigator.vibrate?.(pattern); } catch { /* egal */ }

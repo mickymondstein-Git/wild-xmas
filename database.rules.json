@@ -82,6 +82,15 @@
           }
         },
 
+        "photos": {
+          ".read": "auth != null",
+          ".write": "auth != null && (root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists())",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $roomId + '/meta').exists()",
+            ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length < 60000"
+          }
+        },
+
         "presence": {
           ".read": "auth != null",
           ".write": "auth != null && (root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists())",

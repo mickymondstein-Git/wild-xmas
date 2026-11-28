@@ -175,7 +175,9 @@ Mit **Firebase** (nach Schritt 2–6):
 ## 8. Der Spieleabend – Ablauf
 
 1. **Abend anlegen** (Tablet). Er wird automatisch der aktive Raum.
-2. **Lobby** (TV zeigt das Startbild). Gäste scannen den QR-Code im Glücksrad, geben einen Namen ein, wählen ein Emoji und ein Team.
+2. **Lobby** (TV zeigt das Startbild). Gäste scannen den QR-Code im Glücksrad, geben einen Namen ein, machen ein **Comic-Selfie** oder wählen ein Emoji und treten einem Team bei.
+   - **Comic-Selfie:** Das Handy macht ein Foto, man rückt das Gesicht ins Oval und wählt einen Sticker (🎅 Mütze, 🦌 Rudolph, 😎 Brille). Ein Filter direkt im Handy macht daraus einen Comic. Gespeichert wird nur dieses kleine Bild (ca. 15 KB) im Raum, ganz ohne Fremddienst. Es erscheint in der Lobby, am Tablet und groß auf dem TV, wenn die Person buzzert.
+   - **Nach dem Abend:** Unter ⚙️ **Raum → Alle Selfies löschen** entfernst du alle Fotos mit einem Klick.
    - Unter 👥 **Teams** kannst du Teams umbenennen (🎲 = schräger Vorschlag), die Farbe ändern (Farbpunkt antippen), Spieler verschieben und **zufällig verteilen**.
    - Mit **🔒 Lobby schließen** müssen Nachzügler danach von dir freigegeben werden (Hinweis am Reiter 👥 Teams).
 3. **Weiter zur Hauptseite** (TV): Spielkacheln, Punktestand und Glücksrad erscheinen.
@@ -287,6 +289,7 @@ rooms/{id}/
   hosts/{uid}              Geräte mit Moderations-Link
   teams/{teamId}           Name, Farbe, Reihenfolge
   players/{uid}            Name, Emoji, Team, freigegeben
+  photos/{uid}             Comic-Selfie als kleines JPEG (Data-URL, < 60 KB)
   presence/{uid}           online ja/nein (für die Moderation)
   matches/{key}            gewertete Spiele: Spielnummer, Sieger, Punkte
   bonus/{key}              manuelle Korrekturen

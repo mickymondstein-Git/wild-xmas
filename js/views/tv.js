@@ -13,7 +13,7 @@
 import { connect, isDemo } from '../fb.js';
 import { START_IMAGE, LOBBY_PANEL, PLAYER_URL_LABEL, APP_NAME } from '../config.js';
 import { roomStore } from '../core/store.js';
-import { $, esc, patch, params, showDemoBanner } from '../core/ui.js';
+import { $, esc, patch, params, showDemoBanner, face } from '../core/ui.js';
 import { sortedTeams, playerList, isOnline, teamColor } from '../core/teams.js';
 import { totals, ranking } from '../core/scoring.js';
 import { GAMES, getGame } from '../../games/registry.js';
@@ -206,7 +206,7 @@ function renderLobby(s) {
 function memberChip(p, s, fresh) {
   const t = s.teams?.[p.teamId];
   return `<span class="chip ${isOnline(s.presence, p.uid) ? '' : 'is-offline'} ${fresh.has(p.uid) ? 'is-new' : ''}" style="--team:${teamColor(t)}">
-    <span class="chip-emoji">${esc(p.emoji || '🎅')}</span>${esc(p.name)}</span>`;
+    ${face(s.photos?.[p.uid], p.emoji, 'chip-emoji')}${esc(p.name)}</span>`;
 }
 
 /* ---------------------------------------------------------------------

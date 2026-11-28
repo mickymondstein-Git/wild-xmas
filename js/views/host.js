@@ -12,7 +12,7 @@ import { connect, isDemo } from '../fb.js';
 import { APP_NAME, TEAM_LIMITS, PLAYER_URL } from '../config.js';
 import { roomStore } from '../core/store.js';
 import {
-  $, esc, patch, onAction, toast, modal, confirmDialog, copyText, params, baseUrl, showDemoBanner, fehlertext,
+  $, esc, patch, onAction, toast, modal, confirmDialog, copyText, params, baseUrl, showDemoBanner, fehlertext, face,
 } from '../core/ui.js';
 import { sortedTeams, playerList, isOnline, teamColor, TEAM_COLORS, randomTeamName } from '../core/teams.js';
 import { ranking, matchList, gameLeaders, nextMatchNo } from '../core/scoring.js';
@@ -290,6 +290,11 @@ function buildRoomUI(store, id) {
       if (!(await confirmDialog('Inhalte löschen?', 'Die hochgeladenen Inhalte dieses Spiels werden entfernt. Dann gelten wieder die Beispielinhalte.', 'Löschen', 'btn-red'))) return;
       await A.clearContent(api, id, d.game);
     },
+    clearPhotos: async () => {
+      if (!(await confirmDialog('Alle Selfies löschen?', 'Die Comic-Selfies aller Spieler werden aus der Datenbank gelöscht. Es bleiben die Emojis.', 'Löschen', 'btn-red'))) return;
+      await A.clearPhotos(api, id);
+      toast('Alle Selfies gelöscht.', 'ok');
+    },
     newEvening: () => { location.href = 'host.html'; },
     demoReset: async () => {
       if (!(await confirmDialog('Demo zurücksetzen?', 'Alle Demo-Daten in diesem Browser werden gelöscht.', 'Zurücksetzen', 'btn-red'))) return;
@@ -439,7 +444,7 @@ function buildRoomUI(store, id) {
         <div class="h-team" style="--team:${teamColor(t)}">
           <div class="h-team-name"><span class="team-swatch"></span>${esc(t.name)} <span class="muted">(${members.length})</span></div>
           <div class="h-members">${members.map((p) => `
-            <span class="chip ${isOnline(s.presence, p.uid) ? '' : 'is-offline'}">${esc(p.emoji)} ${esc(p.name)}</span>`).join('') || '<span class="muted">noch leer</span>'}
+            <span class="chip ${isOnline(s.presence, p.uid) ? '' : 'is-offline'}">${face(s.photos[p.uid], p.emoji, 'face-sm')} ${esc(p.name)}</span>`).join('') || '<span class="muted">noch leer</span>'}
           </div>
         </div>`;
     }).join('')}</div>`;
@@ -546,7 +551,7 @@ function buildRoomUI(store, id) {
     const playerRow = (p) => `
       <div class="h-player">
         <span class="dot ${isOnline(s.presence, p.uid) ? 'on' : ''}"></span>
-        <span class="h-player-name">${esc(p.emoji)} ${esc(p.name)}</span>
+        <span class="h-player-name">${face(s.photos[p.uid], p.emoji, 'face-md')} ${esc(p.name)}</span>
         <select class="field field-sm" data-move="${p.uid}" aria-label="Team von ${esc(p.name)}">${teamOptions(p.teamId)}</select>
         <button class="btn btn-sm btn-dark btn-icon" data-action="kick" data-uid="${p.uid}" title="Entfernen">✕</button>
       </div>`;
@@ -571,7 +576,7 @@ function buildRoomUI(store, id) {
           ${pending.map((p) => `
             <div class="h-player">
               <span class="dot ${isOnline(s.presence, p.uid) ? 'on' : ''}"></span>
-              <span class="h-player-name">${esc(p.emoji)} ${esc(p.name)}</span>
+              <span class="h-player-name">${face(s.photos[p.uid], p.emoji, 'face-md')} ${esc(p.name)}</span>
               <select class="field field-sm" data-move="${p.uid}">${teamOptions(p.teamId)}</select>
               <button class="btn btn-sm btn-green" data-action="approve" data-uid="${p.uid}">✓ Freigeben</button>
               <button class="btn btn-sm btn-dark btn-icon" data-action="kick" data-uid="${p.uid}">✕</button>
@@ -714,6 +719,7 @@ function buildRoomUI(store, id) {
           ${isActive ? '<span class="h-pill ok">aktiver Raum</span>' : '<span class="h-pill warn">nicht aktiv</span>'}</p>
         <div class="h-actions">
           ${isActive ? '' : '<button class="btn" data-action="makeActive">Als aktiven Raum festlegen</button>'}
+          ${Object.keys(s.photos).length ? `<button class="btn btn-dark" data-action="clearPhotos">🗑 Alle Selfies löschen (${Object.keys(s.photos).length})</button>` : ''}
           <button class="btn btn-dark" data-action="newEvening">＋ Neuen Abend anlegen</button>
           ${isDemo ? '<button class="btn btn-red" data-action="demoReset">Demo zurücksetzen</button>' : ''}
         </div>

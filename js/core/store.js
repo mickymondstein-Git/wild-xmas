@@ -9,6 +9,7 @@
      rooms/{roomId}/meta       Name, Lobby offen?, aktuelle Ansicht …
      rooms/{roomId}/teams      Teams
      rooms/{roomId}/players    Spieler
+     rooms/{roomId}/photos     Comic-Selfies der Spieler (kleine JPEGs)
      rooms/{roomId}/presence   wer gerade online ist
      rooms/{roomId}/matches    gewonnene Spiele (Gesamtwertung)
      rooms/{roomId}/bonus      manuelle Punktekorrekturen
@@ -18,8 +19,8 @@
      hostOnly/{roomId}         nur Moderation: Inhalte, Lösungen
    ===================================================================== */
 
-const PARTS = ['meta', 'teams', 'players', 'presence', 'matches', 'bonus', 'wheel', 'game'];
-const OBJECT_PARTS = new Set(['teams', 'players', 'presence', 'matches', 'bonus']);
+const PARTS = ['meta', 'teams', 'players', 'photos', 'presence', 'matches', 'bonus', 'wheel', 'game'];
+const OBJECT_PARTS = new Set(['teams', 'players', 'photos', 'presence', 'matches', 'bonus']);
 
 /**
  * @param api     Datenbank-Schnittstelle aus fb.js
@@ -34,6 +35,7 @@ export function roomStore(api, roomId, { privateUid = null, host = false } = {})
     meta: null,
     teams: {},
     players: {},
+    photos: {},
     presence: {},
     matches: {},
     bonus: {},

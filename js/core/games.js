@@ -27,7 +27,7 @@
    ===================================================================== */
 
 import { getGame } from '../../games/registry.js';
-import { esc, patch, onAction, toast, vibrate, confirmDialog } from './ui.js';
+import { esc, patch, onAction, toast, vibrate, confirmDialog, face } from './ui.js';
 import { play } from './sound.js';
 import { addBulbs } from './bulbs.js';
 import { sortedTeams, playerList, teamColor } from './teams.js';
@@ -81,6 +81,10 @@ export function makeCtx({ api, store, roomId, role }) {
     player: (uid) => S().players?.[uid] || null,
     players: (teamId) => playerList(S().players, teamId).filter((p) => p.approved),
     teamColor: (id) => teamColor(S().teams?.[id]),
+    /** Comic-Selfie einer Person (Data-URL) oder null */
+    photo: (uid) => S().photos?.[uid] || null,
+    /** fertiges Avatar-HTML: Selfie oder Emoji */
+    face: (uid, emoji, cls) => face(S().photos?.[uid], emoji ?? S().players?.[uid]?.emoji, cls),
 
     /* --- Werkzeuge --- */
     sound: { play },
