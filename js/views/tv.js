@@ -1,0 +1,440 @@
+/* =====================================================================
+   Wild Xmas – TV-ANSICHT
+   ---------------------------------------------------------------------
+   Für alle sichtbar, 16:9. Alles wird auf einer festen Bühne von
+   1920 × 1080 Pixeln gezeichnet und dann auf den Bildschirm skaliert –
+   so sieht es auf Laptop und Fernseher gleich aus.
+   Zeigt NIE Lösungen oder geheime Begriffe (die liegen gar nicht in
+   den Daten, die der TV lesen darf).
+
+   Aufruf:  tv.html?room=<id>   oder   tv.html (folgt dem aktiven Raum)
+   ===================================================================== */
+
+import { connect, isDemo } from '../fb.js';
+import { START_IMAGE, LOBBY_PANEL, PLAYER_URL_LABEL, APP_NAME } from '../config.js';
+import { roomStore } from '../core/store.js';
+import { $, esc, patch, params, showDemoBanner } from '../core/ui.js';
+import { sortedTeams, playerList, isOnline, teamColor } from '../core/teams.js';
+import { totals, ranking } from '../core/scoring.js';
+import { GAMES, getGame } from '../../games/registry.js';
+import { wheelSegments, createWheel } from '../core/wheel.js';
+import { makeCtx, mountGameView, ensureStyles } from '../core/games.js';
+import { unlockAudio, audioReady, play } from '../core/sound.js';
+import { keepAwake } from '../core/device.js';
+import { bulbifyAll } from '../core/bulbs.js';
+import { startSnow } from '../core/snow.js';
+
+const stage = $('#stage');
+
+/* ---------- Bühne auf Bildschirmgröße skalieren ---------- */
+function fitStage() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+}
+addEventListener('resize', fitStage);
+fitStage();
+
+/* ---------- Grundgerüst der Bühne ---------- */
+stage.innerHTML = `
+  <div class="layer layer-wait"></div>
+  <div class="layer layer-lobby"></div>
+  <div class="layer layer-hub"></div>
+  <div class="layer layer-game"></div>
+  <div class="overlay"></div>`;
+const L = {
+  wait: $('.layer-wait', stage),
+  lobby: $('.layer-lobby', stage),
+  hub: $('.layer-hub', stage),
+  game: $('.layer-game', stage),
+};
+const overlay = $('.overlay', stage);
+
+function showLayer(name) {
+  for (const [k, el] of Object.entries(L)) el.classList.toggle('is-active', k === name);
+}
+
+/* ---------- Bedienknöpfe (Ton, Vollbild) ---------- */
+const controls = document.createElement('div');
+controls.className = 'tv-controls';
+controls.innerHTML = `
+  <button class="btn btn-sm sound-btn">🔊 Ton an</button>
+  <button class="btn btn-sm btn-dark fs-btn" title="Vollbild">⛶ Vollbild</button>`;
+document.body.append(controls);
+const soundBtn = $('.sound-btn', controls);
+const updateSoundBtn = () => { soundBtn.hidden = audioReady(); };
+document.addEventListener('click', () => { unlockAudio(); setTimeout(updateSoundBtn, 100); });
+$('.fs-btn', controls).addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.().catch(() => {});
+});
+// Knöpfe ausblenden, wenn die Maus ruht
+let idleTimer = 0;
+const wake = () => {
+  controls.classList.remove('is-idle');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { if (audioReady()) controls.classList.add('is-idle'); }, 3500);
+};
+addEventListener('mousemove', wake);
+wake();
+
+/* ---------- Start ---------- */
+if (isDemo) showDemoBanner();
+startSnow(document.getElementById('snow'));
+keepAwake();
+L.wait.innerHTML = waitHtml('Verbinde …', '');
+showLayer('wait');
+
+const api = await connect();
+let store = null;
+let currentRoom = null;
+let unsubStore = null;
+
+const roomParam = params().get('room');
+if (roomParam) openRoom(roomParam);
+else api.on('activeRoom', (id) => openRoom(id));
+
+function openRoom(id) {
+  if (id === currentRoom && store) return;
+  unsubStore?.();
+  store?.close();
+  teardownGame();
+  resetHub();
+  currentRoom = id;
+  if (!id) {
+    L.wait.innerHTML = waitHtml('Gleich geht’s los!', 'Noch ist kein Spieleabend aktiv. Die Moderation legt ihn gerade an …');
+    showLayer('wait');
+    return;
+  }
+  store = roomStore(api, id);
+  unsubStore = store.subscribe(render);
+}
+
+function waitHtml(title, text) {
+  return `
+    <div class="wait-box">
+      <div class="script gold-text wait-title">${esc(APP_NAME)}</div>
+      <div class="label wait-sub">Der schräge Spieleabend</div>
+      <div class="panel wait-panel">
+        <div class="wait-head">${esc(title)}</div>
+        ${text ? `<p>${esc(text)}</p>` : ''}
+      </div>
+    </div>`;
+}
+
+/* =====================================================================
+   Rendern je nach Ansicht
+   ===================================================================== */
+function render(s) {
+  if (!s.loaded) return;
+  if (!s.meta) {
+    L.wait.innerHTML = waitHtml('Raum nicht gefunden', 'Bitte den TV-Link aus der Moderation verwenden.');
+    showLayer('wait');
+    return;
+  }
+  const view = s.meta.view || 'lobby';
+  renderLobby(s);
+  renderHub(s);
+  renderGame(s);
+  showLayer(view === 'game' && s.game ? 'game' : view === 'hub' ? 'hub' : 'lobby');
+  renderOverlay(s, view);
+}
+
+/* ---------------------------------------------------------------------
+   LOBBY – Startbild + Team-Panel
+   --------------------------------------------------------------------- */
+let lobbyBuilt = false;
+let knownPlayers = null;
+
+function buildLobby() {
+  const p = LOBBY_PANEL;
+  L.lobby.innerHTML = `
+    <img class="lobby-img" src="${encodeURI(START_IMAGE)}" alt="Wilde Weihnachten – Der schräge Spieleabend">
+    <div class="lobby-panel panel" style="left:${p.left}%;top:${p.top}%;width:${p.width}%;height:${p.height}%">
+      <div class="lp-head">
+        <span class="label lp-title gold-text">Die Teams</span>
+        <span class="label lp-count"></span>
+      </div>
+      <div class="lp-teams"></div>
+      <div class="lp-foot label"></div>
+    </div>
+    <div class="lobby-url">📱 ${esc(PLAYER_URL_LABEL)}</div>`;
+  lobbyBuilt = true;
+}
+
+function renderLobby(s) {
+  if (!lobbyBuilt) buildLobby();
+  const teams = sortedTeams(s.teams);
+  const players = playerList(s.players).filter((p) => p.approved);
+  const maxMembers = Math.max(0, ...teams.map((t) => players.filter((p) => p.teamId === t.id).length));
+  const noTeam = players.filter((p) => !p.teamId || !s.teams[p.teamId]);
+
+  // Neue Spieler mit einem kleinen „Pling“ begrüßen
+  const ids = new Set(players.map((p) => p.uid));
+  let fresh = new Set();
+  if (knownPlayers) {
+    fresh = new Set([...ids].filter((x) => !knownPlayers.has(x)));
+    if (fresh.size && s.meta.view === 'lobby') play('join');
+  }
+  knownPlayers = ids;
+
+  const dense = maxMembers > 4 || teams.length > 2 && maxMembers > 3;
+  const html = teams.map((t) => {
+    const members = players.filter((p) => p.teamId === t.id);
+    return `
+      <div class="lp-team" style="--team:${teamColor(t)}">
+        <div class="lp-team-name"><span class="team-swatch"></span><span>${esc(t.name)}</span></div>
+        <div class="lp-members">
+          ${members.map((p) => memberChip(p, s, fresh)).join('') || '<span class="lp-empty">noch frei …</span>'}
+        </div>
+      </div>`;
+  }).join('') + (noTeam.length ? `
+      <div class="lp-team lp-noteam">
+        <div class="lp-team-name"><span>Noch ohne Team</span></div>
+        <div class="lp-members">${noTeam.map((p) => memberChip(p, s, fresh)).join('')}</div>
+      </div>` : '');
+
+  const box = $('.lp-teams', L.lobby);
+  box.classList.toggle('is-dense', dense);
+  box.classList.toggle('cols-1', teams.length <= 1);
+  patch(box, html);
+  patch($('.lp-count', L.lobby), `${players.length} ${players.length === 1 ? 'Spieler' : 'Spieler'}`);
+  patch($('.lp-foot', L.lobby), s.meta.lobbyOpen
+    ? '✨ Scanne den QR-Code im Glücksrad! ✨'
+    : '🔒 Lobby geschlossen – Nachzügler bitte bei der Moderation melden');
+}
+
+function memberChip(p, s, fresh) {
+  const t = s.teams?.[p.teamId];
+  return `<span class="chip ${isOnline(s.presence, p.uid) ? '' : 'is-offline'} ${fresh.has(p.uid) ? 'is-new' : ''}" style="--team:${teamColor(t)}">
+    <span class="chip-emoji">${esc(p.emoji || '🎅')}</span>${esc(p.name)}</span>`;
+}
+
+/* ---------------------------------------------------------------------
+   HAUPTSEITE – Kacheln, Glücksrad, Punktestand
+   --------------------------------------------------------------------- */
+let hubBuilt = false;
+let wheelCtl = null;
+let lastSpinId = null;
+let spinning = false;
+let spinResultGame = null;
+let spinFresh = false;
+
+function buildHub() {
+  L.hub.innerHTML = `
+    <header class="hub-head">
+      <div class="hub-title script gold-text">${esc(APP_NAME)}</div>
+      <div class="hub-sub label">Der schräge Spieleabend</div>
+    </header>
+    <section class="hub-tiles"></section>
+    <section class="hub-wheel">
+      <div class="wheel-glow"></div>
+      <div class="wheel-wrap"></div>
+    </section>
+    <footer class="scoreboard"></footer>`;
+  GAMES.forEach(ensureStyles);
+  wheelCtl = createWheel($('.wheel-wrap', L.hub), wheelSegments(GAMES), { onTick: () => play('tick') });
+  hubBuilt = true;
+}
+
+function resetHub() {
+  lastSpinId = null;
+  spinResultGame = null;
+  spinning = false;
+}
+
+function renderHub(s) {
+  if (!hubBuilt) buildHub();
+
+  // Kacheln
+  const played = Object.values(s.matches || {});
+  const tiles = GAMES.map((g) => {
+    const wins = played.filter((m) => m.gameId === g.id);
+    const lastWin = wins.at(-1);
+    const highlight = spinResultGame === g.id && !spinning;
+    return `
+      <article class="tile marquee ${highlight ? 'is-picked' : ''} ${wins.length ? 'is-played' : ''}">
+        <div class="marquee-inner tile-inner">
+          <div class="tile-icon">${esc(g.icon)}</div>
+          <div class="tile-title script gold-text">${esc(g.title)}</div>
+          <div class="tile-tag">${esc(g.tagline || '')}</div>
+          ${lastWin ? `<div class="tile-badge label">✓ Gespielt · ${esc(s.teams?.[lastWin.winnerTeamId]?.name || '')}</div>` : ''}
+        </div>
+      </article>`;
+  }).join('');
+  const tilesEl = $('.hub-tiles', L.hub);
+  tilesEl.dataset.count = String(GAMES.length);
+  patch(tilesEl, tiles);
+  bulbifyAll(tilesEl, { spacing: 30 });
+
+  // Punktestand
+  patch($('.scoreboard', L.hub), scoreboardHtml(s));
+
+  // Glücksrad
+  handleWheel(s);
+}
+
+function scoreboardHtml(s) {
+  const r = ranking(s);
+  const leader = r[0]?.points > 0 ? r[0].points : null;
+  return r.map((t) => `
+    <div class="score-plaque ${leader !== null && t.points === leader ? 'is-leader' : ''}" style="--team:${teamColor(t)}">
+      <span class="team-swatch"></span>
+      <span class="sp-name">${esc(t.name)}</span>
+      <span class="sp-points">${t.points}</span>
+    </div>`).join('');
+}
+
+function handleWheel(s) {
+  const w = s.wheel;
+  if (!w) {
+    if (lastSpinId) { lastSpinId = null; spinResultGame = null; }
+    return;
+  }
+  if (w.spinId === lastSpinId) return;
+  lastSpinId = w.spinId;
+  const age = api.now() - (Number(w.startedAt) || 0);
+  if (!Number(w.startedAt) || age > w.duration + 400) {
+    // Dreh ist schon vorbei (z. B. TV neu geladen) → direkt Endstellung
+    wheelCtl.setInstant(w.rotation);
+    spinResultGame = w.gameId;
+    spinFresh = false;
+    rerender();
+    return;
+  }
+  spinning = true;
+  spinResultGame = null;
+  rerender();
+  wheelCtl.spin(w.rotation, Math.max(1500, w.duration - Math.max(0, age))).then(() => {
+    if (lastSpinId !== w.spinId) return;
+    spinning = false;
+    spinResultGame = w.gameId;
+    spinFresh = true;
+    play('fanfare');
+    rerender();
+  });
+}
+
+const rerender = () => store && render(store.state);
+
+/* ---------------------------------------------------------------------
+   SPIEL – Kopfzeile + Spielmodul
+   --------------------------------------------------------------------- */
+let gameBuilt = false;
+let mountedKey = null;
+let unmountGame = null;
+
+function buildGame() {
+  L.game.innerHTML = `
+    <header class="game-bar">
+      <div class="gb-title">
+        <span class="gb-icon"></span>
+        <div>
+          <div class="label gb-no"></div>
+          <div class="script gold-text gb-name"></div>
+        </div>
+      </div>
+      <div class="gb-scores"></div>
+    </header>
+    <div class="tiebreak-banner label" hidden></div>
+    <main class="game-main"></main>`;
+  gameBuilt = true;
+}
+
+function teardownGame() {
+  unmountGame?.();
+  unmountGame = null;
+  mountedKey = null;
+}
+
+function renderGame(s) {
+  if (!gameBuilt) buildGame();
+  const g = s.game;
+  if (!g) { teardownGame(); return; }
+  const def = getGame(g.id);
+  const tot = totals(s);
+
+  patch($('.gb-icon', L.game), esc(def?.icon || '🎲'));
+  patch($('.gb-no', L.game), `Spiel ${g.matchNo || 1} · um ${g.matchNo || 1} ${g.matchNo === 1 ? 'Punkt' : 'Punkte'}`);
+  patch($('.gb-name', L.game), esc(def?.title || g.id));
+
+  const scores = sortedTeams(s.teams).map((t) => {
+    const out = g.tiebreakTeams && !g.tiebreakTeams[t.id];
+    return `
+      <div class="gb-team ${out ? 'is-out' : ''}" style="--team:${teamColor(t)}">
+        <div class="gb-team-name"><span class="team-swatch"></span>${esc(t.name)}</div>
+        <div class="gb-team-score">${Number(g.roundScores?.[t.id]) || 0}</div>
+        <div class="gb-team-total label">Gesamt ${tot[t.id] || 0}</div>
+      </div>`;
+  }).join('');
+  patch($('.gb-scores', L.game), scores);
+
+  const tb = $('.tiebreak-banner', L.game);
+  if (g.tiebreakTeams && g.phase !== 'result') {
+    tb.hidden = false;
+    patch(tb, `⚡ Tiebreak: ${Object.keys(g.tiebreakTeams).map((id) => esc(s.teams?.[id]?.name || '')).join(' gegen ')} ⚡`);
+  } else tb.hidden = true;
+
+  // Spielmodul (neu) montieren, wenn ein anderes Spiel startet
+  const key = `${g.id}:${g.startedAt}`;
+  if (key !== mountedKey) {
+    teardownGame();
+    mountedKey = key;
+    const ctx = makeCtx({ api, store, roomId: currentRoom, role: 'tv' });
+    mountGameView('tv', $('.game-main', L.game), ctx, g.id).then((un) => {
+      if (mountedKey === key) unmountGame = un; else un();
+    });
+  }
+}
+
+/* ---------------------------------------------------------------------
+   OVERLAY – Glücksrad-Ergebnis & Spielsieger (Show-Momente)
+   --------------------------------------------------------------------- */
+let lastResultKey = null;
+let firstOverlay = true;
+
+function renderOverlay(s, view) {
+  const g = s.game;
+  let html = '';
+
+  if (view === 'game' && g?.phase === 'result' && g.winnerTeamId) {
+    const t = s.teams?.[g.winnerTeamId];
+    const key = `${g.startedAt}:${g.winnerTeamId}`;
+    if (key !== lastResultKey) {
+      if (!firstOverlay) play('fanfare');
+      lastResultKey = key;
+    }
+    html = `
+      <div class="show-moment" style="--team:${teamColor(t)}">
+        ${sparkles(26)}
+        <div class="sm-kicker label">Und der Sieg in Spiel ${g.matchNo} geht an …</div>
+        <div class="sm-trophy">🏆</div>
+        <div class="sm-title script gold-text">${esc(t?.name || 'Unbekannt')}</div>
+        <div class="sm-points label">+ ${g.points} ${g.points === 1 ? 'Punkt' : 'Punkte'}</div>
+      </div>`;
+  } else if (view === 'hub' && spinResultGame && !spinning) {
+    const def = getGame(spinResultGame);
+    html = `
+      <div class="spin-result ${spinFresh ? 'is-fresh' : ''}">
+        ${sparkles(18)}
+        <div class="sm-kicker label">Das Rad hat entschieden!</div>
+        <div class="sr-row">
+          <span class="sr-icon">${esc(def?.icon || '🎲')}</span>
+          <span class="sm-title script gold-text">${esc(def?.title || '')}</span>
+        </div>
+      </div>`;
+  }
+  firstOverlay = false;
+  patch(overlay, html);
+}
+
+function sparkles(n) {
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    const x = (i * 37.7) % 100;
+    const y = (i * 61.3) % 100;
+    const d = ((i * 0.37) % 2.4).toFixed(2);
+    const size = 12 + ((i * 13) % 10) * 3;
+    out += `<i class="sparkle" style="left:${x}%;top:${y}%;width:${size}px;height:${size}px;animation-delay:-${d}s"></i>`;
+  }
+  return out;
+}
