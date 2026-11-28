@@ -1,0 +1,137 @@
+/* =====================================================================
+   Wild Xmas – Spieler-Ansicht (Smartphone, Hoch- UND Querformat)
+   Gleiche Farben/Schriften wie TV, aber reduziert. Der Rahmen des
+   Bildschirms leuchtet in der eigenen Teamfarbe (--team).
+   ===================================================================== */
+
+html, body.player-body { height: 100%; }
+body.player-body {
+  overflow-x: hidden;
+  font-size: 17px;
+  overscroll-behavior: none;
+}
+
+.p-app {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  /* leuchtender Teamrahmen */
+  box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--team) 85%, transparent), inset 0 0 30px color-mix(in srgb, var(--team) 35%, transparent);
+}
+
+/* ---------- Kopfzeile ---------- */
+.p-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: linear-gradient(180deg, rgba(30, 2, 7, .92), rgba(30, 2, 7, .7));
+  border-bottom: 2px solid transparent;
+  border-image: var(--gold-metal-h) 1;
+}
+.p-avatar { font-size: 1.4rem; }
+.p-who { flex: 1; min-width: 0; }
+.p-name { font-weight: 900; font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-team { display: flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; }
+
+.p-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.p-screen {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.p-game {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* ---------- Karten ---------- */
+.p-card {
+  width: min(520px, 100%);
+  text-align: center;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 24px 20px;
+}
+.p-card p { margin: 0; font-size: 1.1rem; color: var(--ink-2); }
+.p-icon { font-size: 4.2rem; line-height: 1; filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
+.p-title { font-size: 3.2rem; }
+.p-brand { font-size: 1rem; margin-top: 6px; }
+.p-hint { font-weight: 800; color: var(--gold-100) !important; }
+.p-note { font-size: .95rem !important; color: var(--warn) !important; }
+
+/* Lobby */
+.p-big-avatar { font-size: 3.6rem; }
+.p-teamname { font-size: 2.8rem; line-height: 1.05; }
+.p-mates { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+
+/* ---------- Beitreten ---------- */
+.p-join { justify-items: stretch; text-align: left; gap: 10px; }
+.p-join .p-title { text-align: center; }
+.p-label { font-size: 1.2rem; color: var(--gold-200); margin-top: 6px; }
+.p-emojis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+  gap: 6px;
+}
+.p-emoji {
+  aspect-ratio: 1;
+  min-height: 50px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 1.7rem;
+  background: rgba(0, 0, 0, .35);
+  box-shadow: inset 0 0 0 1.5px rgba(239,195,90,.25);
+  transition: transform .12s;
+}
+.p-emoji.is-on {
+  background: radial-gradient(circle at 35% 30%, #fff8e0, #f0c95c 60%, #9a6619);
+  box-shadow: 0 0 0 3px var(--gold-100), 0 0 16px rgba(255, 200, 80, .7);
+  transform: scale(1.08);
+}
+.p-teams { display: grid; gap: 8px; }
+.p-teambtn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 14px;
+  text-align: left;
+  font-weight: 800;
+  font-size: 1.1rem;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team) 22%, rgba(0,0,0,.4)), rgba(0,0,0,.35));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--team) 55%, transparent);
+}
+.p-teambtn.is-on {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team) 55%, #2a0409), color-mix(in srgb, var(--team) 25%, #160104));
+  box-shadow: inset 0 0 0 3px var(--team), 0 0 18px color-mix(in srgb, var(--team) 60%, transparent);
+}
+.p-teambtn .team-swatch { width: 1.3em; height: 1.3em; }
+.p-teambtn-name { flex: 1; }
+.p-teambtn-n { font: 400 1.4rem/1 var(--font-label); opacity: .8; }
+.p-teambtn-n::after { content: ' 👤'; font-size: .8em; }
+
+/* ---------- Querformat: kompakter Kopf, mehr Platz ---------- */
+@media (orientation: landscape) and (max-height: 560px) {
+  .p-head { padding: 4px 16px; }
+  .p-avatar { font-size: 1.1rem; }
+  .p-screen { padding: 8px 16px; }
+  .p-card { padding: 14px 18px; gap: 8px; width: min(760px, 100%); }
+  .p-icon { font-size: 3rem; }
+  .p-title { font-size: 2.4rem; }
+  .p-emojis { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+  .p-teams { grid-template-columns: 1fr 1fr; }
+}
