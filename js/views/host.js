@@ -1,0 +1,737 @@
+/* =====================================================================
+   Wild Xmas – MODERATIONS-ANSICHT (Tablet, Hoch- und Querformat)
+   ---------------------------------------------------------------------
+   Aufrufe:
+     host.html                     → Admin-Anmeldung (Master-Passwort),
+                                      Abend anlegen / aktiven Raum öffnen
+     host.html?room=<id>#t=<token> → Moderations-Link eines Raums
+   Hier wird ALLES gesteuert: Lobby, Teams, Glücksrad, Spiele, Punkte.
+   ===================================================================== */
+
+import { connect, isDemo } from '../fb.js';
+import { APP_NAME, TEAM_LIMITS, PLAYER_URL } from '../config.js';
+import { roomStore } from '../core/store.js';
+import {
+  $, esc, patch, onAction, toast, modal, confirmDialog, copyText, params, baseUrl, showDemoBanner, fehlertext,
+} from '../core/ui.js';
+import { sortedTeams, playerList, isOnline, teamColor, TEAM_COLORS, randomTeamName } from '../core/teams.js';
+import { ranking, matchList, gameLeaders, nextMatchNo } from '../core/scoring.js';
+import { GAMES, getGame } from '../../games/registry.js';
+import { planSpin } from '../core/wheel.js';
+import { makeCtx, mountGameView, ensureStyles } from '../core/games.js';
+import { qrSvg } from '../core/qr.js';
+import { keepAwake } from '../core/device.js';
+import * as A from '../core/actions.js';
+
+const app = $('#app');
+if (isDemo) showDemoBanner();
+keepAwake();
+app.innerHTML = `<div class="h-center"><div class="panel">Verbinde …</div></div>`;
+
+const api = await connect();
+const roomId = params().get('room');
+const hashToken = new URLSearchParams(location.hash.slice(1)).get('t');
+const tokenKey = (id) => `wx-host-token-${id}`;
+if (roomId && hashToken) localStorage.setItem(tokenKey(roomId), hashToken);
+
+if (!roomId) {
+  showAdminScreen();
+} else {
+  await enterRoom(roomId);
+}
+
+/* =====================================================================
+   ADMIN: Anmeldung, Abend anlegen
+   ===================================================================== */
+async function showAdminScreen() {
+  const admin = await A.isAdmin(api);
+  if (!admin) {
+    app.innerHTML = `
+      <div class="h-center">
+        <div class="panel h-login">
+          <div class="script gold-text h-logo">${esc(APP_NAME)}</div>
+          <div class="label h-logo-sub">Moderation</div>
+          <hr class="divider-gold">
+          <form class="h-form" id="loginForm">
+            <label for="mk">Master-Passwort</label>
+            <input id="mk" class="field" type="password" autocomplete="current-password" required
+                   placeholder="${isDemo ? 'Demo: beliebiges Wort' : 'aus der Firebase-Konsole'}">
+            <button class="btn btn-lg btn-block">Anmelden</button>
+          </form>
+          <p class="muted small">Das Passwort wird nur einmal pro Gerät gebraucht.</p>
+        </div>
+      </div>`;
+    $('#loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await A.loginAdmin(api, $('#mk').value);
+        toast('Angemeldet! 🎅', 'ok');
+        showAdminScreen();
+      } catch (err) {
+        toast(/permission/i.test(err.message) ? 'Falsches Master-Passwort.' : fehlertext(err), 'bad');
+      }
+    });
+    return;
+  }
+
+  const active = await api.get('activeRoom');
+  const activeMeta = active ? await api.get(`rooms/${active}/meta`) : null;
+  const today = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  app.innerHTML = `
+    <div class="h-center">
+      <div class="panel h-login">
+        <div class="script gold-text h-logo">${esc(APP_NAME)}</div>
+        <div class="label h-logo-sub">Moderation</div>
+        <hr class="divider-gold">
+        ${activeMeta ? `
+          <div class="h-active">
+            <div><span class="label muted">Aktiver Abend</span><br><b>${esc(activeMeta.name)}</b></div>
+            <a class="btn btn-green" href="host.html?room=${encodeURIComponent(active)}">Moderieren ▶</a>
+          </div>
+          <hr class="divider-gold">` : ''}
+        <form class="h-form" id="createForm">
+          <h2 class="label gold-text h-h2">Neuen Abend anlegen</h2>
+          <label for="rn">Name des Abends</label>
+          <input id="rn" class="field" value="${esc(APP_NAME)} ${today}" maxlength="60" required>
+          <label>Anzahl Teams</label>
+          <div class="seg" id="teamCount">
+            ${range(TEAM_LIMITS.min, TEAM_LIMITS.max).map((n) => `
+              <button type="button" class="seg-btn ${n === TEAM_LIMITS.default ? 'is-on' : ''}" data-n="${n}">${n}</button>`).join('')}
+          </div>
+          <button class="btn btn-lg btn-block">🎄 Abend anlegen</button>
+          <p class="muted small">Der neue Abend wird sofort der aktive Raum. Spieler landen automatisch dort.</p>
+        </form>
+      </div>
+    </div>`;
+  let teamCount = TEAM_LIMITS.default;
+  $('#teamCount').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-n]');
+    if (!b) return;
+    teamCount = +b.dataset.n;
+    $('#teamCount').querySelectorAll('.seg-btn').forEach((x) => x.classList.toggle('is-on', x === b));
+  });
+  $('#createForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const { id, token } = await A.createRoom(api, { name: $('#rn').value.trim(), teamCount });
+      localStorage.setItem(tokenKey(id), token);
+      location.href = `host.html?room=${encodeURIComponent(id)}#t=${token}`;
+    } catch (err) { toast(fehlertext(err), 'bad'); }
+  });
+}
+
+const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+
+/* =====================================================================
+   RAUM BETRETEN
+   ===================================================================== */
+async function enterRoom(id) {
+  let ok = await A.isHost(api, id);
+  const token = hashToken || localStorage.getItem(tokenKey(id));
+  if (!ok && token) {
+    try { await A.claimHost(api, id, token); ok = true; } catch { ok = false; }
+  }
+  if (!ok) {
+    app.innerHTML = `
+      <div class="h-center"><div class="panel h-login">
+        <div class="script gold-text h-logo">${esc(APP_NAME)}</div>
+        <hr class="divider-gold">
+        <p>Dieser Moderations-Link ist ungültig oder unvollständig.</p>
+        <a class="btn btn-block" href="host.html">Mit Master-Passwort anmelden</a>
+      </div></div>`;
+    return;
+  }
+  const store = roomStore(api, id, { host: true });
+  buildRoomUI(store, id);
+}
+
+/* =====================================================================
+   HAUPTOBERFLÄCHE
+   ===================================================================== */
+function buildRoomUI(store, id) {
+  const S = () => store.state;
+  let tab = localStorage.getItem('wx-host-tab') || 'control';
+  let qrOpen = null;
+
+  app.innerHTML = `
+    <div class="host">
+      <header class="h-top">
+        <div class="h-brand">
+          <span class="script gold-text">${esc(APP_NAME)}</span>
+          <span class="h-conn dot" title="Verbindung"></span>
+        </div>
+        <div class="h-room"></div>
+        <nav class="h-views seg" aria-label="TV zeigt">
+          <span class="label h-views-label">TV:</span>
+          <button class="seg-btn" data-action="view" data-view="lobby">Lobby</button>
+          <button class="seg-btn" data-action="view" data-view="hub">Hauptseite</button>
+          <button class="seg-btn" data-action="view" data-view="game">Spiel</button>
+        </nav>
+      </header>
+      <nav class="h-tabs">
+        <button class="h-tab" data-action="tab" data-tab="control">🎬 Steuerung</button>
+        <button class="h-tab" data-action="tab" data-tab="teams">👥 Teams <span class="badge" id="pendingBadge" hidden></span></button>
+        <button class="h-tab" data-action="tab" data-tab="points">🏆 Punkte</button>
+        <button class="h-tab" data-action="tab" data-tab="room">⚙️ Raum</button>
+      </nav>
+      <main class="h-main">
+        <section class="h-sec" data-sec="control">
+          <div class="ctl-lobby"></div>
+          <div class="ctl-hub"></div>
+          <div class="ctl-game">
+            <div class="ctl-game-head"></div>
+            <div class="ctl-game-grid">
+              <div class="ctl-game-module"></div>
+              <div class="ctl-game-core"></div>
+            </div>
+          </div>
+        </section>
+        <section class="h-sec" data-sec="teams"></section>
+        <section class="h-sec" data-sec="points"></section>
+        <section class="h-sec" data-sec="room"></section>
+      </main>
+    </div>`;
+
+  const root = $('.host');
+  const sec = (name) => $(`[data-sec="${name}"]`, root);
+  api.onConnected((c) => $('.h-conn', root).classList.toggle('on', c));
+  GAMES.forEach(ensureStyles);
+
+  /* ---------------- Aktionen ---------------- */
+  onAction(root, {
+    tab: (d) => { tab = d.tab; localStorage.setItem('wx-host-tab', tab); render(S()); },
+    view: async (d) => {
+      if (d.view === 'game' && !S().game) return toast('Es läuft gerade kein Spiel.');
+      await A.setView(api, id, d.view);
+    },
+
+    // Lobby & Teams
+    lobbyToggle: () => A.setLobbyOpen(api, id, !S().meta?.lobbyOpen),
+    shuffle: async () => {
+      if (!(await confirmDialog('Zufällig verteilen?', 'Alle Spieler werden neu und gleichmäßig auf die Teams verteilt.', 'Verteilen'))) return;
+      await A.shuffleTeams(api, S());
+      toast('Neu gemischt! 🎲', 'ok');
+    },
+    addTeam: () => {
+      if (Object.keys(S().teams).length >= TEAM_LIMITS.max) return toast(`Höchstens ${TEAM_LIMITS.max} Teams.`);
+      return A.addTeam(api, S());
+    },
+    removeTeam: async (d) => {
+      if (Object.keys(S().teams).length <= TEAM_LIMITS.min) return toast(`Mindestens ${TEAM_LIMITS.min} Teams.`);
+      const t = S().teams[d.team];
+      if (!(await confirmDialog('Team löschen?', `„${t?.name}“ wird gelöscht. Die Mitglieder musst du danach neu zuteilen.`, 'Löschen', 'btn-red'))) return;
+      await A.removeTeam(api, S(), d.team);
+    },
+    suggestName: (d) => {
+      const taken = Object.values(S().teams).map((t) => t.name);
+      return A.renameTeam(api, id, d.team, randomTeamName(taken));
+    },
+    cycleColor: (d) => {
+      const cur = S().teams[d.team]?.color;
+      const i = TEAM_COLORS.findIndex((c) => c.hex === cur);
+      return A.setTeamColor(api, id, d.team, TEAM_COLORS[(i + 1) % TEAM_COLORS.length].hex);
+    },
+    approve: (d) => A.approvePlayer(api, id, d.uid),
+    kick: async (d) => {
+      const p = S().players[d.uid];
+      if (!(await confirmDialog('Spieler entfernen?', `${p?.name || 'Diese Person'} wird aus dem Raum entfernt (kann sich neu anmelden).`, 'Entfernen', 'btn-red'))) return;
+      await A.removePlayer(api, id, d.uid);
+    },
+
+    // Hauptseite & Glücksrad
+    spin: async () => {
+      const played = Object.values(S().matches).map((m) => m.gameId);
+      const plan = planSpin(GAMES, played);
+      await A.setView(api, id, 'hub');
+      await A.saveSpin(api, id, plan);
+      setTimeout(() => render(S()), plan.duration + 300);
+    },
+    startGame: async (d) => {
+      if (S().game) return toast('Es läuft schon ein Spiel.');
+      const g = getGame(d.game);
+      const src = await A.startGame(api, S(), d.game);
+      toast(`${g.icon} ${g.title} gestartet${src === 'beispiel' ? ' (mit Beispielinhalten)' : ''}!`, 'ok');
+      tab = 'control';
+      render(S());
+    },
+
+    // Spielende
+    roundPoint: (d) => api.transaction(`rooms/${id}/game/roundScores/${d.team}`, (v) => (Number(v) || 0) + Number(d.delta)),
+    endGame: () => endGameFlow(),
+    abortGame: async () => {
+      if (!(await confirmDialog('Spiel abbrechen?', 'Das Spiel wird ohne Wertung beendet. Niemand bekommt Punkte.', 'Abbrechen ohne Wertung', 'btn-red'))) return;
+      await A.closeGame(api, id);
+    },
+    closeGame: () => A.closeGame(api, id),
+
+    // Punkte
+    bonus: (d) => A.addBonus(api, id, d.team, Number(d.delta)),
+    removeBonus: (d) => A.removeBonus(api, id, d.key),
+    removeMatch: async (d) => {
+      if (!(await confirmDialog('Wertung löschen?', 'Die Punkte dieses Spiels werden entfernt, spätere Spiele rücken nach.', 'Löschen', 'btn-red'))) return;
+      await A.removeMatch(api, S(), d.key);
+    },
+
+    // Raum
+    copy: (d) => copyText(d.text),
+    qr: async (d) => {
+      qrOpen = qrOpen === d.which ? null : d.which;
+      render(S());
+    },
+    makeActive: () => A.setActiveRoom(api, id).then(() => toast('Dieser Abend ist jetzt aktiv.', 'ok')),
+    renewToken: async () => {
+      const token = await A.renewHostToken(api, id);
+      localStorage.setItem(tokenKey(id), token);
+      history.replaceState(null, '', `#t=${token}`);
+      toast('Neuer Moderations-Link erzeugt.', 'ok');
+      render(S());
+    },
+    clearContent: async (d) => {
+      if (!(await confirmDialog('Inhalte löschen?', 'Die hochgeladenen Inhalte dieses Spiels werden entfernt. Dann gelten wieder die Beispielinhalte.', 'Löschen', 'btn-red'))) return;
+      await A.clearContent(api, id, d.game);
+    },
+    newEvening: () => { location.href = 'host.html'; },
+    demoReset: async () => {
+      if (!(await confirmDialog('Demo zurücksetzen?', 'Alle Demo-Daten in diesem Browser werden gelöscht.', 'Zurücksetzen', 'btn-red'))) return;
+      localStorage.removeItem('wx-demo-db');
+      location.href = 'host.html';
+    },
+  });
+
+  // Umbenennen & Verschieben (Eingabefelder / Auswahllisten)
+  root.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.matches('[data-rename]')) A.renameTeam(api, id, t.dataset.rename, t.value).catch((err) => toast(fehlertext(err), 'bad'));
+    if (t.matches('[data-move]')) A.movePlayer(api, id, t.dataset.move, t.value).catch((err) => toast(fehlertext(err), 'bad'));
+    if (t.matches('#contentFile')) handleUpload(t);
+  });
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.matches('[data-rename]')) e.target.blur();
+  });
+
+  async function handleUpload(input) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      const raw = JSON.parse(await file.text());
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Die Datei muss ein JSON-Objekt sein: { "buzzer-quiz": [ … ] }');
+      const report = await A.uploadContent(api, id, raw, GAMES);
+      await modal({
+        title: 'Inhalte hochgeladen',
+        html: report.length
+          ? `<ul class="h-report">${report.map((r) => `<li class="${r.ok ? 'ok' : 'bad'}">${r.ok ? '✅' : '⚠️'} ${esc(r.text)}</li>`).join('')}</ul>`
+          : '<p>In der Datei wurde kein bekanntes Spiel gefunden.</p>',
+      });
+    } catch (err) {
+      toast(err instanceof SyntaxError ? 'Die Datei ist kein gültiges JSON.' : fehlertext(err), 'bad');
+    }
+  }
+
+  /* ---------------- Spielende ---------------- */
+  async function endGameFlow() {
+    const s = S();
+    const { leaders, unique, best } = gameLeaders(s);
+    const n = nextMatchNo(s);
+    if (unique) {
+      const t = s.teams[leaders[0]];
+      const ok = await modal({
+        title: 'Spiel werten?',
+        html: `<p class="h-big"><span class="team-swatch" style="--team:${teamColor(t)}"></span> <b>${esc(t.name)}</b> gewinnt mit ${best} im Spiel.</p>
+               <p>Das ist Spiel ${n} → <b>+${n} ${n === 1 ? 'Punkt' : 'Punkte'}</b> für die Gesamtwertung.</p>`,
+        buttons: [{ label: 'Weiterspielen', value: false, cls: 'btn-dark' }, { label: '🏆 Werten', value: true, cls: 'btn-green' }],
+      });
+      if (ok) await A.finishGame(api, s, leaders[0]);
+    } else {
+      const names = leaders.map((l) => s.teams[l]?.name).join(' und ');
+      const ok = await modal({
+        title: 'Gleichstand!',
+        html: `<p><b>${esc(names)}</b> liegen mit ${best} gleichauf. Gespielt wird, bis es einen eindeutigen Sieger gibt.</p>`,
+        buttons: [{ label: 'Weiterspielen', value: false, cls: 'btn-dark' }, { label: '⚡ Tiebreak starten', value: true }],
+      });
+      if (ok) {
+        await A.startTiebreak(api, id, leaders);
+        toast('Tiebreak! Nur noch diese Teams spielen.', 'ok');
+      }
+    }
+  }
+
+  /* ---------------- Spielmodul montieren ---------------- */
+  let mountedKey = null;
+  let unmount = null;
+  function syncModule(s) {
+    const g = s.game;
+    const key = g ? `${g.id}:${g.startedAt}` : null;
+    if (key === mountedKey) return;
+    unmount?.();
+    unmount = null;
+    mountedKey = key;
+    if (!g) return;
+    const ctx = makeCtx({ api, store, roomId: id, role: 'host' });
+    mountGameView('host', $('.ctl-game-module', root), ctx, g.id).then((un) => {
+      if (mountedKey === key) unmount = un; else un();
+    });
+  }
+
+  /* =====================================================================
+     RENDERN
+     ===================================================================== */
+  function render(s) {
+    if (!s.loaded) return;
+    if (!s.meta) {
+      app.innerHTML = `<div class="h-center"><div class="panel">Dieser Raum existiert nicht (mehr). <a class="btn" href="host.html">Zur Übersicht</a></div></div>`;
+      return;
+    }
+    const view = s.meta.view || 'lobby';
+
+    // Kopf
+    patch($('.h-room', root), `<span class="label muted">Abend</span> <b>${esc(s.meta.name)}</b>
+      <span class="h-pill ${s.meta.lobbyOpen ? 'ok' : ''}">${s.meta.lobbyOpen ? 'Lobby offen' : 'Lobby zu'}</span>`);
+    root.querySelectorAll('[data-action="view"]').forEach((b) => b.classList.toggle('is-on', b.dataset.view === view));
+    root.querySelectorAll('.h-tab').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === tab));
+    root.querySelectorAll('.h-sec').forEach((x) => { x.hidden = x.dataset.sec !== tab; });
+
+    const pending = playerList(s.players).filter((p) => !p.approved);
+    const badge = $('#pendingBadge');
+    badge.hidden = !pending.length;
+    badge.textContent = pending.length;
+
+    // Steuerung
+    $('.ctl-lobby', root).hidden = !(view === 'lobby' && !s.game);
+    $('.ctl-hub', root).hidden = !(view === 'hub' && !s.game);
+    $('.ctl-game', root).hidden = !s.game;
+    if (view === 'lobby' && !s.game) renderLobbyCtl(s, pending);
+    if (view === 'hub' && !s.game) renderHubCtl(s);
+    if (s.game) renderGameCtl(s);
+    syncModule(s);
+
+    if (tab === 'teams') renderTeams(s, pending);
+    if (tab === 'points') renderPoints(s);
+    if (tab === 'room') renderRoom(s);
+  }
+
+  /* ---------- Steuerung: Lobby ---------- */
+  function renderLobbyCtl(s, pending) {
+    const players = playerList(s.players).filter((p) => p.approved);
+    const online = players.filter((p) => isOnline(s.presence, p.uid)).length;
+    patch($('.ctl-lobby', root), `
+      <div class="panel h-card">
+        <h2 class="script gold-text h-title">Lobby</h2>
+        <p class="h-stat"><b>${players.length}</b> Spieler · <b>${online}</b> online
+          ${pending.length ? ` · <b class="warn">${pending.length}</b> warten auf Freigabe` : ''}</p>
+        <div class="h-actions">
+          <button class="btn ${s.meta.lobbyOpen ? 'btn-dark' : 'btn-green'}" data-action="lobbyToggle">
+            ${s.meta.lobbyOpen ? '🔒 Lobby schließen' : '🔓 Lobby öffnen'}</button>
+          <button class="btn btn-dark" data-action="shuffle">🎲 Zufällig verteilen</button>
+          ${pending.length ? `<button class="btn" data-action="tab" data-tab="teams">✋ Freigaben (${pending.length})</button>` : ''}
+        </div>
+        <hr class="divider-gold">
+        ${teamOverview(s)}
+        <hr class="divider-gold">
+        <button class="btn btn-lg btn-block btn-green" data-action="view" data-view="hub">Weiter zur Hauptseite ▶</button>
+      </div>`);
+  }
+
+  function teamOverview(s) {
+    return `<div class="h-teamgrid">${sortedTeams(s.teams).map((t) => {
+      const members = playerList(s.players, t.id).filter((p) => p.approved);
+      return `
+        <div class="h-team" style="--team:${teamColor(t)}">
+          <div class="h-team-name"><span class="team-swatch"></span>${esc(t.name)} <span class="muted">(${members.length})</span></div>
+          <div class="h-members">${members.map((p) => `
+            <span class="chip ${isOnline(s.presence, p.uid) ? '' : 'is-offline'}">${esc(p.emoji)} ${esc(p.name)}</span>`).join('') || '<span class="muted">noch leer</span>'}
+          </div>
+        </div>`;
+    }).join('')}</div>`;
+  }
+
+  /* ---------- Steuerung: Hauptseite ---------- */
+  function renderHubCtl(s) {
+    const w = s.wheel;
+    const spinning = w && Number(w.startedAt) && api.now() < Number(w.startedAt) + w.duration;
+    const picked = w && !spinning ? getGame(w.gameId) : null;
+    const played = Object.values(s.matches);
+    patch($('.ctl-hub', root), `
+      <div class="panel h-card">
+        <h2 class="script gold-text h-title">Glücksrad</h2>
+        ${picked ? `
+          <div class="h-picked">
+            <span class="h-picked-icon">${esc(picked.icon)}</span>
+            <div><div class="label muted">Das Rad sagt</div><div class="h-picked-name">${esc(picked.title)}</div></div>
+          </div>
+          <div class="h-actions">
+            <button class="btn btn-lg btn-green" data-action="startGame" data-game="${picked.id}">▶ ${esc(picked.title)} starten</button>
+            <button class="btn btn-dark" data-action="spin">🎡 Nochmal drehen</button>
+          </div>` : `
+          <button class="btn btn-lg btn-block" data-action="spin" ${spinning ? 'disabled' : ''}>
+            ${spinning ? '🎡 Das Rad dreht sich …' : '🎡 Glücksrad drehen'}</button>`}
+        <p class="muted small">Als Nächstes: Spiel ${nextMatchNo(s)} – der Sieger bekommt ${nextMatchNo(s)} ${nextMatchNo(s) === 1 ? 'Punkt' : 'Punkte'}.</p>
+      </div>
+      <div class="panel h-card">
+        <h2 class="script gold-text h-title">Oder direkt wählen</h2>
+        <div class="h-gamelist">
+          ${GAMES.map((g) => {
+            const own = s.hostOnly?.content?.[g.id];
+            const count = played.filter((m) => m.gameId === g.id).length;
+            return `
+              <div class="h-game">
+                <span class="h-game-icon">${esc(g.icon)}</span>
+                <div class="h-game-text">
+                  <b>${esc(g.title)}</b> ${count ? `<span class="h-pill ok">✓ ${count}× gespielt</span>` : ''}
+                  <div class="muted small">${own?.length ? `Eigene Inhalte: ${esc(g.contentLabel(own.length))}` : 'Beispielinhalte (eigene unter ⚙️ Raum hochladen)'}</div>
+                </div>
+                <button class="btn" data-action="startGame" data-game="${g.id}">Starten</button>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="h-actions">
+        <button class="btn btn-dark" data-action="view" data-view="lobby">◀ Zurück zur Lobby</button>
+      </div>`);
+  }
+
+  /* ---------- Steuerung: laufendes Spiel ---------- */
+  function renderGameCtl(s) {
+    const g = s.game;
+    const def = getGame(g.id);
+    patch($('.ctl-game-head', root), `
+      <div class="panel h-gamehead">
+        <span class="h-game-icon">${esc(def?.icon || '🎲')}</span>
+        <div>
+          <div class="label muted">Spiel ${g.matchNo} · um ${g.matchNo} ${g.matchNo === 1 ? 'Punkt' : 'Punkte'}</div>
+          <div class="script gold-text h-title">${esc(def?.title || g.id)}</div>
+        </div>
+        ${g.contentSource === 'beispiel' ? '<span class="h-pill warn">Beispielinhalte</span>' : ''}
+        ${s.meta.view !== 'game' ? '<button class="btn btn-sm" data-action="view" data-view="game">📺 Auf TV zeigen</button>' : ''}
+      </div>`);
+
+    const tb = g.tiebreakTeams;
+    const rows = sortedTeams(s.teams).map((t) => {
+      const out = tb && !tb[t.id];
+      return `
+        <div class="h-score-row ${out ? 'is-out' : ''}" style="--team:${teamColor(t)}">
+          <span class="team-swatch"></span>
+          <span class="h-score-name">${esc(t.name)}</span>
+          <button class="btn btn-sm btn-dark btn-icon" data-action="roundPoint" data-team="${t.id}" data-delta="-1" ${g.phase === 'result' ? 'disabled' : ''}>−</button>
+          <span class="h-score-val">${Number(g.roundScores?.[t.id]) || 0}</span>
+          <button class="btn btn-sm btn-icon" data-action="roundPoint" data-team="${t.id}" data-delta="1" ${g.phase === 'result' ? 'disabled' : ''}>+</button>
+        </div>`;
+    }).join('');
+
+    let foot;
+    if (g.phase === 'result') {
+      const w = s.teams[g.winnerTeamId];
+      foot = `
+        <div class="h-winner" style="--team:${teamColor(w)}">🏆 <b>${esc(w?.name)}</b> gewinnt · +${g.points}</div>
+        <button class="btn btn-lg btn-block btn-green" data-action="closeGame">Zurück zur Hauptseite ▶</button>`;
+    } else {
+      foot = `
+        <button class="btn btn-lg btn-block" data-action="endGame">🏁 Spiel beenden &amp; werten</button>
+        <button class="btn btn-sm btn-dark btn-block" data-action="abortGame">✖ Abbrechen ohne Wertung</button>`;
+    }
+    patch($('.ctl-game-core', root), `
+      <div class="panel h-card">
+        <h3 class="label gold-text h-h3">Spielstand ${tb ? '<span class="h-pill warn">Tiebreak</span>' : ''}</h3>
+        <div class="h-scores">${rows}</div>
+        <hr class="divider-gold">
+        ${foot}
+      </div>`);
+  }
+
+  /* ---------- Tab: Teams ---------- */
+  function renderTeams(s, pending) {
+    const teams = sortedTeams(s.teams);
+    const teamOptions = (sel) => `<option value="">– ohne Team –</option>` +
+      teams.map((t) => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+    const playerRow = (p) => `
+      <div class="h-player">
+        <span class="dot ${isOnline(s.presence, p.uid) ? 'on' : ''}"></span>
+        <span class="h-player-name">${esc(p.emoji)} ${esc(p.name)}</span>
+        <select class="field field-sm" data-move="${p.uid}" aria-label="Team von ${esc(p.name)}">${teamOptions(p.teamId)}</select>
+        <button class="btn btn-sm btn-dark btn-icon" data-action="kick" data-uid="${p.uid}" title="Entfernen">✕</button>
+      </div>`;
+    const noTeam = playerList(s.players).filter((p) => p.approved && (!p.teamId || !s.teams[p.teamId]));
+
+    patch(sec('teams'), `
+      <div class="panel h-card">
+        <div class="h-actions">
+          <button class="btn ${s.meta.lobbyOpen ? 'btn-dark' : 'btn-green'}" data-action="lobbyToggle">
+            ${s.meta.lobbyOpen ? '🔒 Lobby schließen' : '🔓 Lobby öffnen'}</button>
+          <button class="btn btn-dark" data-action="shuffle">🎲 Zufällig verteilen</button>
+          <button class="btn btn-dark" data-action="addTeam" ${teams.length >= TEAM_LIMITS.max ? 'disabled' : ''}>＋ Team</button>
+        </div>
+        <p class="muted small">${s.meta.lobbyOpen
+          ? 'Lobby offen: Wer die Adresse öffnet, kann sofort mitspielen.'
+          : 'Lobby geschlossen: Neuankömmlinge erscheinen unten und brauchen deine Freigabe.'}</p>
+      </div>
+
+      ${pending.length ? `
+        <div class="panel h-card h-pending">
+          <h3 class="label gold-text h-h3">✋ Warten auf Freigabe</h3>
+          ${pending.map((p) => `
+            <div class="h-player">
+              <span class="dot ${isOnline(s.presence, p.uid) ? 'on' : ''}"></span>
+              <span class="h-player-name">${esc(p.emoji)} ${esc(p.name)}</span>
+              <select class="field field-sm" data-move="${p.uid}">${teamOptions(p.teamId)}</select>
+              <button class="btn btn-sm btn-green" data-action="approve" data-uid="${p.uid}">✓ Freigeben</button>
+              <button class="btn btn-sm btn-dark btn-icon" data-action="kick" data-uid="${p.uid}">✕</button>
+            </div>`).join('')}
+        </div>` : ''}
+
+      <div class="h-teamcards">
+        ${teams.map((t) => {
+          const members = playerList(s.players, t.id).filter((p) => p.approved);
+          return `
+            <div class="panel h-teamcard" style="--team:${teamColor(t)}">
+              <div class="h-teamcard-head">
+                <button class="team-swatch h-swatch-btn" data-action="cycleColor" data-team="${t.id}" title="Farbe wechseln"></button>
+                <input class="field" data-rename="${t.id}" value="${esc(t.name)}" maxlength="40" aria-label="Teamname">
+                <button class="btn btn-sm btn-dark btn-icon" data-action="suggestName" data-team="${t.id}" title="Schräger Namensvorschlag">🎲</button>
+                <button class="btn btn-sm btn-dark btn-icon" data-action="removeTeam" data-team="${t.id}" title="Team löschen" ${teams.length <= TEAM_LIMITS.min ? 'disabled' : ''}>🗑</button>
+              </div>
+              <div class="h-players">${members.map(playerRow).join('') || '<p class="muted small">Noch niemand in diesem Team.</p>'}</div>
+            </div>`;
+        }).join('')}
+        ${noTeam.length ? `
+          <div class="panel h-teamcard" style="--team:#8a7a60">
+            <div class="h-teamcard-head"><b>Ohne Team</b></div>
+            <div class="h-players">${noTeam.map(playerRow).join('')}</div>
+          </div>` : ''}
+      </div>`);
+  }
+
+  /* ---------- Tab: Punkte ---------- */
+  function renderPoints(s) {
+    const r = ranking(s);
+    const matches = matchList(s);
+    const bonus = Object.entries(s.bonus).map(([key, b]) => ({ key, ...b })).sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+    patch(sec('points'), `
+      <div class="panel h-card">
+        <h2 class="script gold-text h-title">Gesamtwertung</h2>
+        <p class="muted small">Regel: Wer Spiel n gewinnt, bekommt n Punkte. Mit −/+ korrigierst du von Hand.</p>
+        <div class="h-scores">
+          ${r.map((t) => `
+            <div class="h-score-row" style="--team:${teamColor(t)}">
+              <span class="h-place">${t.place}.</span>
+              <span class="team-swatch"></span>
+              <span class="h-score-name">${esc(t.name)}</span>
+              <button class="btn btn-sm btn-dark btn-icon" data-action="bonus" data-team="${t.id}" data-delta="-1">−</button>
+              <span class="h-score-val">${t.points}</span>
+              <button class="btn btn-sm btn-icon" data-action="bonus" data-team="${t.id}" data-delta="1">+</button>
+            </div>`).join('')}
+        </div>
+      </div>
+      <div class="panel h-card">
+        <h3 class="label gold-text h-h3">Gewertete Spiele</h3>
+        ${matches.length ? matches.map((m) => {
+          const g = getGame(m.gameId);
+          const t = s.teams[m.winnerTeamId];
+          return `
+            <div class="h-line">
+              <span>Spiel ${m.matchNo} · ${esc(g?.icon || '')} ${esc(g?.title || m.gameId)}</span>
+              <span style="--team:${teamColor(t)}"><span class="team-swatch"></span> ${esc(t?.name || '–')} <b>+${m.points}</b></span>
+              <button class="btn btn-sm btn-dark btn-icon" data-action="removeMatch" data-key="${m.key}" title="Wertung löschen">🗑</button>
+            </div>`;
+        }).join('') : '<p class="muted">Noch kein Spiel gewertet.</p>'}
+      </div>
+      <div class="panel h-card">
+        <h3 class="label gold-text h-h3">Korrekturen</h3>
+        ${bonus.length ? bonus.map((b) => `
+          <div class="h-line">
+            <span style="--team:${teamColor(s.teams[b.teamId])}"><span class="team-swatch"></span> ${esc(s.teams[b.teamId]?.name || '–')}</span>
+            <b>${b.delta > 0 ? '+' : ''}${b.delta}</b>
+            <button class="btn btn-sm btn-dark btn-icon" data-action="removeBonus" data-key="${b.key}">🗑</button>
+          </div>`).join('') : '<p class="muted">Keine Korrekturen.</p>'}
+      </div>`);
+  }
+
+  /* ---------- Tab: Raum ---------- */
+  let activeRoomId = null;
+  api.on('activeRoom', (v) => { activeRoomId = v; render(S()); });
+
+  function renderRoom(s) {
+    const tvUrl = `${baseUrl()}tv.html?room=${encodeURIComponent(id)}`;
+    const token = localStorage.getItem(tokenKey(id));
+    const hostUrl = token ? `${baseUrl()}host.html?room=${encodeURIComponent(id)}#t=${token}` : null;
+    const isActive = activeRoomId === id;
+
+    sec('room').hidden = false;
+    patch(sec('room'), `
+      <div class="panel h-card">
+        <h2 class="script gold-text h-title">Links</h2>
+        <div class="h-link">
+          <div><b>📺 TV-Link</b><div class="h-url">${esc(tvUrl)}</div></div>
+          <div class="h-actions">
+            <button class="btn btn-sm" data-action="copy" data-text="${esc(tvUrl)}">Kopieren</button>
+            <a class="btn btn-sm btn-dark" href="${esc(tvUrl)}" target="_blank" rel="noopener">Öffnen</a>
+            <button class="btn btn-sm btn-dark" data-action="qr" data-which="tv">QR-Code</button>
+          </div>
+        </div>
+        <div class="h-qr" data-qr="tv" ${qrOpen === 'tv' ? '' : 'hidden'}></div>
+        <hr class="divider-gold">
+        <div class="h-link">
+          <div><b>🎬 Moderations-Link</b> <span class="h-pill warn">geheim</span>
+            <div class="h-url">${hostUrl ? 'Öffnet die Moderation auf einem weiteren Gerät – nicht weitergeben!' : 'Auf diesem Gerät nicht gespeichert.'}</div></div>
+          <div class="h-actions">
+            ${hostUrl ? `
+              <button class="btn btn-sm" data-action="copy" data-text="${esc(hostUrl)}">Kopieren</button>
+              <button class="btn btn-sm btn-dark" data-action="qr" data-which="host">QR-Code</button>` : ''}
+            <button class="btn btn-sm btn-dark" data-action="renewToken">Neuen Link erzeugen</button>
+          </div>
+        </div>
+        <div class="h-qr" data-qr="host" ${qrOpen === 'host' ? '' : 'hidden'}></div>
+        <hr class="divider-gold">
+        <div class="h-link">
+          <div><b>📱 Spieler-Adresse</b> <span class="muted small">(steckt im QR-Code im Startbild)</span><div class="h-url">${esc(PLAYER_URL)}</div></div>
+        </div>
+      </div>
+
+      <div class="panel h-card">
+        <h2 class="script gold-text h-title">Inhalte</h2>
+        <p class="small">Lade deine Fragen/Begriffe als JSON-Datei hoch. Sie werden nur in diesem Raum gespeichert
+          und sind ausschließlich für die Moderation lesbar – an die Handys geht nur, was gerade gezeigt wird.</p>
+        <label class="btn btn-block h-upload">📂 JSON-Datei hochladen
+          <input type="file" id="contentFile" accept=".json,application/json" hidden></label>
+        <div class="h-gamelist">
+          ${GAMES.map((g) => {
+            const own = s.hostOnly?.content?.[g.id];
+            return `
+              <div class="h-game">
+                <span class="h-game-icon">${esc(g.icon)}</span>
+                <div class="h-game-text"><b>${esc(g.title)}</b>
+                  <div class="muted small">${own?.length ? `✅ Eigene Inhalte: ${esc(g.contentLabel(own.length))}` : '⚠️ Noch keine – es gelten die Beispielinhalte'}</div>
+                  <div class="muted small">Schlüssel in der JSON: <code>"${esc(g.id)}"</code> · <a href="${esc(g.sample)}" target="_blank" rel="noopener">Vorlage ansehen</a></div>
+                </div>
+                ${own?.length ? `<button class="btn btn-sm btn-dark" data-action="clearContent" data-game="${g.id}">Löschen</button>` : ''}
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="panel h-card">
+        <h2 class="script gold-text h-title">Raum</h2>
+        <p>Name: <b>${esc(s.meta.name)}</b> · ID: <code>${esc(id)}</code>
+          ${isActive ? '<span class="h-pill ok">aktiver Raum</span>' : '<span class="h-pill warn">nicht aktiv</span>'}</p>
+        <div class="h-actions">
+          ${isActive ? '' : '<button class="btn" data-action="makeActive">Als aktiven Raum festlegen</button>'}
+          <button class="btn btn-dark" data-action="newEvening">＋ Neuen Abend anlegen</button>
+          ${isDemo ? '<button class="btn btn-red" data-action="demoReset">Demo zurücksetzen</button>' : ''}
+        </div>
+      </div>`);
+
+    // QR-Codes nachladen
+    if (qrOpen) {
+      const box = $(`[data-qr="${qrOpen}"]`, root);
+      const url = qrOpen === 'tv' ? tvUrl : hostUrl;
+      if (box && url && box.dataset.url !== url) {
+        box.dataset.url = url;
+        box.innerHTML = '<p class="muted">QR-Code wird erzeugt …</p>';
+        qrSvg(url).then((svg) => { box.innerHTML = svg; }).catch(() => { box.innerHTML = '<p class="muted">QR-Code konnte nicht geladen werden.</p>'; });
+      }
+    }
+  }
+
+  store.subscribe(render);
+  // Glücksrad-Status regelmäßig auffrischen (Ende der Drehung)
+  setInterval(() => { if (S().meta?.view === 'hub') render(S()); }, 1500);
+}
