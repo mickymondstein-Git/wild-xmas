@@ -1,0 +1,14 @@
+{
+  "buzzer-quiz": [
+    { "frage": "Wie heißt das Rentier mit der roten Nase?", "antwort": "Rudolph" },
+    { "frage": "In welchem Land liegt Rovaniemi, das offizielle „Weihnachtsmanndorf“ am Polarkreis?", "antwort": "Finnland" },
+    { "frage": "Wie viele Kerzen hat ein klassischer Adventskranz?", "antwort": "Vier" },
+    { "frage": "In welcher Stadt wird der Christkindlesmarkt jedes Jahr vom Christkind mit einem Prolog eröffnet?", "antwort": "Nürnberg" },
+    { "frage": "Was ist neben Zucker und Eiweiß die Hauptzutat von Zimtsternen?", "antwort": "Gemahlene Mandeln" },
+    { "frage": "In welchem Jahr wurde „Stille Nacht, heilige Nacht“ zum ersten Mal gesungen?", "antwort": "1818 (in Oberndorf bei Salzburg)" },
+    { "frage": "Wie heißt der Gabenbringer, der in den Niederlanden am 5. Dezember kommt?", "antwort": "Sinterklaas" },
+    { "frage": "Aus welchem Gebirge stammen traditionelle Räuchermännchen und Schwibbögen?", "antwort": "Erzgebirge" },
+    { "frage": "Wie viele Geschenke bekommt man im Lied „The Twelve Days of Christmas“ insgesamt?", "antwort": "364" },
+    { "frage": "Wie heißt der Junge, der im Filmklassiker „Kevin – Allein zu Haus“ sein Haus gegen Einbrecher verteidigt, mit Nachnamen?", "antwort": "McCallister" }
+  ]
+}
