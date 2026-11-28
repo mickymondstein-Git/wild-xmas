@@ -1,0 +1,253 @@
+/* =====================================================================
+   Wild Xmas – Aktionen der Moderation
+   ---------------------------------------------------------------------
+   Alles, was die Moderation verändert, läuft über diese Funktionen.
+   Die Security Rules sorgen dafür, dass nur Moderation/Admins
+   schreiben dürfen.
+   ===================================================================== */
+
+import { rid } from './ui.js';
+import { makeTeams, freeColor, randomTeamName, sortedTeams, shuffleIntoTeams } from './teams.js';
+import { matchList, nextMatchNo } from './scoring.js';
+import { getGame } from '../../games/registry.js';
+import { loadSample } from './games.js';
+
+const room = (id) => `rooms/${id}`;
+
+/* ---------------------------------------------------------------------
+   Admin & Raum
+   --------------------------------------------------------------------- */
+
+/** Ist dieses Gerät Admin (Master-Passwort einmal eingegeben)? */
+export async function isAdmin(api) {
+  return !!(await api.get(`admins/${api.uid}`).catch(() => null));
+}
+
+/** Mit Master-Passwort als Admin anmelden. Wirft bei falschem Passwort. */
+export async function loginAdmin(api, masterKey) {
+  await api.set(`admins/${api.uid}`, masterKey);
+}
+
+/** Ist dieses Gerät Moderation für den Raum? */
+export async function isHost(api, roomId) {
+  const [h, a] = await Promise.all([
+    api.get(`${room(roomId)}/hosts/${api.uid}`).catch(() => null),
+    isAdmin(api),
+  ]);
+  return !!h || a;
+}
+
+/** Mit dem Token aus dem Moderations-Link als Moderation anmelden. */
+export async function claimHost(api, roomId, token) {
+  await api.set(`${room(roomId)}/hosts/${api.uid}`, token);
+}
+
+/**
+ * Neuen Spieleabend anlegen. Er wird sofort der aktive Raum.
+ * Liefert { id, token }.
+ */
+export async function createRoom(api, { name, teamCount }) {
+  const id = rid(8);
+  const token = rid(24);
+  await api.update('', {
+    [`secrets/rooms/${id}/hostToken`]: token,
+    [`${room(id)}/meta`]: { name, createdAt: api.TS, lobbyOpen: true, view: 'lobby' },
+    [`${room(id)}/teams`]: makeTeams(teamCount),
+    activeRoom: id,
+  });
+  return { id, token };
+}
+
+/** Neuen Moderations-Token erzeugen (alter Link bleibt für bereits angemeldete Geräte gültig). */
+export async function renewHostToken(api, roomId) {
+  const token = rid(24);
+  await api.set(`secrets/rooms/${roomId}/hostToken`, token);
+  return token;
+}
+
+export const setActiveRoom = (api, roomId) => api.set('activeRoom', roomId);
+
+/* ---------------------------------------------------------------------
+   Ansicht & Lobby
+   --------------------------------------------------------------------- */
+
+/** Was zeigt der TV? 'lobby' | 'hub' | 'game' */
+export const setView = (api, roomId, view) => api.update(`${room(roomId)}/meta`, { view });
+
+export const setLobbyOpen = (api, roomId, open) => api.update(`${room(roomId)}/meta`, { lobbyOpen: !!open });
+
+/* ---------------------------------------------------------------------
+   Teams & Spieler
+   --------------------------------------------------------------------- */
+
+export function addTeam(api, state) {
+  const teams = state.teams || {};
+  const order = Math.max(-1, ...Object.values(teams).map((t) => t.order ?? 0)) + 1;
+  const id = 't' + Date.now().toString(36);
+  return api.set(`${room(state.roomId)}/teams/${id}`, {
+    name: randomTeamName(Object.values(teams).map((t) => t.name)),
+    color: freeColor(teams),
+    order,
+  });
+}
+
+/** Team löschen – Mitglieder werden teamlos und müssen neu zugeteilt werden. */
+export function removeTeam(api, state, teamId) {
+  const upd = { [`teams/${teamId}`]: null };
+  for (const [uid, p] of Object.entries(state.players || {})) {
+    if (p.teamId === teamId) upd[`players/${uid}/teamId`] = null;
+  }
+  return api.update(room(state.roomId), upd);
+}
+
+export const renameTeam = (api, roomId, teamId, name) =>
+  api.update(`${room(roomId)}/teams/${teamId}`, { name: String(name).trim().slice(0, 40) || 'Team' });
+
+export const setTeamColor = (api, roomId, teamId, color) =>
+  api.update(`${room(roomId)}/teams/${teamId}`, { color });
+
+export const movePlayer = (api, roomId, uid, teamId) =>
+  api.update(`${room(roomId)}/players/${uid}`, { teamId: teamId || null });
+
+export const approvePlayer = (api, roomId, uid) =>
+  api.update(`${room(roomId)}/players/${uid}`, { approved: true });
+
+export const removePlayer = (api, roomId, uid) =>
+  api.update(room(roomId), { [`players/${uid}`]: null, [`presence/${uid}`]: null });
+
+export function shuffleTeams(api, state) {
+  return api.update(`${room(state.roomId)}/players`, shuffleIntoTeams(state.players, state.teams));
+}
+
+/* ---------------------------------------------------------------------
+   Punkte
+   --------------------------------------------------------------------- */
+
+/** Manuelle Korrektur (+/-) für ein Team. */
+export function addBonus(api, roomId, teamId, delta, reason = 'Korrektur') {
+  const key = api.newKey(`${room(roomId)}/bonus`);
+  return api.set(`${room(roomId)}/bonus/${key}`, { teamId, delta, reason, at: api.TS });
+}
+
+export const removeBonus = (api, roomId, key) => api.remove(`${room(roomId)}/bonus/${key}`);
+
+/**
+ * Gewertetes Spiel löschen. Danach werden die Spielnummern (und damit
+ * die Punkte) der späteren Spiele nachgezogen, damit die Regel
+ * „Spiel n = n Punkte“ stimmt.
+ */
+export function removeMatch(api, state, key) {
+  const rest = matchList(state).filter((m) => m.key !== key);
+  const upd = { [`matches/${key}`]: null };
+  rest.forEach((m, i) => {
+    upd[`matches/${m.key}/matchNo`] = i + 1;
+    upd[`matches/${m.key}/points`] = i + 1;
+  });
+  return api.update(room(state.roomId), upd);
+}
+
+/* ---------------------------------------------------------------------
+   Glücksrad & Spiele
+   --------------------------------------------------------------------- */
+
+export const saveSpin = (api, roomId, plan) =>
+  api.set(`${room(roomId)}/wheel`, { ...plan, startedAt: api.TS });
+
+/** Spiel starten: Inhalte laden, Anfangszustand schreiben, TV umschalten. */
+export async function startGame(api, state, gameId) {
+  const game = getGame(gameId);
+  if (!game) throw new Error('Unbekanntes Spiel');
+  let content = state.hostOnly?.content?.[gameId];
+  let source = 'upload';
+  if (!content || !content.length) {
+    content = await loadSample(game);
+    source = 'beispiel';
+  }
+  if (!content.length) throw new Error('Keine Inhalte für dieses Spiel vorhanden.');
+
+  const { public: pub = {}, hostOnly = {} } = game.setup({ content, state });
+  const roundScores = {};
+  for (const t of sortedTeams(state.teams)) roundScores[t.id] = 0;
+
+  await api.update('', {
+    [`${room(state.roomId)}/game`]: {
+      ...pub,
+      id: gameId,
+      matchNo: nextMatchNo(state),
+      phase: 'running',
+      roundScores,
+      startedAt: api.TS,
+      contentSource: source,
+    },
+    [`hostOnly/${state.roomId}/game`]: hostOnly,
+    [`${room(state.roomId)}/private`]: null,
+    [`${room(state.roomId)}/wheel`]: null,
+    [`${room(state.roomId)}/meta/view`]: 'game',
+    [`${room(state.roomId)}/meta/currentGame`]: gameId,
+  });
+  return source;
+}
+
+/** Tiebreak: nur die gleichauf liegenden Teams spielen weiter. */
+export function startTiebreak(api, roomId, teamIds) {
+  const tb = {};
+  teamIds.forEach((id) => { tb[id] = true; });
+  return api.update(`${room(roomId)}/game`, { tiebreakTeams: tb, phase: 'running' });
+}
+
+/** Spiel werten: Sieger bekommt so viele Punkte wie die Spielnummer. */
+export async function finishGame(api, state, winnerTeamId) {
+  const g = state.game;
+  const matchNo = nextMatchNo(state);       // frisch berechnen (falls inzwischen korrigiert)
+  const key = api.newKey(`${room(state.roomId)}/matches`);
+  await api.update(room(state.roomId), {
+    [`matches/${key}`]: { gameId: g.id, matchNo, points: matchNo, winnerTeamId, at: api.TS },
+    'game/phase': 'result',
+    'game/winnerTeamId': winnerTeamId,
+    'game/points': matchNo,
+    'game/matchNo': matchNo,
+    'game/buzzerOpen': false,
+    'game/inputsOpen': false,
+  });
+}
+
+/** Spiel schließen (nach Wertung oder als Abbruch) → zurück zur Hauptseite. */
+export function closeGame(api, roomId) {
+  return api.update('', {
+    [`${room(roomId)}/game`]: null,
+    [`${room(roomId)}/private`]: null,
+    [`hostOnly/${roomId}/game`]: null,
+    [`${room(roomId)}/meta/view`]: 'hub',
+    [`${room(roomId)}/meta/currentGame`]: null,
+  });
+}
+
+/* ---------------------------------------------------------------------
+   Inhalte (Fragen/Begriffe) – liegen NUR in hostOnly, nie im Repo
+   --------------------------------------------------------------------- */
+
+/**
+ * Hochgeladene JSON prüfen und speichern.
+ * Format: { "<spiel-id>": [ … ], … }
+ * Liefert Liste von Meldungen pro Spiel.
+ */
+export async function uploadContent(api, roomId, raw, games) {
+  const report = [];
+  const upd = {};
+  for (const g of games) {
+    if (!(g.id in raw)) continue;
+    const res = g.validateContent(raw[g.id]);
+    if (res.ok) {
+      upd[`content/${g.id}`] = res.items;
+      report.push({ ok: true, text: `${g.icon} ${g.title}: ${g.contentLabel(res.items.length)} geladen` });
+    } else {
+      report.push({ ok: false, text: `${g.icon} ${g.title}: ${res.error}` });
+    }
+  }
+  const unknown = Object.keys(raw).filter((k) => !games.some((g) => g.id === k));
+  for (const k of unknown) report.push({ ok: false, text: `„${k}“ ist kein bekanntes Spiel – ignoriert.` });
+  if (Object.keys(upd).length) await api.update(`hostOnly/${roomId}`, upd);
+  return report;
+}
+
+export const clearContent = (api, roomId, gameId) => api.remove(`hostOnly/${roomId}/content/${gameId}`);

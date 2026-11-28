@@ -1,0 +1,99 @@
+/* =====================================================================
+   Wild Xmas – Sound
+   ---------------------------------------------------------------------
+   play('fanfare') spielt die in js/config.js hinterlegte Datei.
+   Ist dort keine Datei eingetragen, erzeugt der Browser einen
+   Platzhalter-Klang (WebAudio) – ganz ohne fremde Audiodateien.
+
+   Browser spielen Ton erst nach einer Benutzeraktion ab. Deshalb ruft
+   die TV-Ansicht unlockAudio() beim Klick auf „Ton an“ auf.
+   ===================================================================== */
+
+import { SOUND_FILES } from '../config.js';
+
+let ctx = null;
+const files = {};
+
+// Eigene Sounddateien vorladen
+for (const [name, path] of Object.entries(SOUND_FILES)) {
+  if (path) {
+    const a = new Audio(encodeURI(path));
+    a.preload = 'auto';
+    files[name] = a;
+  }
+}
+
+/** Audio freischalten (muss in einem Klick/Tipp passieren). */
+export function unlockAudio() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) ctx = new AC();
+  }
+  if (ctx && ctx.state === 'suspended') ctx.resume();
+  // auch HTML-Audio „anwärmen“
+  for (const a of Object.values(files)) { a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => {}); }
+}
+
+export const audioReady = () => !!ctx && ctx.state === 'running';
+
+/** Sound abspielen. */
+export function play(name) {
+  const f = files[name];
+  if (f) {
+    const a = f.cloneNode();
+    a.play().catch(() => {});
+    return;
+  }
+  if (!audioReady()) return;
+  synth[name]?.();
+}
+
+/* ---------- Platzhalter-Klänge ---------- */
+function tone(freq, dur, { type = 'sine', gain = 0.2, when = 0, slideTo = null } = {}) {
+  const t0 = ctx.currentTime + when;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(ctx.destination);
+  o.start(t0);
+  o.stop(t0 + dur + 0.05);
+}
+
+const synth = {
+  tick: () => tone(2200, 0.035, { type: 'square', gain: 0.08 }),
+  fanfare: () => {
+    // kleine Show-Fanfare: C – E – G – C' (gehalten)
+    [[523, 0], [659, 0.13], [784, 0.26]].forEach(([f, w]) => {
+      tone(f, 0.16, { type: 'sawtooth', gain: 0.09, when: w });
+      tone(f * 2, 0.16, { type: 'triangle', gain: 0.06, when: w });
+    });
+    tone(1047, 0.9, { type: 'sawtooth', gain: 0.1, when: 0.4 });
+    tone(1319, 0.9, { type: 'triangle', gain: 0.07, when: 0.4 });
+    tone(784, 0.9, { type: 'triangle', gain: 0.07, when: 0.4 });
+  },
+  buzz: () => {
+    tone(180, 0.55, { type: 'sawtooth', gain: 0.18 });
+    tone(186, 0.55, { type: 'square', gain: 0.08 });
+  },
+  correct: () => {
+    tone(880, 0.14, { type: 'triangle', gain: 0.18 });
+    tone(1320, 0.35, { type: 'triangle', gain: 0.18, when: 0.12 });
+  },
+  wrong: () => {
+    tone(320, 0.25, { type: 'square', gain: 0.12, slideTo: 220 });
+    tone(220, 0.45, { type: 'square', gain: 0.12, when: 0.24, slideTo: 140 });
+  },
+  join: () => {
+    tone(1568, 0.25, { type: 'sine', gain: 0.12 });
+    tone(2093, 0.4, { type: 'sine', gain: 0.1, when: 0.08 });
+  },
+  reveal: () => {
+    tone(660, 0.12, { type: 'triangle', gain: 0.15 });
+    tone(990, 0.4, { type: 'triangle', gain: 0.15, when: 0.1 });
+  },
+};

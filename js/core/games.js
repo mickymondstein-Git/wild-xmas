@@ -1,0 +1,116 @@
+/* =====================================================================
+   Wild Xmas – Laufzeit für Spielmodule
+   ---------------------------------------------------------------------
+   SCHNITTSTELLE EINES SPIELMODULS (games/<id>/index.js):
+
+   export default {
+     id: 'buzzer-quiz',            eindeutig, = Ordnername, = Schlüssel in der Inhalts-JSON
+     title: 'Buzzer-Quiz',         Kachel-Titel
+     icon: '🔔',                   Emoji für Kachel und Glücksrad
+     wheelLabel: 'Buzzer',         kurzer Text im Glücksrad-Segment
+     tagline: '…',                 Untertitel auf der Kachel
+     rules: '…',                   kurze Regeln (Moderation)
+     styles: URL der style.css     (optional)
+     sample: URL der beispiel.json (Beispielinhalte, falls nichts hochgeladen)
+     contentLabel: (n) => '10 Fragen'
+     validateContent(raw) → { ok, items, error }
+     setup({ content, state }) → { public: {...}, hostOnly: {...} }
+                                   Anfangszustand beim Spielstart
+     views: { tv, host, player }   je () => import('./tv.js') usw.
+   }
+
+   Jede View-Datei exportiert:  export default function mount(el, ctx) { …; return cleanup; }
+
+   Der Kern kümmert sich um: Start/Ende, Spielnummer, spielinternen
+   Zähler (game.roundScores), Sieger, Tiebreak, Punkte in der
+   Gesamtwertung. Das Modul kümmert sich nur um sein eigenes Spiel.
+   ===================================================================== */
+
+import { getGame } from '../../games/registry.js';
+import { esc, patch, onAction, toast, vibrate, confirmDialog } from './ui.js';
+import { play } from './sound.js';
+import { addBulbs } from './bulbs.js';
+import { sortedTeams, playerList, teamColor } from './teams.js';
+
+const cssLoaded = new Set();
+
+/** style.css eines Spiels einmalig einbinden. */
+export function ensureStyles(game) {
+  if (!game?.styles || cssLoaded.has(game.styles)) return;
+  cssLoaded.add(game.styles);
+  const l = document.createElement('link');
+  l.rel = 'stylesheet';
+  l.href = game.styles;
+  document.head.append(l);
+}
+
+/**
+ * Kontext-Objekt, das jedes Spielmodul bekommt.
+ * role: 'tv' | 'host' | 'player'
+ */
+export function makeCtx({ api, store, roomId, role }) {
+  const S = () => store.state;
+  return {
+    api,
+    roomId,
+    role,
+    uid: api.uid,
+    get state() { return S(); },
+    subscribe: (fn) => store.subscribe(fn),
+
+    /* --- Daten des laufenden Spiels --- */
+    game: () => S().game || {},
+    /** öffentlichen Spielzustand ändern (nur Moderation) */
+    updateGame: (obj) => api.update(`rooms/${roomId}/game`, obj),
+    /** geheimen Spielzustand lesen/ändern (nur Moderation) */
+    hostGame: () => S().hostOnly?.game || {},
+    updateHostGame: (obj) => api.update(`hostOnly/${roomId}/game`, obj),
+    /** nur für eine Person sichtbare Daten (z. B. geheimer Begriff) */
+    setPrivate: (uid, val) => api.set(`rooms/${roomId}/private/${uid}`, val),
+    myPrivate: () => S().priv,
+    /** spielinternen Zähler eines Teams ändern */
+    addRoundPoints: (teamId, delta) =>
+      api.transaction(`rooms/${roomId}/game/roundScores/${teamId}`, (v) => (Number(v) || 0) + delta),
+    /** Pfad unterhalb von game (z. B. für Transaktionen wie den Buzzer) */
+    gamePath: (rel) => `rooms/${roomId}/game/${rel}`,
+
+    /* --- Teams & Spieler --- */
+    me: () => S().players?.[api.uid] || null,
+    team: (id) => S().teams?.[id] || null,
+    teams: () => sortedTeams(S().teams),
+    player: (uid) => S().players?.[uid] || null,
+    players: (teamId) => playerList(S().players, teamId).filter((p) => p.approved),
+    teamColor: (id) => teamColor(S().teams?.[id]),
+
+    /* --- Werkzeuge --- */
+    sound: { play },
+    ui: { esc, patch, onAction, toast, vibrate, confirmDialog, addBulbs },
+  };
+}
+
+/**
+ * Montiert die passende Ansicht des laufenden Spiels in el.
+ * Liefert eine Funktion zum Abbauen.
+ */
+export async function mountGameView(role, el, ctx, gameId) {
+  const game = getGame(gameId);
+  if (!game) {
+    el.innerHTML = `<div class="panel" style="margin:auto">Unbekanntes Spiel „${esc(gameId)}“.</div>`;
+    return () => {};
+  }
+  ensureStyles(game);
+  const mod = await game.views[role]();
+  const cleanup = mod.default(el, ctx);
+  return () => {
+    try { cleanup && cleanup(); } catch (e) { console.error(e); }
+    el.innerHTML = '';
+  };
+}
+
+/** Beispielinhalte eines Spiels aus seiner beispiel.json laden. */
+export async function loadSample(game) {
+  if (!game.sample) return [];
+  const raw = await fetch(game.sample).then((r) => r.json());
+  const res = game.validateContent(raw[game.id] ?? raw);
+  return res.ok ? res.items : [];
+}
