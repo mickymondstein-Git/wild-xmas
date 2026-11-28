@@ -190,7 +190,7 @@ Mit **Firebase** (nach Schritt 2–6):
    - Bei **Gleichstand** startest du einen **⚡ Tiebreak**. Dann spielen nur noch die gleichauf liegenden Teams weiter, bis es einen eindeutigen Sieger gibt.
 6. **Die Spiele:**
    - **Buzzer-Quiz:** Frage erscheint, wer zuerst buzzert, antwortet.
-   - **🖼️ Bild-Häppchen:** Ein Foto liegt unter 24 Häppchen im 70er-Tapetenmuster. Alle 4 Sekunden klappt eines weg. Wer das Motiv erkennt, buzzert und antwortet dir. **✓ Richtig** gibt einen Punkt fürs Team und deckt alles auf; danach **Nächstes Bild**. **✗ Falsch** sperrt die Person für dieses Bild, und das Aufdecken läuft genau dort weiter, wo es beim Buzz stand. Außerdem gibt es **⏸ Pause** und **👁 Auflösen** (ohne Punkt). Am Tablet siehst du das ganze Bild, die verdeckten Häppchen nur abgedunkelt.
+   - **🖼️ Bild-Häppchen:** Ein Foto liegt unter 9 schief geschnittenen Schnipseln im 70er-Tapetenmuster. Alle 4 Sekunden fällt einer weg – in zufälliger Reihenfolge, verstreut übers Bild, nie zwei Nachbarn direkt nacheinander. Wer das Motiv erkennt, buzzert und antwortet dir. **✓ Richtig** gibt einen Punkt fürs Team und deckt alles auf; danach **Nächstes Bild**. **✗ Falsch** sperrt die Person für dieses Bild, und das Aufdecken läuft genau dort weiter, wo es beim Buzz stand. Außerdem gibt es **⏸ Pause** und **👁 Auflösen** (ohne Punkt). Am Tablet siehst du das ganze Bild, die verdeckten Häppchen nur abgedunkelt.
    - Der **Moderator** auf dem TV reagiert mit: Spannung beim Buzz, Jubel bei richtig, Kopfschütteln bei falsch.
 7. **Korrekturen** machst du jederzeit unter 🏆 **Punkte**, mit −/+ oder indem du eine Wertung löschst.
 

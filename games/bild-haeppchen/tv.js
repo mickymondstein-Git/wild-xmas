@@ -5,7 +5,7 @@
    Zeigt die Lösung erst nach „Richtig“ oder „Auflösen“.
    ===================================================================== */
 
-import { revealedCount, total, msToNext } from './logic.js';
+import { revealedCount, total, msToNext, pieces, clipPath, rng } from './logic.js';
 
 // 70er-Tapete: Orange, Braun, Senf, Oliv
 const PALETTE = [
@@ -65,21 +65,24 @@ export default function mount(el, ctx) {
 
   /* ---- Abdeckung aufbauen ---- */
   function buildCovers() {
-    const cols = g.cols || 6;
-    const rows = g.rows || 4;
-    const key = `${cols}x${rows}:${g.imgIndex}`;
+    const key = `${g.cols}x${g.rows}:${g.imgIndex}:${g.seed}`;
     if (key === gridKey) return;
     gridKey = key;
     lastOpen = -1;
-    covers.style.setProperty('--cols', cols);
-    covers.style.setProperty('--rows', rows);
-    let html = '';
-    for (let i = 0; i < cols * rows; i++) {
-      const [a, b, c] = PALETTE[(i * 7 + Math.floor(i / cols)) % PALETTE.length];
-      const shape = (i + Math.floor(i / cols)) % 2 ? 'is-ring' : 'is-flower';
-      html += `<i class="bh-cover ${shape}" style="--a:${a};--b:${b};--c:${c}"></i>`;
-    }
-    covers.innerHTML = html;
+    const ps = pieces(g);
+    const rand = rng((g.seed || 1) + 17);
+    const SHAPES = ['is-ring', 'is-flower', 'is-wave'];
+    covers.innerHTML = ps.map((pc, i) => {
+      const [a, b, c] = PALETTE[i % PALETTE.length];
+      const shape = SHAPES[(i * 2 + (g.imgIndex || 0)) % SHAPES.length];
+      // beim Aufklappen fällt jeder Schnipsel etwas anders weg
+      const rot = Math.round((rand() - 0.5) * 50);
+      const dx = Math.round((rand() - 0.5) * 30);
+      return `<i class="bh-cover ${shape}" style="left:${pc.box.x}%;top:${pc.box.y}%;width:${pc.box.w}%;height:${pc.box.h}%;`
+        + `clip-path:${clipPath(pc)};--a:${a};--b:${b};--c:${c};--rot:${rot}deg;--dx:${dx}%"></i>`;
+    }).join('')
+      + `<svg class="bh-lines" viewBox="0 0 100 100" preserveAspectRatio="none">${ps.map((pc, i) =>
+        `<polygon data-i="${i}" points="${pc.pts.map((p) => p.map((v) => v.toFixed(2)).join(',')).join(' ')}"/>`).join('')}</svg>`;
   }
 
   /* ---- Häppchen nach Uhr aufdecken ---- */
@@ -90,10 +93,12 @@ export default function mount(el, ctx) {
     if (open !== lastOpen) {
       const shown = new Set((g.order || []).slice(0, open));
       const all = g.step === 'correct' || g.step === 'revealed';
-      [...covers.children].forEach((c, i) => {
+      const lines = [...covers.querySelectorAll('.bh-lines polygon')];
+      [...covers.querySelectorAll('.bh-cover')].forEach((c, i) => {
         const o = all || shown.has(i);
-        if (o && !c.classList.contains('is-open') && all) c.style.transitionDelay = `${(i % 7) * 40}ms`;
+        if (o && !c.classList.contains('is-open') && all) c.style.transitionDelay = `${(i % 5) * 70}ms`;
         c.classList.toggle('is-open', o);
+        lines[i]?.classList.toggle('is-open', o);
       });
       if (lastOpen >= 0 && open > lastOpen && open < n && g.step === 'running') play('tick');
       lastOpen = open;
@@ -148,7 +153,7 @@ export default function mount(el, ctx) {
     // ---- Bildschirm ----
     const idle = g.step === 'idle' || g.imgIndex < 0;
     screen.classList.toggle('is-idle', idle);
-    if (!idle) buildCovers();
+    buildCovers();
     if (!img.naturalWidth) fit();
     sync();
     lastOpen = -1;          // Zustand neu anwenden

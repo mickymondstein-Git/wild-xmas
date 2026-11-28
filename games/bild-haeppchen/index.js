@@ -31,7 +31,7 @@ export default {
   icon: '🖼️',
   wheelLabel: 'Häppchen',
   tagline: 'Stück für Stück – wer erkennt’s zuerst?',
-  rules: 'Bild starten → alle 4 s fällt ein Häppchen weg. Wer buzzert, hält die Uhr an und antwortet. Richtig: +1 fürs Team. Falsch: nur diese Person ist für das Bild gesperrt, es geht weiter.',
+  rules: 'Bild starten → alle 4 s fällt einer von 9 Schnipseln weg. Wer buzzert, hält die Uhr an und antwortet. Richtig: +1 fürs Team. Falsch: nur diese Person ist für das Bild gesperrt, es geht weiter.',
   styles: new URL('./style.css', import.meta.url).href,
   sample: new URL('./beispiel.json', import.meta.url).href,
   contentEditLabel: '🖼️ Bilder verwalten',

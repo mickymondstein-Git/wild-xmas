@@ -4,7 +4,7 @@
    Lösung, wertet Antworten, kann pausieren und auflösen.
    ===================================================================== */
 
-import { revealedCount, total, shuffledOrder, msToNext } from './logic.js';
+import { revealedCount, total, msToNext, pieces, spreadOrder, clipPath, newSeed } from './logic.js';
 
 export default function mount(el, ctx) {
   const { esc, patch, onAction, toast } = ctx.ui;
@@ -32,12 +32,15 @@ export default function mount(el, ctx) {
       const bild = imageOf(item);
       if (!bild) return toast('Dieses Bild fehlt in der Datenbank – bitte unter ⚙️ Raum prüfen.', 'bad');
       const R = `rooms/${ctx.roomId}`;
+      const seed = newSeed();
+      const order = spreadOrder(pieces({ ...g, seed }));
       // Bild und Spielzustand in EINEM Schritt schreiben → TV zeigt nie ein falsches Bild
       await ctx.api.update('', {
         [`${R}/gameMedia`]: { bild, n: i },
         [`${R}/game/imgIndex`]: i,
         [`${R}/game/step`]: 'running',
-        [`${R}/game/order`]: shuffledOrder(total(g)),
+        [`${R}/game/seed`]: seed,
+        [`${R}/game/order`]: order,
         [`${R}/game/base`]: 0,
         [`${R}/game/runningSince`]: ctx.api.TS,
         [`${R}/game/buzz`]: null,
@@ -136,13 +139,16 @@ export default function mount(el, ctx) {
 
     // Vorschau: verdeckte Häppchen nur abgedunkelt
     picEl.hidden = false;
-    picEl.style.setProperty('--cols', g.cols);
-    picEl.style.setProperty('--rows', g.rows);
     const src = imageOf(item) || '';
     if (imgEl.dataset.src !== src) { imgEl.src = src; imgEl.dataset.src = src; }
-    if (gridEl.children.length !== n) gridEl.innerHTML = '<i></i>'.repeat(n);
+    const shapeKey = `${g.seed}:${g.imgIndex}:${n}`;
+    if (gridEl.dataset.key !== shapeKey) {
+      gridEl.dataset.key = shapeKey;
+      gridEl.innerHTML = pieces(g).map((pc) => `<i style="left:${pc.box.x}%;top:${pc.box.y}%;width:${pc.box.w}%;height:${pc.box.h}%;clip-path:${clipPath(pc, 0.3)}"></i>`).join('')
+        + `<svg class="bh-h-lines" viewBox="0 0 100 100" preserveAspectRatio="none">${pieces(g).map((pc) => `<polygon points="${pc.pts.map((p) => p.join(',')).join(' ')}"/>`).join('')}</svg>`;
+    }
     const shown = new Set((g.order || []).slice(0, open));
-    [...gridEl.children].forEach((c, i) => c.classList.toggle('is-open', finished || shown.has(i)));
+    [...gridEl.querySelectorAll('i')].forEach((c, i) => c.classList.toggle('is-open', finished || shown.has(i)));
 
     patch(restEl, `
       <div class="bh-h-answer"><span class="label">Lösung</span> ${esc(item.antwort)}
