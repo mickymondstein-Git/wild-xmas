@@ -23,7 +23,7 @@ Die App ist rein statisch und wird über GitHub Pages ausgeliefert. Den Spielsta
 7. [Probelauf mit mehreren Geräten](#7-probelauf-mit-mehreren-geräten)
 8. [Der Spieleabend – Ablauf](#8-der-spieleabend--ablauf)
 9. [Eigene Fragen hochladen](#9-eigene-fragen-hochladen)
-10. [Startbild gegen die Version mit QR-Code austauschen](#10-startbild-gegen-die-version-mit-qr-code-austauschen)
+10. [Startbild austauschen & Hintergrundmusik](#10-startbild-austauschen)
 11. [Eigene Sounds](#11-eigene-sounds)
 12. [Ein neues Spiel hinzufügen](#12-ein-neues-spiel-hinzufügen)
 13. [Technik im Überblick](#13-technik-im-überblick)
@@ -175,8 +175,8 @@ Mit **Firebase** (nach Schritt 2–6):
 ## 8. Der Spieleabend – Ablauf
 
 1. **Abend anlegen** (Tablet). Er wird automatisch der aktive Raum.
-2. **Lobby** (TV zeigt das Startbild). Gäste scannen den QR-Code im Glücksrad, geben einen Namen ein, machen ein **Comic-Selfie** oder wählen ein Emoji und treten einem Team bei.
-   - **Comic-Selfie:** Das Handy macht ein Foto, man rückt das Gesicht ins Oval und wählt einen Sticker (🎅 Mütze, 🦌 Rudolph, 😎 Brille). Ein Filter direkt im Handy macht daraus einen Comic. Gespeichert wird nur dieses kleine Bild (ca. 15 KB) im Raum, ganz ohne Fremddienst. Es erscheint in der Lobby, am Tablet und groß auf dem TV, wenn die Person buzzert.
+2. **Lobby** (TV zeigt das Startbild). Gäste scannen den QR-Code im Startbild, geben einen Namen ein, machen ein **Comic-Selfie** und treten einem Team bei. Dazu läuft die Hintergrundmusik (am TV einmal „🔊 Ton an“ klicken, mit „🎵 Musik aus“ stummschalten).
+   - **Comic-Selfie:** „📸 Selfie“ öffnet direkt die Frontkamera, „🖼️ Foto“ die Galerie. Man rückt das Gesicht ins Oval, ein sanfter Filter (40 %) direkt im Handy macht daraus einen Comic. Gespeichert wird nur dieses kleine Bild (ca. 15 KB) im Raum, ganz ohne Fremddienst. Es erscheint in der Lobby, am Tablet und groß auf dem TV, wenn die Person buzzert.
    - **Nach dem Abend:** Unter ⚙️ **Raum → Alle Selfies löschen** entfernst du alle Fotos mit einem Klick.
    - Unter 👥 **Teams** kannst du Teams umbenennen (🎲 = schräger Vorschlag), die Farbe ändern (Farbpunkt antippen), Spieler verschieben und **zufällig verteilen**.
    - Mit **🔒 Lobby schließen** müssen Nachzügler danach von dir freigegeben werden (Hinweis am Reiter 👥 Teams).
@@ -210,16 +210,16 @@ In der Moderation gehst du auf ⚙️ **Raum → 📂 JSON-Datei hochladen**. Di
 
 ---
 
-## 10. Startbild gegen die Version mit QR-Code austauschen
+## 10. Startbild austauschen
 
-1. Lege das neue Bild nach `Media/Pictures/`.
-2. Öffne `js/config.js` und trage den Dateinamen bei `START_IMAGE` ein. Das ist die **einzige** Stelle im Code:
-   ```js
-   export const START_IMAGE = 'Media/Pictures/Wilde Weihnachten - Startseite mit QR.png';
-   ```
-   **Groß- und Kleinschreibung müssen exakt stimmen**, denn GitHub Pages unterscheidet sie, Windows nicht.
-3. Falls das Team-Panel auf dem neuen Bild etwas verdeckt, passt du `LOBBY_PANEL` in derselben Datei an. Die Werte sind Prozent des Bildes.
+Das Startbild mit eingefügtem QR-Code ist bereits eingebaut (`Media/Pictures/Wilde Weihnachten - Startseite.png`).
+
+1. Willst du ein anderes Bild verwenden, lege es nach `Media/Pictures/`.
+2. Trage den Dateinamen in `js/config.js` bei `START_IMAGE` ein. Das ist die **einzige** Stelle im Code. **Groß- und Kleinschreibung müssen exakt stimmen**, denn GitHub Pages unterscheidet sie, Windows nicht.
+3. Falls das Team-Panel etwas verdeckt, passt du `LOBBY_PANEL` in derselben Datei an. Die Werte sind Prozent des Bildes.
 4. Committen und pushen.
+
+**Hintergrundmusik:** `LOBBY_MUSIC` in `js/config.js` (Datei und Lautstärke). Sie läuft auf Warte- und Lobby-Bildschirm und blendet bei der Hauptseite aus.
 
 ---
 

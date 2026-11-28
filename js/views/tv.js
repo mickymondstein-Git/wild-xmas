@@ -205,7 +205,7 @@ function renderLobby(s) {
   patch(box, html);
   patch($('.lp-count', L.lobby), `${players.length} ${players.length === 1 ? 'Spieler' : 'Spieler'}`);
   patch($('.lp-foot', L.lobby), s.meta.lobbyOpen
-    ? '✨ Scanne den QR-Code im Glücksrad! ✨'
+    ? '✨ Scanne den QR-Code rechts und spiel mit! ✨'
     : '🔒 Lobby geschlossen – Nachzügler bitte bei der Moderation melden');
 }
 
