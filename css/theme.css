@@ -1,0 +1,474 @@
+/* =====================================================================
+   Wild Xmas – Designsystem
+   ---------------------------------------------------------------------
+   Abgeleitet aus dem Startbild: Retro-TV-Show / Varieté-Bühne.
+   Samtvorhang in Bordeaux, metallisches Gold, Glühbirnen-Rahmen,
+   Tannengrün als sparsamer Akzent. Alle Ansichten (TV, Tablet, Handy)
+   bauen auf diesen Variablen und Bausteinen auf.
+   ===================================================================== */
+
+:root {
+  /* ---------- Samt / Bordeaux ---------- */
+  --velvet-950: #160104;
+  --velvet-900: #2a0409;
+  --velvet-800: #420812;
+  --velvet-700: #5d0c19;
+  --velvet-600: #7d1222;
+  --velvet-500: #a11a2e;
+
+  /* ---------- Gold ---------- */
+  --gold-50: #fffaea;
+  --gold-100: #fff0c2;
+  --gold-200: #f8dc8c;
+  --gold-300: #efc35a;
+  --gold-400: #d9a23a;
+  --gold-500: #b47c22;
+  --gold-700: #6f4a12;
+  --gold-900: #3a2507;
+  /* Metallischer Verlauf mit Lichtkante – für Rahmen, Titel, Buttons */
+  --gold-metal: linear-gradient(180deg, #fff6d6 0%, #f6d77f 18%, #d6a23c 44%, #9c6a1a 52%, #e9bf5c 70%, #fff0bd 88%, #c08b2e 100%);
+  --gold-metal-h: linear-gradient(90deg, #a8721e 0%, #f7dc8a 20%, #fff5d0 35%, #d9a43e 55%, #f3d074 75%, #a8721e 100%);
+
+  /* ---------- Tannengrün (sparsam) ---------- */
+  --pine-300: #6fdca0;
+  --pine-400: #3fbf7a;
+  --pine-500: #23955a;
+  --pine-700: #0f5a35;
+  --pine-900: #062a18;
+
+  /* ---------- Glühbirnen ---------- */
+  --bulb-core: #fffbe8;
+  --bulb: #ffd968;
+  --bulb-glow: rgba(255, 196, 70, .85);
+
+  /* ---------- Text ---------- */
+  --ink: #fff8ec;
+  --ink-2: #f1e0c0;
+  --ink-3: #c9ad86;
+
+  /* ---------- Status ---------- */
+  --ok: #3fbf7a;
+  --bad: #ff5a5f;
+  --warn: #ffc44d;
+
+  /* ---------- Flächen & Tiefe (3D-Wirkung) ---------- */
+  --panel-bg: linear-gradient(180deg, rgba(64, 8, 18, .90) 0%, rgba(26, 3, 8, .94) 100%);
+  --panel-bg-solid: linear-gradient(180deg, #3d0711 0%, #1c0307 100%);
+  --glass-hi: inset 0 1px 0 rgba(255, 232, 170, .35), inset 0 0 0 1px rgba(255, 220, 140, .07);
+  --depth-1: 0 2px 4px rgba(0, 0, 0, .35), 0 8px 18px -6px rgba(0, 0, 0, .6);
+  --depth-2: 0 4px 10px rgba(0, 0, 0, .4), 0 22px 44px -12px rgba(0, 0, 0, .75);
+  --depth-3: 0 8px 18px rgba(0, 0, 0, .45), 0 40px 80px -20px rgba(0, 0, 0, .85);
+  --glow-gold: 0 0 24px rgba(255, 190, 70, .30), 0 0 60px rgba(255, 160, 40, .16);
+
+  /* ---------- Schriften (Google Fonts, siehe <head>) ---------- */
+  --font-script: 'Yesteryear', 'Brush Script MT', cursive;           /* große Überschriften */
+  --font-label: 'Bebas Neue', 'Oswald', 'Impact', sans-serif;         /* LABELS & BUTTONS */
+  --font-body: 'Nunito', 'Segoe UI', system-ui, sans-serif;           /* Fragen & Fließtext */
+
+  /* ---------- Radien ---------- */
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-xl: 32px;
+
+  /* Teamfarbe – wird pro Element per style="--team: …" überschrieben */
+  --team: var(--gold-300);
+}
+
+/* =====================================================================
+   Grundlagen
+   ===================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; min-height: 100%; }
+
+body {
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: var(--velvet-900);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  line-height: 1.35;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+
+/* Samtvorhang als reiner CSS-Verlauf: Lichtkegel oben, angedeutete
+   Falten (wiederholter Verlauf), Abdunklung nach unten. */
+.velvet {
+  background-color: var(--velvet-800);
+  background-image:
+    radial-gradient(120% 70% at 50% -10%, rgba(255, 196, 120, .28), transparent 60%),
+    radial-gradient(140% 80% at 50% 115%, rgba(0, 0, 0, .78), transparent 60%),
+    repeating-linear-gradient(90deg,
+      rgba(0, 0, 0, .44) 0px,
+      rgba(0, 0, 0, .10) 22px,
+      rgba(255, 90, 100, .10) 40px,
+      rgba(255, 150, 150, .17) 48px,
+      rgba(255, 90, 100, .08) 58px,
+      rgba(0, 0, 0, .18) 76px,
+      rgba(0, 0, 0, .44) 96px),
+    linear-gradient(180deg, var(--velvet-600) 0%, var(--velvet-700) 45%, var(--velvet-900) 100%);
+}
+
+/* =====================================================================
+   Typografie
+   ===================================================================== */
+.script {
+  font-family: var(--font-script);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: .01em;
+}
+
+.label {
+  font-family: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  line-height: 1;
+}
+
+/* Metallisch-goldene Schrift mit Prägung und Schlagschatten */
+.gold-text {
+  background: var(--gold-metal);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 #5a3a0a) drop-shadow(0 6px 10px rgba(0, 0, 0, .55));
+}
+
+.muted { color: var(--ink-3); }
+
+/* =====================================================================
+   Panels – dunkel, halbtransparent, mit Goldkante und Tiefe
+   ===================================================================== */
+.panel {
+  position: relative;
+  border-radius: var(--r-lg);
+  border: 2px solid transparent;
+  background:
+    var(--panel-bg) padding-box,
+    linear-gradient(180deg, rgba(255, 230, 160, .85), rgba(180, 124, 34, .6) 40%, rgba(90, 50, 10, .7)) border-box;
+  box-shadow: var(--glass-hi), var(--depth-2);
+  padding: 18px 20px;
+}
+
+/* Goldrahmen mit kräftiger Fase (für wichtige Elemente) */
+.gold-frame {
+  position: relative;
+  border-radius: var(--r-lg);
+  border: 5px solid transparent;
+  background:
+    var(--panel-bg-solid) padding-box,
+    var(--gold-metal) border-box;
+  box-shadow:
+    inset 0 0 0 2px rgba(50, 20, 0, .55),
+    inset 0 4px 18px rgba(0, 0, 0, .65),
+    var(--depth-2),
+    var(--glow-gold);
+}
+
+/* =====================================================================
+   MARQUEE – Rahmen mit Glühbirnen (Lauflicht)
+   Die Birnen selbst setzt js/core/bulbs.js entlang des Rahmens.
+   Ohne JavaScript bleibt ein schöner Goldrahmen stehen.
+   ===================================================================== */
+.marquee {
+  --frame: 22px;                       /* Breite der Glühbirnen-Leiste */
+  position: relative;
+  border-radius: var(--r-xl);
+  padding: var(--frame);
+  border: 4px solid transparent;
+  background:
+    linear-gradient(180deg, #6c101e 0%, #3a060e 100%) padding-box,
+    var(--gold-metal) border-box;
+  box-shadow:
+    inset 0 0 0 2px rgba(60, 20, 0, .55),
+    inset 0 2px 0 rgba(255, 220, 150, .25),
+    var(--depth-2),
+    var(--glow-gold);
+}
+
+.marquee-inner {
+  position: relative;
+  height: 100%;
+  border-radius: calc(var(--r-xl) - var(--frame) + 6px);
+  background: var(--panel-bg);
+  box-shadow:
+    0 0 0 3px var(--gold-500),
+    0 0 0 5px rgba(255, 230, 160, .35),
+    inset 0 3px 16px rgba(0, 0, 0, .7),
+    inset 0 -1px 0 rgba(255, 220, 150, .12);
+  overflow: hidden;
+}
+
+.bulb-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.bulb {
+  --s: var(--bulb-size, 11px);
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #fff 0 16%, var(--bulb-core) 28%, var(--bulb) 60%, #c77d18 100%);
+  box-shadow: 0 0 5px 2px var(--bulb-glow), 0 0 14px 4px rgba(255, 170, 50, .35);
+  animation: bulb-chase 1.8s steps(1, end) infinite;
+  will-change: opacity;
+}
+.bulb:nth-child(3n + 2) { animation-delay: -.6s; }
+.bulb:nth-child(3n)     { animation-delay: -1.2s; }
+
+@keyframes bulb-chase {
+  0%      { opacity: 1; }
+  33.33%  { opacity: .4; }
+  66.66%  { opacity: .62; }
+}
+
+/* =====================================================================
+   Buttons – plastisch, mit „Druck“-Effekt
+   ===================================================================== */
+.btn {
+  --btn-face: linear-gradient(180deg, #fff2c6 0%, #f3cd62 42%, #c8902a 58%, #ebbd50 100%);
+  --btn-edge: #7a4f12;
+  --btn-ink: #3a2205;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5em;
+  min-height: 56px;
+  padding: .55em 1.25em;
+  border: 0;
+  border-radius: 16px;
+  font-family: var(--font-label);
+  font-size: 1.45rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--btn-ink);
+  background: var(--btn-face);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .7),
+    inset 0 -3px 0 rgba(0, 0, 0, .22),
+    0 6px 0 var(--btn-edge),
+    0 12px 20px -4px rgba(0, 0, 0, .6);
+  transform: translateY(0);
+  transition: transform .08s ease, box-shadow .08s ease, filter .15s;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .45);
+}
+.btn:hover { filter: brightness(1.06); }
+.btn:active, .btn.is-pressed {
+  transform: translateY(5px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .5),
+    inset 0 -2px 0 rgba(0, 0, 0, .2),
+    0 1px 0 var(--btn-edge),
+    0 4px 8px -2px rgba(0, 0, 0, .6);
+}
+.btn:disabled {
+  filter: grayscale(.7) brightness(.7);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-red {
+  --btn-face: linear-gradient(180deg, #ff8a8a 0%, #e8303a 40%, #a80f1c 62%, #d4222e 100%);
+  --btn-edge: #5a0208;
+  --btn-ink: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .35);
+}
+.btn-green {
+  --btn-face: linear-gradient(180deg, #9ff0c0 0%, #3fbf7a 40%, #1d7f4b 62%, #2fa866 100%);
+  --btn-edge: #0b3d23;
+  --btn-ink: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .35);
+}
+.btn-dark {
+  --btn-face: linear-gradient(180deg, #5b1420 0%, #3a0811 55%, #2a050b 100%);
+  --btn-edge: #12010a;
+  --btn-ink: var(--gold-200);
+  text-shadow: none;
+  box-shadow:
+    inset 0 0 0 2px rgba(239, 195, 90, .55),
+    inset 0 2px 0 rgba(255, 220, 150, .25),
+    0 6px 0 var(--btn-edge),
+    0 12px 20px -4px rgba(0, 0, 0, .6);
+}
+.btn-sm { min-height: 44px; font-size: 1.1rem; padding: .4em .9em; border-radius: 12px; }
+.btn-lg { min-height: 76px; font-size: 1.9rem; padding: .5em 1.4em; border-radius: 20px; }
+.btn-block { width: 100%; }
+.btn-icon { min-width: 56px; padding: 0; }
+
+/* =====================================================================
+   Eingabefelder
+   ===================================================================== */
+.field {
+  width: 100%;
+  min-height: 56px;
+  padding: .6em .9em;
+  border-radius: 14px;
+  border: 2px solid rgba(239, 195, 90, .55);
+  background: linear-gradient(180deg, rgba(10, 0, 2, .65), rgba(40, 4, 10, .65));
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, .6);
+  font-size: 1.2rem;
+  outline: none;
+}
+.field:focus { border-color: var(--gold-200); box-shadow: inset 0 3px 10px rgba(0, 0, 0, .6), 0 0 0 4px rgba(255, 200, 90, .25); }
+.field::placeholder { color: var(--ink-3); }
+
+/* =====================================================================
+   Kleine Bausteine
+   ===================================================================== */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .4em;
+  padding: .3em .75em .3em .4em;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .03));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--team) 70%, transparent), var(--depth-1);
+  white-space: nowrap;
+}
+.chip.is-offline { opacity: .45; filter: grayscale(.6); }
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  border-radius: 50%;
+  font-size: 1em;
+  line-height: 1;
+  background: radial-gradient(circle at 35% 30%, #fff8e0, #f0c95c 55%, #9a6619);
+  box-shadow: inset 0 -2px 4px rgba(0, 0, 0, .35), 0 0 0 2px var(--team), 0 3px 6px rgba(0, 0, 0, .5);
+}
+
+.dot {
+  display: inline-block;
+  width: .7em;
+  height: .7em;
+  border-radius: 50%;
+  background: #777;
+  box-shadow: inset 0 -1px 2px rgba(0, 0, 0, .5);
+}
+.dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+
+.team-swatch {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--team) 40%, #fff), var(--team) 55%, color-mix(in srgb, var(--team) 60%, #000));
+  box-shadow: 0 0 0 2px rgba(255, 230, 160, .6), 0 2px 4px rgba(0, 0, 0, .5);
+  flex: none;
+}
+
+.divider-gold {
+  height: 3px;
+  border: 0;
+  margin: 14px 0;
+  background: var(--gold-metal-h);
+  border-radius: 2px;
+  box-shadow: 0 1px 6px rgba(255, 190, 70, .45);
+}
+
+/* =====================================================================
+   Toast & Dialog
+   ===================================================================== */
+.toast-host {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: grid;
+  gap: 8px;
+  z-index: 1000;
+  pointer-events: none;
+  width: min(92vw, 520px);
+}
+.toast {
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #4a0a15, #22030a);
+  box-shadow: inset 0 0 0 2px var(--gold-400), var(--depth-2);
+  font-weight: 700;
+  text-align: center;
+  animation: toast-in .25s ease-out;
+}
+.toast.bad { box-shadow: inset 0 0 0 2px var(--bad), var(--depth-2); }
+.toast.ok { box-shadow: inset 0 0 0 2px var(--ok), var(--depth-2); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 0, 3, .72);
+  backdrop-filter: blur(3px);
+  animation: fade-in .2s ease-out;
+}
+.modal {
+  width: min(560px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+}
+.modal h2 { margin: 0 0 10px; }
+.modal-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end; margin-top: 18px; }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* Hinweis-Leiste im Demo-Modus */
+.demo-banner {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 950;
+  max-width: 100vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: .85;
+  padding: 3px 14px;
+  border-radius: 12px 12px 0 0;
+  background: var(--gold-metal);
+  color: #3a2205;
+  font: 700 12px/1.4 var(--font-body);
+  box-shadow: var(--depth-1);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Funkeln (kleine Sterne als Deko) */
+.sparkle {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  background: radial-gradient(circle, #fff 0 8%, rgba(255, 230, 150, .9) 14%, transparent 45%),
+              linear-gradient(0deg, transparent 46%, rgba(255, 240, 190, .95) 50%, transparent 54%),
+              linear-gradient(90deg, transparent 46%, rgba(255, 240, 190, .95) 50%, transparent 54%);
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%, 100% { opacity: .15; transform: scale(.6) rotate(0deg); }
+  50%      { opacity: 1;   transform: scale(1.1) rotate(45deg); }
+}
+
+/* Bewegung reduzieren, wenn das Gerät es wünscht */
+@media (prefers-reduced-motion: reduce) {
+  .bulb, .sparkle { animation: none; }
+  * { transition-duration: .01ms !important; }
+}
