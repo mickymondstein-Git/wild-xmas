@@ -1,0 +1,128 @@
+{
+  "rules": {
+    "activeRoom": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('admins/' + auth.uid).exists()"
+    },
+
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.isString() && root.child('secrets/masterKey').exists() && newData.val() === root.child('secrets/masterKey').val()"
+      }
+    },
+
+    "secrets": {
+      "rooms": {
+        "$roomId": {
+          "hostToken": {
+            ".write": "auth != null && root.child('admins/' + auth.uid).exists()",
+            ".validate": "newData.isString() && newData.val().length >= 16"
+          }
+        }
+      }
+    },
+
+    "rooms": {
+      "$roomId": {
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && (root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists())"
+        },
+        "teams": {
+          ".read": "auth != null",
+          ".write": "auth != null && (root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists())"
+        },
+        "matches": {
+          ".read": "auth != null",
+          ".write": "auth != null && (root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists())"
+        },
+        "bonus": {
+          ".read": "auth != null",
+          ".write": "auth != null && (root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists())"
+        },
+        "wheel": {
+          ".read": "auth != null",
+          ".write": "auth != null && (root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists())"
+        },
+
+        "hosts": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.isString() && newData.val() === root.child('secrets/rooms/' + $roomId + '/hostToken').val()"
+          }
+        },
+
+        "players": {
+          ".read": "auth != null",
+          ".write": "auth != null && (root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists())",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $roomId + '/meta').exists()",
+            ".validate": "newData.hasChildren(['name', 'emoji'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+            },
+            "emoji": {
+              ".validate": "newData.isString() && newData.val().length <= 16"
+            },
+            "teamId": {
+              ".validate": "newData.isString() && root.child('rooms/' + $roomId + '/teams/' + newData.val()).exists() && (newData.val() === data.val() || root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists() || root.child('rooms/' + $roomId + '/meta/lobbyOpen').val() === true || newData.parent().child('approved').val() !== true)"
+            },
+            "approved": {
+              ".validate": "newData.isBoolean() && (newData.val() === data.val() || newData.val() === false || root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists() || root.child('rooms/' + $roomId + '/meta/lobbyOpen').val() === true)"
+            },
+            "joinedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+
+        "presence": {
+          ".read": "auth != null",
+          ".write": "auth != null && (root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists())",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        },
+
+        "game": {
+          ".read": "auth != null",
+          ".write": "auth != null && (root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists())",
+          "buzz": {
+            ".write": "auth != null && !data.exists() && newData.exists() && root.child('rooms/' + $roomId + '/game/buzzerOpen').val() === true && !root.child('rooms/' + $roomId + '/game/lockedPlayers/' + auth.uid).exists() && root.child('rooms/' + $roomId + '/players/' + auth.uid + '/approved').val() === true",
+            ".validate": "newData.child('uid').val() === auth.uid && newData.child('teamId').val() === root.child('rooms/' + $roomId + '/players/' + auth.uid + '/teamId').val() && (!root.child('rooms/' + $roomId + '/game/tiebreakTeams').exists() || root.child('rooms/' + $roomId + '/game/tiebreakTeams/' + newData.child('teamId').val()).exists())"
+          },
+          "inputs": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $roomId + '/game/inputsOpen').val() === true && root.child('rooms/' + $roomId + '/players/' + auth.uid + '/approved').val() === true"
+            }
+          },
+          "teamInputs": {
+            "$teamId": {
+              ".write": "auth != null && root.child('rooms/' + $roomId + '/game/inputsOpen').val() === true && root.child('rooms/' + $roomId + '/players/' + auth.uid + '/approved').val() === true && root.child('rooms/' + $roomId + '/players/' + auth.uid + '/teamId').val() === $teamId"
+            }
+          }
+        },
+
+        "private": {
+          ".write": "auth != null && (root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists())",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid"
+          }
+        }
+      }
+    },
+
+    "hostOnly": {
+      "$roomId": {
+        ".read": "auth != null && (root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists())",
+        ".write": "auth != null && (root.child('rooms/' + $roomId + '/hosts/' + auth.uid).exists() || root.child('admins/' + auth.uid).exists())"
+      }
+    }
+  }
+}
