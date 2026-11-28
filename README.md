@@ -1,0 +1,321 @@
+# 🎄 Wild Xmas – Wilde Weihnachten, der schräge Spieleabend
+
+Eine Party-Quiz-Konsole für den Browser, gedacht für 8–16 Personen in Teams, die in einem Raum spielen.
+
+| Ansicht | Gerät | Adresse |
+|---|---|---|
+| 📺 **TV** | Laptop/Browser am Fernseher | `tv.html?room=…` (Link aus der Moderation) |
+| 🎬 **Moderation** | Tablet | `host.html` |
+| 📱 **Spieler** | Smartphones | **https://mickymondstein-git.github.io/wild-xmas/** (steckt im QR-Code im Startbild) |
+
+Die App ist rein statisch und wird über GitHub Pages ausgeliefert. Den Spielstand gleicht die Firebase Realtime Database in Echtzeit zwischen allen Geräten ab, und zwar im kostenlosen Spark-Tarif.
+
+---
+
+## Inhalt
+
+1. [Sofort ausprobieren (Demo-Modus)](#1-sofort-ausprobieren-demo-modus)
+2. [Firebase-Projekt anlegen](#2-firebase-projekt-anlegen)
+3. [Konfiguration eintragen](#3-konfiguration-eintragen)
+4. [Security Rules einspielen](#4-security-rules-einspielen)
+5. [Master-Passwort festlegen](#5-master-passwort-festlegen)
+6. [GitHub Pages aktivieren](#6-github-pages-aktivieren)
+7. [Probelauf mit mehreren Geräten](#7-probelauf-mit-mehreren-geräten)
+8. [Der Spieleabend – Ablauf](#8-der-spieleabend--ablauf)
+9. [Eigene Fragen hochladen](#9-eigene-fragen-hochladen)
+10. [Startbild gegen die Version mit QR-Code austauschen](#10-startbild-gegen-die-version-mit-qr-code-austauschen)
+11. [Eigene Sounds](#11-eigene-sounds)
+12. [Ein neues Spiel hinzufügen](#12-ein-neues-spiel-hinzufügen)
+13. [Technik im Überblick](#13-technik-im-überblick)
+14. [Hilfe, es klappt nicht!](#14-hilfe-es-klappt-nicht)
+
+---
+
+## 1. Sofort ausprobieren (Demo-Modus)
+
+Solange in `js/config.js` noch `HIER_EINTRAGEN` steht, läuft die App im **Demo-Modus**. Das erkennst du an einer kleinen goldenen Leiste am unteren Rand. Alles funktioniert, aber die Daten liegen nur in **diesem einen Browser**. Zum Ausprobieren mit mehreren Tabs reicht das völlig.
+
+Moderne Browser laden die Programmteile (ES-Module) nicht direkt von der Festplatte. Du brauchst deshalb einen kleinen lokalen Webserver. Am einfachsten geht das mit Python, das auf deinem Rechner schon installiert ist:
+
+```powershell
+cd "C:\Users\thoma\Documents\Privat\Claude\Claude Game Studio\Wild Xmas"
+```
+
+```powershell
+python -m http.server 5500
+```
+
+Danach öffnest du im Browser:
+
+- **Moderation:** http://localhost:5500/host.html. Im Demo-Modus kannst du ein beliebiges Wort als Master-Passwort eingeben und dann „Abend anlegen“ wählen.
+- **TV:** http://localhost:5500/tv.html
+- **Spieler 1:** http://localhost:5500/index.html?testspieler=1
+- **Spieler 2:** http://localhost:5500/index.html?testspieler=2 (und so weiter)
+
+> `?testspieler=N` erzeugt im selben Browser eine eigene Spieler-Identität. Ohne diesen Zusatz teilen sich alle Tabs eines Browsers dieselbe Person.
+
+Zum Zurücksetzen gehst du in der Moderation auf ⚙️ **Raum** → **Demo zurücksetzen**.
+
+---
+
+## 2. Firebase-Projekt anlegen
+
+1. Öffne https://console.firebase.google.com und melde dich mit einem Google-Konto an.
+2. Klicke auf **„Projekt hinzufügen“** bzw. **„Create a project“**.
+   - Als Name eignet sich z. B. `wild-xmas`.
+   - **Google Analytics** brauchst du nicht, schalte es aus.
+   - Klicke auf **Projekt erstellen**.
+3. **Realtime Database anlegen**
+   - Links im Menü: **Build → Realtime Database → Datenbank erstellen**.
+   - Standort: **Belgien (europe-west1)**.
+   - Wähle **„Im gesperrten Modus starten“**. Die richtigen Regeln spielen wir in Schritt 4 ein.
+4. **Anonyme Anmeldung einschalten**
+   - Links: **Build → Authentication → Jetzt starten**.
+   - Reiter **Anmeldemethode** → **Anonym** → **Aktivieren** → **Speichern**.
+   - Reiter **Einstellungen → Autorisierte Domains → Domain hinzufügen**: `mickymondstein-git.github.io`.
+5. **Web-App registrieren**
+   - Klicke oben links auf das Zahnrad ⚙️ und dann auf **Projekteinstellungen**.
+   - Scrolle nach unten zu **„Meine Apps“** und klicke auf das Symbol **`</>`** (Web).
+   - Als Spitzname eignet sich `Wild Xmas`. **Firebase Hosting** brauchst du **nicht**, weil wir GitHub Pages nutzen. Klicke auf **App registrieren**.
+   - Firebase zeigt dir jetzt einen Block `const firebaseConfig = { … }`. Lass dieses Fenster offen.
+
+> 💰 Der Spark-Tarif ist kostenlos und erlaubt 100 gleichzeitige Verbindungen. Für einen Spieleabend reicht das locker.
+
+---
+
+## 3. Konfiguration eintragen
+
+Öffne `js/config.js` und ersetze den Block `FIREBASE_CONFIG` durch deine Werte:
+
+```js
+export const FIREBASE_CONFIG = {
+  apiKey: 'AIza…',
+  authDomain: 'wild-xmas-xxxxx.firebaseapp.com',
+  databaseURL: 'https://wild-xmas-xxxxx-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'wild-xmas-xxxxx',
+  appId: '1:…:web:…',
+};
+```
+
+- **Wichtig:** Die Zeile `databaseURL` muss mit drin sein. Falls sie im Firebase-Block fehlt, kopierst du die Adresse oben auf der Seite **Realtime Database → Daten**.
+- Diese Werte sind **kein Geheimnis** und dürfen im öffentlichen Repo stehen. Geschützt werden die Daten über die Security Rules.
+- Danach speichern, committen und pushen.
+
+---
+
+## 4. Security Rules einspielen
+
+Die Regeln stehen in der Datei `database.rules.json`.
+
+1. Firebase-Konsole → **Realtime Database** → Reiter **Regeln**.
+2. Lösche den vorhandenen Text komplett.
+3. Öffne `database.rules.json`, kopiere den **gesamten Inhalt** und füge ihn ein.
+4. Klicke auf **Veröffentlichen**.
+
+**Was die Regeln bewirken:**
+
+- Lesen und schreiben kann nur, wer sich anonym angemeldet hat, also jedes Gerät, das die App öffnet.
+- **Admins** sind Geräte, auf denen einmal das Master-Passwort eingegeben wurde. Nur sie dürfen Abende anlegen und den „aktiven Raum“ setzen.
+- **Moderation** sind Admins sowie Geräte mit dem geheimen Moderations-Link. Nur sie steuern das Spiel, vergeben Punkte und verwalten Teams.
+- **Spieler** dürfen nur ihren eigenen Eintrag (Name, Emoji, Team) ändern. Nach Schließen der Lobby dürfen sie sich nicht mehr selbst freischalten oder das Team wechseln.
+- **Buzzer:** Ein Buzz kann nur geschrieben werden, solange noch keiner da ist, der Buzzer freigegeben ist und die Person nicht gesperrt ist. So ist garantiert, dass wirklich nur der Erste zählt.
+- **Fragen und Lösungen** (`hostOnly/…`) kann nur die Moderation lesen. **Geheime Begriffe** für einzelne Personen (`private/{id}`) kann nur diese Person lesen. TV und Handys sehen also nie mehr, als sie sollen.
+
+---
+
+## 5. Master-Passwort festlegen
+
+Das Master-Passwort steht **nur** in der Datenbank und **nie** im Repo.
+
+1. Firebase-Konsole → **Realtime Database** → Reiter **Daten**.
+2. Fahre mit der Maus über die oberste Zeile (die Datenbank-Adresse) und klicke auf **＋**.
+3. Gib als Schlüssel `secrets` ein. Den Wert lässt du leer und klickst stattdessen beim neuen Eintrag noch einmal auf **＋**.
+4. Darunter legst du den Schlüssel `masterKey` an. Als Wert trägst du dein Passwort ein, z. B. `Glühwein-2026!`.
+5. Klicke auf **Hinzufügen**.
+
+So sieht das Ergebnis aus:
+
+```
+(deine Datenbank)
+└── secrets
+    └── masterKey: "Glühwein-2026!"
+```
+
+Auf dem Tablet öffnest du `…/wild-xmas/host.html` und gibst das Passwort **einmal** ein. Das Tablet merkt sich die Anmeldung.
+
+---
+
+## 6. GitHub Pages aktivieren
+
+*(Nachdem der Code zum ersten Mal nach GitHub gepusht wurde.)*
+
+1. Öffne https://github.com/mickymondstein-Git/wild-xmas → **Settings** → links **Pages**.
+2. Unter **Build and deployment**:
+   - **Source:** `Deploy from a branch`
+   - **Branch:** `main`, Ordner **`/ (root)`** → **Save**
+3. Nach 1–2 Minuten ist die App erreichbar unter **https://mickymondstein-git.github.io/wild-xmas/**.
+
+Jeder weitere Push wird automatisch veröffentlicht. Das dauert jeweils etwa eine Minute. Falls du danach noch die alte Version siehst, lade die Seite mit Strg+F5 neu.
+
+---
+
+## 7. Probelauf mit mehreren Geräten
+
+Mit **Firebase** (nach Schritt 2–6):
+
+1. **Tablet bzw. erster Browser:** `…/wild-xmas/host.html` → Master-Passwort → **Abend anlegen**.
+2. **TV:** Unter ⚙️ **Raum → TV-Link** auf „Öffnen“ tippen oder den QR-Code mit dem TV-Gerät scannen. Am TV einmal auf **🔊 Ton an** und **⛶ Vollbild** klicken.
+3. **Spieler:** `https://mickymondstein-git.github.io/wild-xmas/` öffnen.
+   - Am Rechner reichen **Inkognito-Fenster** oder **verschiedene Browser** (Chrome, Edge, Firefox). Jedes Fenster ist eine eigene Person.
+   - Alternativ geht `…/wild-xmas/?testspieler=1`, `?testspieler=2` … in normalen Tabs.
+4. Teste auch das Unangenehme: einen Spieler-Tab neu laden, das WLAN kurz aus- und wieder einschalten, das Handy drehen und in den Standby schicken. Danach sollte jede Person wieder in ihrem Team und im laufenden Spiel landen.
+
+---
+
+## 8. Der Spieleabend – Ablauf
+
+1. **Abend anlegen** (Tablet). Er wird automatisch der aktive Raum.
+2. **Lobby** (TV zeigt das Startbild). Gäste scannen den QR-Code im Glücksrad, geben einen Namen ein, wählen ein Emoji und ein Team.
+   - Unter 👥 **Teams** kannst du Teams umbenennen (🎲 = schräger Vorschlag), die Farbe ändern (Farbpunkt antippen), Spieler verschieben und **zufällig verteilen**.
+   - Mit **🔒 Lobby schließen** müssen Nachzügler danach von dir freigegeben werden (Hinweis am Reiter 👥 Teams).
+3. **Weiter zur Hauptseite** (TV): Spielkacheln, Punktestand und Glücksrad erscheinen.
+4. **🎡 Glücksrad drehen** oder unter „Oder direkt wählen“ ein Spiel starten.
+5. **Spielen.** Am Ende tippst du auf **🏁 Spiel beenden & werten**.
+   - Der Sieger des *n*-ten Spiels bekommt ***n* Punkte**: Spiel 1 bringt 1 Punkt, Spiel 2 bringt 2 Punkte und so weiter.
+   - Bei **Gleichstand** startest du einen **⚡ Tiebreak**. Dann spielen nur noch die gleichauf liegenden Teams weiter, bis es einen eindeutigen Sieger gibt.
+6. **Korrekturen** machst du jederzeit unter 🏆 **Punkte**, mit −/+ oder indem du eine Wertung löschst.
+
+Über die Knöpfe **TV: Lobby / Hauptseite / Spiel** oben im Tablet bestimmst du jederzeit, was der Fernseher zeigt.
+
+---
+
+## 9. Eigene Fragen hochladen
+
+**Echte Fragen gehören NICHT ins Repo**, denn es ist öffentlich. Lege deine Datei irgendwo auf deinem Rechner ab. Wenn du sie im Projektordner speichern willst, nimm den Unterordner `inhalte/`, den Git automatisch ignoriert.
+
+Format: **eine** JSON-Datei mit einem Abschnitt pro Spiel.
+
+```json
+{
+  "buzzer-quiz": [
+    { "frage": "Wie heißt das Rentier mit der roten Nase?", "antwort": "Rudolph" },
+    { "frage": "…", "antwort": "…" }
+  ]
+}
+```
+
+In der Moderation gehst du auf ⚙️ **Raum → 📂 JSON-Datei hochladen**. Die Inhalte werden nur in diesem Raum gespeichert und sind nur für die Moderation lesbar. Hast du für ein Spiel nichts hochgeladen, nimmt die App die Beispielinhalte aus dem Repo (`games/<spiel>/beispiel.json`).
+
+---
+
+## 10. Startbild gegen die Version mit QR-Code austauschen
+
+1. Lege das neue Bild nach `Media/Pictures/`.
+2. Öffne `js/config.js` und trage den Dateinamen bei `START_IMAGE` ein. Das ist die **einzige** Stelle im Code:
+   ```js
+   export const START_IMAGE = 'Media/Pictures/Wilde Weihnachten - Startseite mit QR.png';
+   ```
+   **Groß- und Kleinschreibung müssen exakt stimmen**, denn GitHub Pages unterscheidet sie, Windows nicht.
+3. Falls das Team-Panel auf dem neuen Bild etwas verdeckt, passt du `LOBBY_PANEL` in derselben Datei an. Die Werte sind Prozent des Bildes.
+4. Committen und pushen.
+
+---
+
+## 11. Eigene Sounds
+
+Ohne eigene Dateien erzeugt der Browser einfache Platzhalter-Klänge. Für echte Sounds legst du z. B. `Media/Sounds/fanfare.mp3` ab und trägst den Pfad in `js/config.js` unter `SOUND_FILES` ein:
+
+| Name | Wann |
+|---|---|
+| `tick` | Glücksrad klickt |
+| `fanfare` | Glücksrad-Ergebnis, Spielsieg |
+| `buzz` | jemand buzzert |
+| `correct` / `wrong` | richtig / falsch |
+| `join` | neuer Spieler in der Lobby |
+| `reveal` | Lösung wird gezeigt |
+
+---
+
+## 12. Ein neues Spiel hinzufügen
+
+Jedes Spiel ist ein eigenes Modul in einem eigenen Ordner. Der Kern muss dafür nicht angefasst werden.
+
+1. Kopiere `games/buzzer-quiz/` nach z. B. `games/pantomime/`.
+2. Passe `index.js` an: `id` (= Ordnername), Titel, Icon, Regeln, `validateContent`, `setup`.
+3. Schreibe die drei Ansichten `tv.js`, `host.js` und `player.js`. Jede exportiert `mount(el, ctx)` und gibt eine Aufräum-Funktion zurück.
+4. Trage das Spiel in `games/registry.js` ein, das ist eine Import-Zeile.
+
+Kachel, Glücksrad-Segment, Moderations-Liste und Inhalts-Upload entstehen danach automatisch.
+
+Was `ctx` den Ansichten anbietet, steht ausführlich kommentiert in `js/core/games.js`. Das Wichtigste:
+
+- `ctx.subscribe(fn)`: live auf den Zustand hören
+- `ctx.updateGame({...})`: öffentlichen Spielzustand ändern (nur Moderation)
+- `ctx.hostGame()` / `ctx.updateHostGame()`: geheime Daten (nur Moderation)
+- `ctx.setPrivate(uid, daten)`: z. B. einen Begriff **nur** an die erklärende Person schicken
+- `ctx.addRoundPoints(teamId, +1)`: spielinterner Zähler. Daraus ermittelt der Kern den Sieger.
+- `game.inputs/{uid}` und `game.teamInputs/{teamId}`: Eingaben der Spieler (Schätzfragen, Multiple Choice), solange `game.inputsOpen` true ist. Die Security Rules dafür gibt es schon.
+
+---
+
+## 13. Technik im Überblick
+
+```
+index.html            Spieler (feste Adresse)
+tv.html               TV
+host.html             Moderation
+css/                  theme.css (Designsystem) · tv.css · host.css · player.css
+js/config.js          ← alle Einstellungen (Firebase, Startbild, Sounds, Teams)
+js/fb.js              Datenbank-Anbindung (Firebase oder Demo-Speicher)
+js/core/              Kern: Store, Teams, Punkte, Glücksrad, Sound, Aktionen …
+js/views/             tv.js · host.js · player.js
+games/registry.js     Liste der Spiele
+games/<spiel>/        ein Ordner pro Spiel
+database.rules.json   Firebase Security Rules
+Media/Pictures/       Bilder
+```
+
+**Datenmodell (Realtime Database):**
+
+```
+activeRoom                 ID des gerade aktiven Abends
+admins/{uid}               Geräte mit Master-Passwort
+secrets/masterKey          Master-Passwort (nur über die Konsole)
+secrets/rooms/{id}/hostToken   Geheimnis im Moderations-Link
+rooms/{id}/
+  meta                     Name, lobbyOpen, view (lobby|hub|game), currentGame
+  hosts/{uid}              Geräte mit Moderations-Link
+  teams/{teamId}           Name, Farbe, Reihenfolge
+  players/{uid}            Name, Emoji, Team, freigegeben
+  presence/{uid}           online ja/nein (für die Moderation)
+  matches/{key}            gewertete Spiele: Spielnummer, Sieger, Punkte
+  bonus/{key}              manuelle Korrekturen
+  wheel                    letzter Glücksrad-Dreh
+  game                     öffentlicher Zustand des laufenden Spiels
+  private/{uid}            nur für diese Person
+hostOnly/{id}/
+  content/{spiel}          hochgeladene Fragen/Begriffe
+  game                     geheimer Spielzustand (z. B. alle Lösungen)
+```
+
+**Robustheit:**
+
+- **Wiedererkennung:** Jedes Gerät meldet sich anonym bei Firebase an. Die Anmeldung liegt im `localStorage`, deshalb erkennt die App Spieler nach Neuladen, Standby oder Netzverlust automatisch wieder.
+- **Kein Zustand im Browser:** Der gesamte Spielstand liegt in Firebase. TV und Moderation können jederzeit neu geladen werden, ohne dass etwas verloren geht.
+- **Bildschirm wach:** Wo der Browser es kann, verhindert die Screen Wake Lock API, dass Handy und TV in den Standby gehen.
+- **Online-Anzeige:** Wer online ist, zeigt die Moderation (grüner Punkt). Wer offline ist, erscheint am TV blasser.
+
+---
+
+## 14. Hilfe, es klappt nicht!
+
+| Problem | Lösung |
+|---|---|
+| Goldene Leiste „DEMO-MODUS“ | `js/config.js` ist noch nicht ausgefüllt (Schritt 3). |
+| „Falsches Master-Passwort“ | Steht der Wert in der Konsole wirklich unter `secrets` → `masterKey`? Sind die Rules veröffentlicht (Schritt 4)? |
+| „Keine Berechtigung“ | Rules veröffentlicht? Anonyme Anmeldung aktiviert (Schritt 2.4)? |
+| Seite bleibt bei „Verbinde …“ | `databaseURL` in `js/config.js` prüfen. In der Browser-Konsole (F12) stehen Details. |
+| Startbild fehlt | Dateiname in `START_IMAGE` exakt mit Groß-/Kleinschreibung prüfen. |
+| Kein Ton am TV | Einmal auf **🔊 Ton an** klicken (Browser-Vorgabe). |
+| Spieler landen im falschen Abend | Unter ⚙️ Raum „Als aktiven Raum festlegen“ wählen. |
+| Lokale Dateien öffnen geht nicht | Über einen lokalen Webserver öffnen (siehe Abschnitt 1), nicht per Doppelklick. |
