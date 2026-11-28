@@ -291,7 +291,7 @@ function buildRoomUI(store, id) {
       await A.clearContent(api, id, d.game);
     },
     clearPhotos: async () => {
-      if (!(await confirmDialog('Alle Selfies löschen?', 'Die Comic-Selfies aller Spieler werden aus der Datenbank gelöscht. Es bleiben die Emojis.', 'Löschen', 'btn-red'))) return;
+      if (!(await confirmDialog('Alle Selfies löschen?', 'Die Comic-Selfies aller Spieler werden aus der Datenbank gelöscht. Es bleiben Ersatz-Symbole.', 'Löschen', 'btn-red'))) return;
       await A.clearPhotos(api, id);
       toast('Alle Selfies gelöscht.', 'ok');
     },

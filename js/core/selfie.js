@@ -3,9 +3,8 @@
    ---------------------------------------------------------------------
    openSelfieEditor(file) öffnet einen Dialog:
      • Bild verschieben (ziehen) und zoomen (Regler)
-     • Sticker wählen: Weihnachtsmütze, Rentier, Moderator-Brille
-     • Comic-Filter: weichzeichnen → Farben in Stufen („Cel-Shading“)
-       → dunkle Konturen (Kantenerkennung) → warmer Farbton
+     • sanfter Comic-Filter (40 %): weichzeichnen → Farben in Stufen
+       → feine Konturen → warmer Farbton, gemischt mit dem Original
    Ergebnis: kleines quadratisches JPEG (192 px, ca. 10–15 KB) als
    Data-URL. Kein Fremddienst, das Foto verlässt das Handy nur als
    dieses kleine Comic-Bild (gespeichert im Raum, löschbar).
@@ -13,6 +12,7 @@
 
 const WORK = 256;      // Arbeitsauflösung des Filters
 const OUT = 192;       // Größe des gespeicherten Avatars
+const STRENGTH = 0.4;  // Comic-Stärke: 0 = Foto, 1 = kräftiger Comic
 
 /** Bilddatei laden und auf max. 1024 px verkleinern (spart Speicher). */
 async function loadImage(file) {
@@ -136,139 +136,6 @@ function comicify(ctx, n, strength = 0.4) {
 }
 
 /* ---------------------------------------------------------------------
-   Sticker (Vektor, im Comic-Stil mit dunkler Kontur)
-   Koordinaten beziehen sich auf 256 × 256 und passen zur Gesichts-
-   Schablone im Editor (Augenlinie ≈ 46 %, Nase ≈ 58 %).
-   --------------------------------------------------------------------- */
-const INK = '#2a0a0e';
-
-function drawHat(c) {
-  c.save();
-  c.translate(128, 62);
-  c.rotate(-0.16);
-  c.lineJoin = 'round';
-  c.lineWidth = 5;
-  c.strokeStyle = INK;
-  // Mütze
-  const grad = c.createLinearGradient(-60, -80, 60, 0);
-  grad.addColorStop(0, '#ff5a5f');
-  grad.addColorStop(0.6, '#d0142a');
-  grad.addColorStop(1, '#8e0614');
-  c.fillStyle = grad;
-  c.beginPath();
-  c.moveTo(-66, 4);
-  c.bezierCurveTo(-58, -60, 10, -92, 70, -70);
-  c.bezierCurveTo(92, -62, 98, -40, 92, -22);
-  c.bezierCurveTo(70, -48, 40, -40, 64, 4);
-  c.closePath();
-  c.fill();
-  c.stroke();
-  // Glanzlicht
-  c.strokeStyle = 'rgba(255,255,255,.45)';
-  c.lineWidth = 4;
-  c.beginPath();
-  c.moveTo(-40, -20);
-  c.bezierCurveTo(-34, -50, 0, -70, 34, -70);
-  c.stroke();
-  // Bommel
-  c.lineWidth = 5;
-  c.strokeStyle = INK;
-  c.fillStyle = '#fffaf0';
-  c.beginPath();
-  c.arc(94, -18, 16, 0, Math.PI * 2);
-  c.fill();
-  c.stroke();
-  // Fellrand
-  c.beginPath();
-  c.roundRect(-76, -6, 152, 30, 15);
-  c.fill();
-  c.stroke();
-  c.fillStyle = 'rgba(210,200,190,.7)';
-  for (let x = -62; x <= 62; x += 16) {
-    c.beginPath();
-    c.arc(x, 9 + (x % 32 ? 3 : -3), 4, 0, Math.PI * 2);
-    c.fill();
-  }
-  c.restore();
-}
-
-function drawAntlers(c) {
-  c.save();
-  c.lineCap = 'round';
-  c.lineJoin = 'round';
-  const branch = (pts, w) => {
-    c.lineWidth = w + 6;
-    c.strokeStyle = INK;
-    c.beginPath();
-    pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-    c.stroke();
-    c.lineWidth = w;
-    c.strokeStyle = '#a8692a';
-    c.stroke();
-  };
-  for (const s of [-1, 1]) {
-    const X = (x) => 128 + s * x;
-    branch([[X(40), 52], [X(56), 24], [X(70), 2]], 9);
-    branch([[X(52), 30], [X(80), 22], [X(100), 6]], 7);
-    branch([[X(60), 16], [X(50), -4]], 6);
-  }
-  // rote Nase
-  const g = c.createRadialGradient(122, 142, 2, 128, 148, 16);
-  g.addColorStop(0, '#ffb0b0');
-  g.addColorStop(0.35, '#ff2b3a');
-  g.addColorStop(1, '#a1000e');
-  c.fillStyle = g;
-  c.lineWidth = 4;
-  c.strokeStyle = INK;
-  c.beginPath();
-  c.arc(128, 150, 15, 0, Math.PI * 2);
-  c.fill();
-  c.stroke();
-  c.restore();
-}
-
-function drawGlasses(c) {
-  c.save();
-  c.lineJoin = 'round';
-  c.lineWidth = 5;
-  c.strokeStyle = INK;
-  const lens = (cx) => {
-    const g = c.createLinearGradient(cx, 102, cx, 138);
-    g.addColorStop(0, '#5a2a3a');
-    g.addColorStop(0.5, '#1a0610');
-    g.addColorStop(1, '#3a0d1a');
-    c.fillStyle = g;
-    c.beginPath();
-    c.roundRect(cx - 27, 104, 54, 34, 14);
-    c.fill();
-    c.stroke();
-    c.fillStyle = 'rgba(255,255,255,.55)';
-    c.beginPath();
-    c.ellipse(cx - 10, 113, 9, 4, -0.4, 0, Math.PI * 2);
-    c.fill();
-  };
-  lens(98);
-  lens(158);
-  // Steg & Bügel
-  c.beginPath();
-  c.moveTo(125, 114);
-  c.quadraticCurveTo(128, 108, 131, 114);
-  c.moveTo(71, 112);
-  c.lineTo(50, 106);
-  c.moveTo(185, 112);
-  c.lineTo(206, 106);
-  c.stroke();
-  c.restore();
-}
-
-const STICKERS = {
-  none: { label: 'Ohne', draw: null },
-  hat: { label: '🎅 Mütze', draw: drawHat },
-  reindeer: { label: '🦌 Rudolph', draw: drawAntlers },
-  shades: { label: '😎 Brille', draw: drawGlasses },
-};
-
-/* ---------------------------------------------------------------------
    Editor-Dialog
    --------------------------------------------------------------------- */
 export async function openSelfieEditor(file) {
@@ -281,8 +148,6 @@ export async function openSelfieEditor(file) {
 
   let zoom = 1;
   let cx = W / 2, cy = H / 2;           // Mittelpunkt des Ausschnitts
-  let sticker = 'hat';
-  let strength = 0.4;
 
   const bd = document.createElement('div');
   bd.className = 'modal-backdrop';
@@ -296,11 +161,6 @@ export async function openSelfieEditor(file) {
       </div>
       <label class="selfie-slider"><span>🔍 Zoom</span>
         <input class="selfie-zoom" type="range" min="1" max="3" step="0.01" value="1"></label>
-      <label class="selfie-slider"><span>🎨 Comic</span>
-        <input class="selfie-strength" type="range" min="0" max="1" step="0.05" value="${strength}"></label>
-      <div class="selfie-stickers">
-        ${Object.entries(STICKERS).map(([k, s]) => `<button type="button" class="seg-btn ${k === sticker ? 'is-on' : ''}" data-st="${k}">${s.label}</button>`).join('')}
-      </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-dark" data-res="cancel">Abbrechen</button>
         <button type="button" class="btn btn-green" data-res="ok">✓ Fertig</button>
@@ -324,9 +184,7 @@ export async function openSelfieEditor(file) {
     clamp();
     const s = cropSize();
     wctx.drawImage(src, cx - s / 2, cy - s / 2, s, s, 0, 0, WORK, WORK);
-    if (comic) comicify(wctx, WORK, strength);
-    const st = STICKERS[sticker].draw;
-    if (st) st(wctx);
+    if (comic) comicify(wctx, WORK, STRENGTH);
     vctx.drawImage(work, 0, 0);
   }
 
@@ -356,19 +214,6 @@ export async function openSelfieEditor(file) {
   view.addEventListener('pointercancel', end);
 
   zoomEl.addEventListener('input', () => { zoom = +zoomEl.value; renderSoon(); });
-  bd.querySelector('.selfie-strength').addEventListener('input', (e) => {
-    strength = +e.target.value;
-    clearTimeout(timer);
-    timer = setTimeout(() => render(true), 60);
-  });
-
-  bd.querySelector('.selfie-stickers').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-st]');
-    if (!b) return;
-    sticker = b.dataset.st;
-    bd.querySelectorAll('[data-st]').forEach((x) => x.classList.toggle('is-on', x === b));
-    render(true);
-  });
 
   return new Promise((resolve) => {
     bd.addEventListener('click', (e) => {

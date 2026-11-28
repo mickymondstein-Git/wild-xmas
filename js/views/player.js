@@ -12,7 +12,7 @@ import { APP_NAME } from '../config.js';
 import { roomStore } from '../core/store.js';
 import { $, esc, patch, onAction, toast, showDemoBanner, fehlertext, vibrate, face } from '../core/ui.js';
 import { openSelfieEditor } from '../core/selfie.js';
-import { sortedTeams, playerList, teamColor, AVATARS } from '../core/teams.js';
+import { sortedTeams, playerList, teamColor } from '../core/teams.js';
 import { getGame } from '../../games/registry.js';
 import { makeCtx, mountGameView } from '../core/games.js';
 import { keepAwake } from '../core/device.js';
@@ -67,9 +67,6 @@ function openRoom(id) {
 
 /* ---------- Aktionen ---------- */
 onAction(app, {
-  // Emoji wählen ersetzt das Selfie (das Emoji ist dann der Avatar)
-  emoji: (d) => { draft.emoji = d.emoji; draft.photo = null; render(store.state); },
-  noPhoto: () => { draft.photo = null; render(store.state); },
   team: (d) => { draft.teamId = d.team; render(store.state); },
   join: () => join(),
   edit: () => {
@@ -103,7 +100,7 @@ async function join() {
   const s = store.state;
   const name = (draft.name || '').trim().slice(0, 24);
   if (!name) return toast('Bitte gib deinen Namen ein.', 'bad');
-  if (!draft.emoji && !draft.photo) return toast('Mach ein Comic-Selfie oder such dir ein Emoji aus!', 'bad');
+  if (!draft.photo) return toast('Mach bitte noch ein Selfie.', 'bad');
   if (!draft.teamId || !s.teams[draft.teamId]) return toast('Wähle ein Team.', 'bad');
   const me = s.players[api.uid];
   const emoji = draft.emoji || '🎅';                 // Ersatz, falls das Foto mal fehlt
@@ -188,7 +185,7 @@ function render(s) {
         <div class="script gold-text p-teamname">${esc(team.name)}</div>
         <div class="p-mates">${mates.map((p) => `<span class="chip" style="--team:${teamColor(team)}">${face(s.photos[p.uid], p.emoji, 'face-sm')} ${esc(p.name)}</span>`).join('')}</div>
         <p class="p-hint">📺 Schau auf den Fernseher – gleich geht’s los!</p>
-        ${s.meta.lobbyOpen ? '<button class="btn btn-dark btn-sm" data-action="edit">✏️ Name, Emoji oder Team ändern</button>' : ''}
+        ${s.meta.lobbyOpen ? '<button class="btn btn-dark btn-sm" data-action="edit">✏️ Name, Selfie oder Team ändern</button>' : ''}
       </div>`);
   }
 }
@@ -226,7 +223,7 @@ function joinScreen(s, me) {
       <input id="pName" class="field" maxlength="24" placeholder="z. B. Tante Gisela" value="${esc(draft.name)}" enterkeyhint="done">
       <div class="label p-label">Dein Avatar</div>
       <div class="p-selfie">
-        ${face(draft.photo, draft.emoji || '📸', 'face-xl')}
+        ${face(draft.photo, '📸', 'face-xl')}
         <div class="p-selfie-actions">
           <div class="p-selfie-row">
             <label class="btn btn-sm btn-red p-selfie-btn">📸 ${draft.photo ? 'Neues Selfie' : 'Selfie'}
@@ -234,13 +231,8 @@ function joinScreen(s, me) {
             <label class="btn btn-sm btn-dark p-selfie-btn">🖼️ Foto
               <input type="file" class="selfie-input" accept="image/*" hidden></label>
           </div>
-          ${draft.photo ? '<button type="button" class="btn btn-sm btn-dark" data-action="noPhoto">Foto entfernen</button>' : ''}
           <p class="p-selfie-note">Tipp: Handy auf Armlänge halten, dann wirkt das Gesicht nicht verzerrt. Wird nur für diesen Abend gespeichert.</p>
         </div>
-      </div>
-      <div class="label p-label p-label-sub">… oder ein Emoji</div>
-      <div class="p-emojis">
-        ${AVATARS.map((e) => `<button type="button" class="p-emoji ${draft.emoji === e && !draft.photo ? 'is-on' : ''}" data-action="emoji" data-emoji="${e}">${e}</button>`).join('')}
       </div>
       <div class="label p-label">Dein Team</div>
       <div class="p-teams">
