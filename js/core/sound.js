@@ -9,7 +9,7 @@
    die TV-Ansicht unlockAudio() beim Klick auf „Ton an“ auf.
    ===================================================================== */
 
-import { SOUND_FILES } from '../config.js';
+import { SOUND_FILES, LOBBY_MUSIC } from '../config.js';
 
 let ctx = null;
 const files = {};
@@ -32,6 +32,7 @@ export function unlockAudio() {
   if (ctx && ctx.state === 'suspended') ctx.resume();
   // auch HTML-Audio „anwärmen“
   for (const a of Object.values(files)) { a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => {}); }
+  if (musicWanted) applyMusic();
 }
 
 export const audioReady = () => !!ctx && ctx.state === 'running';
@@ -47,6 +48,45 @@ export function play(name) {
   if (!audioReady()) return;
   synth[name]?.();
 }
+
+/* ---------- Hintergrundmusik (Startseite) ---------- */
+let music = null;
+let musicWanted = false;   // soll gerade laufen (z. B. Lobby sichtbar)
+let musicMuted = false;    // vom Bediener stummgeschaltet
+let fadeTimer = 0;
+
+function fadeTo(target, ms, done) {
+  clearInterval(fadeTimer);
+  const start = music.volume;
+  const t0 = performance.now();
+  fadeTimer = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    music.volume = start + (target - start) * k;
+    if (k >= 1) { clearInterval(fadeTimer); done?.(); }
+  }, 50);
+}
+
+function applyMusic() {
+  if (!LOBBY_MUSIC?.file) return;
+  if (!music) {
+    music = new Audio(encodeURI(LOBBY_MUSIC.file));
+    music.loop = true;
+    music.preload = 'auto';
+    music.volume = 0;
+  }
+  if (musicWanted && !musicMuted) {
+    if (music.paused) music.play().catch(() => {});   // klappt erst nach „Ton an“
+    fadeTo(LOBBY_MUSIC.volume ?? 0.5, 1500);
+  } else if (!music.paused) {
+    fadeTo(0, 1800, () => music.pause());
+  }
+}
+
+/** Startseiten-Musik an/aus (z. B. je nach sichtbarer Ebene). */
+export function lobbyMusic(on) { musicWanted = on; applyMusic(); }
+/** Musik stumm schalten/wieder an; liefert den neuen Zustand (true = stumm). */
+export function toggleMusicMute() { musicMuted = !musicMuted; applyMusic(); return musicMuted; }
+export const hasMusic = () => !!LOBBY_MUSIC?.file;
 
 /* ---------- Platzhalter-Klänge ---------- */
 function tone(freq, dur, { type = 'sine', gain = 0.2, when = 0, slideTo = null } = {}) {

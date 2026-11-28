@@ -57,6 +57,16 @@ export const TEAM_LIMITS = { min: 2, max: 4, default: 2 };
  * Für eigene Sounds: Datei z. B. nach Media/Sounds/ legen und den Pfad
  * eintragen, etwa  fanfare: 'Media/Sounds/fanfare.mp3'.
  */
+/**
+ * HINTERGRUNDMUSIK der Startseite (TV: Warten + Lobby). Läuft in
+ * Endlosschleife und blendet beim Wechsel zur Hauptseite sanft aus.
+ * volume: 0 … 1.  file: null = keine Musik.
+ */
+export const LOBBY_MUSIC = {
+  file: 'Media/Music/Wild Xmas Song.mp3',
+  volume: 0.55,
+};
+
 export const SOUND_FILES = {
   tick: null,      // Glücksrad-Klicken
   fanfare: null,   // Ergebnis Glücksrad / Spielsieg

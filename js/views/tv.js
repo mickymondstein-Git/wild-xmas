@@ -19,7 +19,7 @@ import { totals, ranking } from '../core/scoring.js';
 import { GAMES, getGame } from '../../games/registry.js';
 import { wheelSegments, createWheel } from '../core/wheel.js';
 import { makeCtx, mountGameView, ensureStyles } from '../core/games.js';
-import { unlockAudio, audioReady, play } from '../core/sound.js';
+import { unlockAudio, audioReady, play, lobbyMusic, toggleMusicMute, hasMusic } from '../core/sound.js';
 import { keepAwake } from '../core/device.js';
 import { bulbifyAll } from '../core/bulbs.js';
 import { startSnow } from '../core/snow.js';
@@ -51,6 +51,7 @@ const overlay = $('.overlay', stage);
 
 function showLayer(name) {
   for (const [k, el] of Object.entries(L)) el.classList.toggle('is-active', k === name);
+  lobbyMusic(name === 'lobby' || name === 'wait');
 }
 
 /* ---------- Bedienknöpfe (Ton, Vollbild) ---------- */
@@ -58,8 +59,13 @@ const controls = document.createElement('div');
 controls.className = 'tv-controls';
 controls.innerHTML = `
   <button class="btn btn-sm sound-btn">🔊 Ton an</button>
+  ${hasMusic() ? '<button class="btn btn-sm btn-dark music-btn" title="Hintergrundmusik">🎵 Musik aus</button>' : ''}
   <button class="btn btn-sm btn-dark fs-btn" title="Vollbild">⛶ Vollbild</button>`;
 document.body.append(controls);
+$('.music-btn', controls)?.addEventListener('click', (e) => {
+  const muted = toggleMusicMute();
+  e.currentTarget.textContent = muted ? '🎵 Musik an' : '🎵 Musik aus';
+});
 const soundBtn = $('.sound-btn', controls);
 const updateSoundBtn = () => { soundBtn.hidden = audioReady(); };
 document.addEventListener('click', () => { unlockAudio(); setTimeout(updateSoundBtn, 100); });
