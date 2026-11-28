@@ -40,11 +40,11 @@ export const LOBBY_PANEL = { left: 40.5, top: 54, width: 24, height: 34 };
  * Browsers (zum Ausprobieren mit mehreren Tabs).
  */
 export const FIREBASE_CONFIG = {
-  apiKey: 'HIER_EINTRAGEN',
-  authDomain: '',
-  databaseURL: '',
-  projectId: '',
-  appId: '',
+  apiKey: 'AIzaSyBXhIKaB5dEc0ia4JNttJ1o-lYfm5qmFrE',
+  authDomain: 'wild-xmas.firebaseapp.com',
+  databaseURL: 'https://wild-xmas-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'wild-xmas',
+  appId: '1:763082585344:web:ece84b6ce034f03967efe5',
 };
 
 /**
