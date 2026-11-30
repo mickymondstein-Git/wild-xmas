@@ -1,0 +1,10 @@
+{
+  "refrain": [
+    { "titel": "Testlied 1", "interpret": "Wild Xmas Band", "demo": 1, "stumm": 9, "refrain": 13.5, "dauer": 22 },
+    { "titel": "Testlied 2", "interpret": "Wild Xmas Band", "demo": 2, "stumm": 8, "refrain": 11.5, "dauer": 20 },
+    { "titel": "Testlied 3", "interpret": "Wild Xmas Band", "demo": 3, "stumm": 10, "refrain": 16, "dauer": 25 },
+    { "titel": "Testlied 4", "interpret": "Wild Xmas Band", "demo": 4, "stumm": 7, "refrain": 10.5, "dauer": 19 },
+    { "titel": "Testlied 5", "interpret": "Wild Xmas Band", "demo": 5, "stumm": 9, "refrain": 14, "dauer": 22 },
+    { "titel": "Testlied 6", "interpret": "Wild Xmas Band", "demo": 6, "stumm": 8, "refrain": 12, "dauer": 21 }
+  ]
+}

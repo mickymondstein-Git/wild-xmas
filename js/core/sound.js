@@ -36,6 +36,8 @@ export function unlockAudio() {
 }
 
 export const audioReady = () => !!ctx && ctx.state === 'running';
+/** Der gemeinsame AudioContext (erst nach unlockAudio vorhanden) – z. B. fürs Musikspiel. */
+export const audioContext = () => ctx;
 
 /** Sound abspielen. */
 export function play(name) {

@@ -123,6 +123,8 @@ Die Regeln stehen in der Datei `database.rules.json`.
 - **Buzzer:** Ein Buzz kann nur geschrieben werden, solange noch keiner da ist, der Buzzer freigegeben ist und die Person nicht gesperrt ist. So ist garantiert, dass wirklich nur der Erste zählt.
 - **Eigene Inhalte** (Fragen, Bilder) liegen spielweise in `library/…` und gelten für jeden Abend. Lesen und ändern dürfen sie nur Admins und die Moderation des **aktiven** Abends.
 - **Bilder für Unwrapped** liegen dort ebenfalls. Erst wenn ein Bild drankommt, gibt die Moderation genau dieses eine unter `rooms/{id}/gameMedia` für den TV frei.
+- **Musik für Mind the Gap** liegt in `libraryMedia/…` (gleiche Rechte wie `library`, aber getrennt, damit die Moderation nicht bei jedem Start alle Songs lädt). Auch hier gibt die Moderation nur den gerade gespielten Ausschnitt unter `gameMedia` für den TV frei.
+- **Uhrabgleich:** Unter `clock/{uid}` schreibt jedes Gerät nur seinen eigenen Server-Zeitstempel. Damit messen TV und Handys im Musikspiel die Zeit auf wenige Hundertstel genau.
 - **Fragen und Lösungen** (`hostOnly/…`) kann nur die Moderation lesen. **Geheime Begriffe** für einzelne Personen (`private/{id}`) kann nur diese Person lesen. TV und Handys sehen also nie mehr, als sie sollen.
 
 ---
@@ -192,6 +194,8 @@ Mit **Firebase** (nach Schritt 2–6):
 6. **Die Spiele:**
    - **Buzzer-Quiz:** Frage erscheint, wer zuerst buzzert, antwortet.
    - **🎁 Unwrapped** (intern `bild-haeppchen`): Ein Foto liegt unter 9 schief geschnittenen Schnipseln im 70er-Tapetenmuster. Alle 4 Sekunden fällt einer weg – in zufälliger Reihenfolge, verstreut übers Bild, nie zwei Nachbarn direkt nacheinander. Wer das Motiv erkennt, buzzert und antwortet dir. **✓ Richtig** gibt einen Punkt fürs Team und deckt alles auf; danach **Nächstes Bild**. **✗ Falsch** sperrt die Person für dieses Bild, und das Aufdecken läuft genau dort weiter, wo es beim Buzz stand. Außerdem gibt es **⏸ Pause** und **👁 Auflösen** (ohne Punkt). Am Tablet siehst du das ganze Bild, die verdeckten Häppchen nur abgedunkelt.
+   - **🃏 Poker Face** (intern `poker-face`): Ein Team erzählt. Jede*r im Team bekommt geheim aufs Handy **Wahrheit** oder **Lüge** (zufällig, Karte gedrückt halten zum Anschauen) und erzählt nacheinander eine Geschichte zur Frage auf dem TV. Nach jeder Geschichte einigen sich die anderen Teams, du tippst ihren Tipp ein (😇/🤥) und tippst auf **👁 Auflösen**. Richtig geraten: +1 fürs ratende Team. Reingelegt: +1 fürs erzählende Team. Danach erzählt das nächste Team mit einer neuen Frage. Du siehst am Tablet alle Rollen.
+   - **🚇 Mind the Gap** (intern `refrain`, Arbeitstitel): Wer dran ist, bekommt **vier Songs** aufs Handy und wählt einen. Du startest den Song, er läuft auf dem TV und wird kurz vor dem Refrain stumm. Die Person drückt am Handy genau dann, wenn der Refrain einsetzen würde. Danach läuft der Song an der Stelle weiter, eine Zeitleiste zeigt Stummschaltung, Druck und Refrain. Pro Runde spielt je eine Person pro Team, die genaueste holt +1. Wichtig: Am TV einmal klicken („Ton an“), sonst bleibt es stumm.
    - Der **Moderator** auf dem TV reagiert mit: Spannung beim Buzz, Jubel bei richtig, Kopfschütteln bei falsch.
 7. **Korrekturen** machst du jederzeit unter 🏆 **Punkte**, mit −/+ oder indem du eine Wertung löschst.
 
@@ -227,6 +231,18 @@ In der Moderation gehst du auf ⚙️ **Raum → 📂 JSON-Datei hochladen**. Di
 5. Lösungen bei Bedarf korrigieren, mit ▲/▼ umsortieren, 🗑 löscht ein Bild.
 
 Ohne eigene Fotos spielt die App vier gezeichnete Beispielbilder.
+
+**Fragen für Poker Face:** ⚙️ **Raum → Inhalte → ✏️ Fragen bearbeiten**, eine Frage pro Zeile, dann 💾 Speichern.
+
+**Songs für Mind the Gap** am PC: ⚙️ **Raum → Inhalte → 🎵 Songs verwalten**.
+
+1. **🎵 MP3s auswählen** (oder einen Ordner bzw. die Dateien ins Fenster ziehen). Bei vielen Dateien hilft die Suche.
+2. Song **✂️ Öffnen**: Titel und Interpret kommen aus der MP3. Anhören, in die Wellenform klicken zum Springen.
+3. **🔇 Stumm ab hier** kurz vor dem Refrain setzen (am besten am Ende einer Zeile, 3–8 s vorher), **🎶 Refrain** genau aufs erste Wort. Feinjustieren mit −/+ und der Lupe.
+4. **🎧 Probehören wie im Spiel**, dann **💾 Speichern**. Gespeichert wird nur ein Ausschnitt (Anlauf + Lücke + 12 s Refrain), ohne Neukodierung, meist 0,5–1,5 MB.
+5. Unter „Gespeicherte Songs“ kannst du die Marken später nachjustieren oder Songs löschen.
+
+Ohne eigene Songs spielt die App sechs synthetische Testlieder.
 
 ---
 
@@ -315,9 +331,11 @@ rooms/{id}/
   bonus/{key}              manuelle Korrekturen
   wheel                    letzter Glücksrad-Dreh
   game                     öffentlicher Zustand des laufenden Spiels
-  gameMedia                aktuelles Bild für den TV (Unwrapped)
+  gameMedia                aktuelles Bild bzw. aktueller Song-Ausschnitt für den TV
   private/{uid}            nur für diese Person
-library/{spiel}            eigene Inhalte je Spiel (Fragen/Bilder) – für jeden Abend
+library/{spiel}            eigene Inhalte je Spiel (Fragen/Bilder/Song-Marken) – für jeden Abend
+libraryMedia/{spiel}/{key} große Medien (Song-Ausschnitte), nur Moderation
+clock/{uid}                Uhrabgleich (jedes Gerät nur sein eigener Eintrag)
 hostOnly/{id}/
   game                     geheimer Spielzustand (z. B. alle Lösungen)
 ```
