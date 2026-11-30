@@ -1,0 +1,177 @@
+/* =====================================================================
+   Poker Face – Gestaltung (TV, Moderation, Handy, Fragen-Editor)
+   ===================================================================== */
+
+.pf-dot {
+  display: inline-block;
+  width: .7em; height: .7em;
+  border-radius: 50%;
+  margin-right: .4em;
+  vertical-align: .05em;
+  background: var(--team, var(--gold-300));
+  box-shadow: 0 0 0 2px rgba(0,0,0,.35);
+}
+
+/* ---------------------------------------------------------------------
+   TV  (Bereich ca. 1840 × 830 px)
+   --------------------------------------------------------------------- */
+.pf-tv {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 54px minmax(0, .9fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.pf-top { display: flex; justify-content: space-between; align-items: center; padding: 0 20px; }
+.pf-teamline, .pf-progress { font-size: 42px; color: var(--gold-200); text-shadow: 0 3px 8px #000; }
+
+.pf-qframe { --frame: 26px; min-height: 0; }
+.pf-qinner { display: grid; place-items: center; padding: 26px 60px; }
+.pf-question {
+  font: 800 62px/1.22 var(--font-body);
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 4px 12px rgba(0,0,0,.7);
+  text-wrap: balance;
+  animation: pf-in .5s ease-out;
+}
+.pf-question.is-long { font-size: 50px; }
+.pf-question.is-waiting { color: var(--ink-2); font-size: 56px; }
+@keyframes pf-in { from { opacity: 0; transform: translateY(16px); } }
+
+.pf-stage { display: grid; justify-items: center; align-content: center; gap: 26px; min-height: 0; }
+.pf-idle { font-size: 200px; filter: drop-shadow(0 10px 20px rgba(0,0,0,.6)); animation: pf-float 3s ease-in-out infinite; }
+@keyframes pf-float { 50% { transform: translateY(-14px) rotate(-4deg); } }
+
+.pf-teller, .pf-verdict {
+  display: flex; align-items: center; gap: 30px;
+  padding: 18px 50px 18px 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--team) 40%, #2a0409), #160104);
+  box-shadow: inset 0 0 0 5px var(--team), var(--depth-3), 0 0 60px color-mix(in srgb, var(--team) 55%, transparent);
+  animation: pf-pop .55s cubic-bezier(.2, 1.6, .4, 1);
+}
+.pf-teller-face, .pf-verdict-face {
+  display: grid; place-items: center;
+  width: 130px; height: 130px;
+  border-radius: 50%;
+  overflow: hidden;
+  font-size: 80px;
+  background: radial-gradient(circle at 35% 30%, #fff8e0, #f0c95c 60%, #9a6619);
+  box-shadow: 0 0 0 5px var(--team), 0 6px 12px rgba(0,0,0,.5);
+}
+.pf-face.face { width: 100%; height: 100%; font-size: 80px; box-shadow: none; background: none; }
+.pf-teller-name, .pf-verdict-name { font: 900 66px/1 var(--font-body); }
+.pf-teller-sub { font-size: 36px; color: var(--ink-2); margin-top: 8px; animation: pulse-soft 1.6s ease-in-out infinite; }
+
+.pf-verdict { --team: #3fbf7a; animation: pf-stamp .7s cubic-bezier(.2, 1.5, .4, 1) .2s both; }
+.pf-verdict.pf-luege { --team: #e0404f; }
+.pf-verdict-word { font: 400 96px/1.05 var(--font-label); letter-spacing: .04em; margin-top: 6px; color: #fff; text-shadow: 0 0 30px var(--team), 0 4px 10px #000; }
+@keyframes pf-pop { from { transform: scale(.3); opacity: 0; } }
+@keyframes pf-stamp { from { transform: scale(2.4) rotate(-8deg); opacity: 0; } }
+
+.pf-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+.pf-chip {
+  font: 800 36px/1 var(--font-body);
+  padding: 14px 28px;
+  border-radius: 999px;
+  background: rgba(20, 2, 6, .82);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--team) 60%, transparent);
+  color: var(--ink-2);
+}
+.pf-chip.is-in { color: #fff; box-shadow: inset 0 0 0 4px var(--team), 0 0 24px color-mix(in srgb, var(--team) 50%, transparent); }
+.pf-chip.is-result { animation: pf-pop .5s cubic-bezier(.2, 1.6, .4, 1) 1s both; color: #fff; }
+.pf-chip.is-ok { background: linear-gradient(180deg, #1f6b43, #0d3020); }
+.pf-chip.is-bad { background: linear-gradient(180deg, #6b1f2a, #300d12); }
+.pf-chip.is-gold { color: #2a0409; background: var(--gold-metal); }
+
+/* ---------------------------------------------------------------------
+   Moderation
+   --------------------------------------------------------------------- */
+.pf-h-intro { font-size: 1.15rem; margin: 0 0 12px; }
+.pf-h-others { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 6px; }
+.pf-h-q { padding: 12px 14px; border-radius: var(--r-md); background: rgba(0,0,0,.25); margin-bottom: 12px; }
+.pf-h-qtext { font: 800 1.35rem/1.3 var(--font-body); margin-top: 4px; }
+.pf-h-order { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.pf-h-teller { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.06); }
+.pf-h-teller.is-now { background: rgba(245, 192, 66, .22); box-shadow: inset 0 0 0 2px var(--gold-300); }
+.pf-h-teller.is-done { opacity: .55; }
+.pf-h-role { font-size: .85em; font-weight: 800; padding: 1px 8px; border-radius: 999px; }
+.pf-h-role.pf-wahrheit { background: #1d7f4b; color: #e9fff2; }
+.pf-h-role.pf-luege { background: #a52634; color: #fff0f2; }
+.pf-h-now { padding: 12px; border-radius: var(--r-md); box-shadow: inset 0 0 0 3px var(--team); margin-bottom: 12px; }
+.pf-h-now-who { display: flex; align-items: center; gap: 12px; font-size: 1.4rem; }
+.pf-h-now-who .pf-h-role { display: inline-block; margin-top: 4px; font-size: 1rem; }
+.pf-h-guesses { display: grid; gap: 8px; margin: 8px 0 14px; }
+.pf-h-guess { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
+.pf-h-guess-team { font-weight: 800; font-size: 1.15rem; }
+.pf-h-guess .btn { min-height: 60px; font-size: 1.25rem; }
+.pf-h-result { padding: 14px; border-radius: var(--r-md); font-size: 1.3rem; margin-bottom: 12px; }
+.pf-h-result.pf-wahrheit { background: rgba(29, 127, 75, .35); }
+.pf-h-result.pf-luege { background: rgba(165, 38, 52, .35); }
+.pf-h-next { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.12); }
+
+/* ---------------------------------------------------------------------
+   Handy
+   --------------------------------------------------------------------- */
+.pf-player {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px;
+  text-align: center;
+  padding: 12px 16px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.pf-p-status { font: 900 1.9rem/1.15 var(--font-body); text-shadow: 0 3px 8px rgba(0,0,0,.6); }
+.pf-p-q { font: 700 1.2rem/1.35 var(--font-body); margin: 0; color: var(--gold-100); max-width: 34ch; }
+.pf-p-hint { font-size: 1.05rem; color: var(--ink-2); margin: 0; max-width: 34ch; }
+
+.pf-card {
+  position: relative;
+  width: min(78vw, 340px);
+  aspect-ratio: 5 / 7;
+  max-height: 50vh;
+  border-radius: 24px;
+  touch-action: none;
+  cursor: pointer;
+}
+.pf-card-back, .pf-card-front {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  border-radius: inherit;
+  box-shadow: var(--depth-3);
+  transition: opacity .12s;
+}
+.pf-card-back {
+  font-size: 5rem;
+  background: repeating-linear-gradient(45deg, #5a0d17 0 14px, #6d1420 14px 28px);
+  box-shadow: inset 0 0 0 6px var(--gold-300), var(--depth-3);
+}
+.pf-card-back span { font: 700 1.1rem/1.3 var(--font-body); color: var(--gold-100); }
+.pf-card-front { opacity: 0; padding: 16px; }
+.pf-card.is-open .pf-card-front { opacity: 1; }
+.pf-card.is-open .pf-card-back { opacity: 0; }
+.pf-wahrheit .pf-card-front { background: linear-gradient(180deg, #2fa865, #135b36); box-shadow: inset 0 0 0 6px #b9f5d2, var(--depth-3); }
+.pf-luege .pf-card-front { background: linear-gradient(180deg, #d23a4a, #6d1420); box-shadow: inset 0 0 0 6px #ffc2c9, var(--depth-3); }
+.pf-card-icon { font-size: 4.5rem; }
+.pf-card-word { font: 400 2.8rem/1 var(--font-label); letter-spacing: .05em; color: #fff; }
+.pf-card-hint { font: 700 1.05rem/1.3 var(--font-body); color: #fff; }
+
+/* ---------------------------------------------------------------------
+   Fragen-Editor
+   --------------------------------------------------------------------- */
+.pf-ce { display: grid; gap: 10px; }
+.pf-ce-text {
+  width: 100%;
+  min-height: 50vh;
+  font: 1.05rem/1.45 var(--font-body);
+  padding: 12px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(255,255,255,.2);
+  background: rgba(0,0,0,.35);
+  color: var(--ink);
+  resize: vertical;
+}
+.pf-ce-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

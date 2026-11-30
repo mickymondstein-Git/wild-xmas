@@ -9,9 +9,11 @@
 
 import bildHaeppchen from './bild-haeppchen/index.js';
 import buzzerQuiz from './buzzer-quiz/index.js';
+import pokerFace from './poker-face/index.js';
 
 export const GAMES = [
   bildHaeppchen,
+  pokerFace,
   buzzerQuiz,     // klassisches Quiz – in der Hinterhand
 ];
 

@@ -1,0 +1,94 @@
+/* =====================================================================
+   Poker Face – TV
+   Frage, wer gerade erzählt, welche Teams schon getippt haben – und
+   die große Auflösung „Wahrheit!“ / „Gelogen!“.
+   ===================================================================== */
+
+import { ROLLE } from './index.js';
+
+export default function mount(el, ctx) {
+  const { esc, patch, addBulbs } = ctx.ui;
+  const { play } = ctx.sound;
+
+  el.innerHTML = `
+    <div class="pf-tv">
+      <div class="pf-top"><span class="label pf-teamline"></span><span class="label pf-progress"></span></div>
+      <div class="marquee pf-qframe"><div class="marquee-inner pf-qinner"><div class="pf-question"></div></div></div>
+      <div class="pf-stage"></div>
+    </div>`;
+  addBulbs(el.querySelector('.pf-qframe'), { spacing: 34, size: 13 });
+  const $ = (s) => el.querySelector(s);
+  let prev = null;
+
+  const unsub = ctx.subscribe((s) => {
+    const g = s.game;
+    if (!g) return;
+    const mod = ctx.moderator;
+    const uid = g.tellers?.[g.tellerIdx];
+    const sig = `${g.round}|${g.tellerIdx}`;
+
+    // ---- Sounds & Moderator nur bei echten Wechseln ----
+    if (prev) {
+      if (g.step === 'story' && prev.sig !== sig) { mod?.release(); mod?.react('ansage', 2600); setTimeout(() => ctx.moderator?.hold('spannung'), 2700); }
+      if (g.step === 'revealed' && g.reveal && prev.revealAt !== g.reveal.at) {
+        mod?.release();
+        play('reveal');
+        setTimeout(() => {
+          play(g.reveal.rolle === 'luege' ? 'wrong' : 'correct');
+          mod?.react(g.reveal.rolle === 'luege' ? 'falsch' : 'richtig', 3500);
+        }, 900);
+      }
+    } else if (g.step === 'story') mod?.hold('spannung');
+    prev = { sig, revealAt: g.reveal?.at };
+
+    // ---- Kopf ----
+    const team = ctx.team(g.tellTeam);
+    patch($('.pf-teamline'), team && g.step !== 'idle'
+      ? `<span class="pf-dot" style="--team:${ctx.teamColor(g.tellTeam)}"></span>${esc(team.name)} erzählt` : '');
+    patch($('.pf-progress'), g.tellers?.length && g.step !== 'idle'
+      ? `Geschichte ${Math.min(g.tellerIdx + 1, g.tellers.length)} / ${g.tellers.length}` : '');
+
+    // ---- Frage ----
+    const q = g.step === 'idle' ? 'Gleich geht’s los …' : (g.question || '');
+    const qEl = $('.pf-question');
+    qEl.classList.toggle('is-waiting', g.step === 'idle');
+    qEl.classList.toggle('is-long', q.length > 90);
+    patch(qEl, esc(q));
+
+    // ---- Bühne ----
+    let stage = '';
+    if (g.step === 'story' && uid) {
+      const p = ctx.player(uid);
+      const gts = ctx.teams().filter((t) => t.id !== g.tellTeam && (!g.tiebreakTeams || g.tiebreakTeams[t.id]));
+      stage = `
+        <div class="pf-teller" style="--team:${ctx.teamColor(g.tellTeam)}">
+          <span class="pf-teller-face">${ctx.face(uid, null, 'pf-face')}</span>
+          <div><div class="pf-teller-name">${esc(p?.name || '?')}</div><div class="label pf-teller-sub">erzählt …</div></div>
+        </div>
+        <div class="pf-chips">${gts.map((t) => `
+          <span class="pf-chip ${g.guesses?.[t.id] ? 'is-in' : ''}" style="--team:${ctx.teamColor(t.id)}">
+            <span class="pf-dot"></span>${esc(t.name)} ${g.guesses?.[t.id] ? '✔ getippt' : '🤔'}</span>`).join('')}</div>`;
+    } else if (g.step === 'revealed' && g.reveal) {
+      const r = g.reveal;
+      const p = ctx.player(r.uid);
+      stage = `
+        <div class="pf-verdict pf-${r.rolle}" key="${esc(String(r.at))}">
+          <span class="pf-verdict-face">${ctx.face(r.uid, null, 'pf-face')}</span>
+          <div><div class="pf-verdict-name">${esc(p?.name || '?')}:</div>
+          <div class="pf-verdict-word">${ROLLE[r.rolle].icon} ${esc(ROLLE[r.rolle].tv)}</div></div>
+        </div>
+        <div class="pf-chips">
+          ${Object.entries(r.right || {}).map(([tid, ok]) => `
+            <span class="pf-chip is-result ${ok ? 'is-ok' : 'is-bad'}" style="--team:${ctx.teamColor(tid)}">
+              <span class="pf-dot"></span>${esc(ctx.team(tid)?.name || '')} ${ok ? '✅ +1' : '❌ reingelegt'}</span>`).join('')}
+          ${r.fooled ? `<span class="pf-chip is-result is-gold" style="--team:${ctx.teamColor(g.tellTeam)}">
+            <span class="pf-dot"></span>${esc(team?.name || '')} +${r.fooled} 🃏</span>` : ''}
+        </div>`;
+    } else if (g.step === 'idle') {
+      stage = '<div class="pf-idle">🃏</div>';
+    }
+    patch($('.pf-stage'), stage);
+  });
+
+  return () => { unsub(); ctx.moderator?.release(); };
+}
