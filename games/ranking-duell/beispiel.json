@@ -1,0 +1,26 @@
+{
+  "ranking-duell": [
+    {
+      "frage": "Beispiel: Tiere nach Anzahl der Beine",
+      "antworten": [
+        { "text": "Spinne (8)", "rang": 1 },
+        { "text": "Käfer (6)", "rang": 2 },
+        { "text": "Hund (4)", "rang": 3 },
+        { "text": "Katze (4)", "rang": 3 },
+        { "text": "Huhn (2)", "rang": 5 }
+      ]
+    },
+    {
+      "frage": "Beispiel: Wochentage, angefangen mit Montag",
+      "antworten": ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+    },
+    {
+      "frage": "Beispiel: Zahlen von groß nach klein",
+      "antworten": ["Tausend", "Hundert", "Zwölf", "Zehn", "Drei", "Eins"]
+    },
+    {
+      "frage": "Beispiel: Die vier Jahreszeiten, angefangen mit dem Frühling",
+      "antworten": ["Frühling", "Sommer", "Herbst", "Winter"]
+    }
+  ]
+}

@@ -10,12 +10,14 @@
 import bildHaeppchen from './bild-haeppchen/index.js';
 import buzzerQuiz from './buzzer-quiz/index.js';
 import pokerFace from './poker-face/index.js';
+import rankingDuell from './ranking-duell/index.js';
 import refrain from './refrain/index.js';
 
 export const GAMES = [
   bildHaeppchen,
   pokerFace,
   refrain,
+  rankingDuell,
   buzzerQuiz,     // klassisches Quiz – in der Hinterhand
 ];
 
