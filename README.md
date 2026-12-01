@@ -202,6 +202,8 @@ Mit **Firebase** (nach Schritt 2–6):
 
 8. **🏁 Abend beenden** (Steuerung → Hauptseite oder ⚙️ Raum, mit Nachfrage): Der Fernseher zeigt „Gute Nacht!“ mit dem Siegerteam und dem Endstand, die Handys verabschieden sich, die Lobby schließt. Ein laufendes Spiel wird ohne Wertung abgebrochen. Punkte und Selfies bleiben erhalten; mit **↩ Abend wieder öffnen** geht es weiter.
 
+**🐞 Feedback** (Knopf oben neben dem Logo): Fällt dir beim Testen etwas auf, tipp drauf und schreib es auf. Abend, Uhrzeit, offener Reiter, was der TV zeigt, das laufende Spiel mit Schritt und Frage, Gerät und die letzten Skriptfehler werden automatisch mitgespeichert. Die Liste steht unter ⚙️ **Raum → 🐞 Feedback** (abhaken, löschen, alles als Text kopieren). Lesen können sie nur Admins (`feedback/` in der Datenbank).
+
 Über die Knöpfe **TV: Lobby / Hauptseite / Spiel** oben im Tablet bestimmst du jederzeit, was der Fernseher zeigt.
 
 ---

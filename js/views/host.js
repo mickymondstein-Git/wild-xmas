@@ -22,6 +22,7 @@ import { makeCtx, mountGameView, ensureStyles } from '../core/games.js';
 import { qrSvg } from '../core/qr.js';
 import { keepAwake } from '../core/device.js';
 import * as A from '../core/actions.js';
+import { openFeedback, feedbackListHtml, feedbackText } from '../core/feedback.js';
 
 const app = $('#app');
 if (isDemo) showDemoBanner();
@@ -159,6 +160,7 @@ function buildRoomUI(store, id) {
         <div class="h-brand">
           <span class="script gold-text">${esc(APP_NAME)}</span>
           <span class="h-conn dot" title="Verbindung"></span>
+          <button class="h-bug" data-action="feedback" title="Feedback geben" aria-label="Feedback geben">🐞</button>
         </div>
         <div class="h-room"></div>
         <nav class="h-views seg" aria-label="TV zeigt">
@@ -275,6 +277,16 @@ function buildRoomUI(store, id) {
 
     // Raum
     copy: (d) => copyText(d.text),
+    feedback: () => openFeedback({ api, roomId: id, state: S, tab: () => tab }),
+    fbDone: async (d) => {
+      const f = feedbackList.find((x) => x.key === d.key);
+      if (f) await api.update(`feedback/${d.key}`, { done: !f.done });
+    },
+    fbDelete: async (d) => {
+      if (!(await confirmDialog('Feedback löschen?', 'Dieser Eintrag wird endgültig entfernt.', 'Löschen', 'btn-red'))) return;
+      await api.remove(`feedback/${d.key}`);
+    },
+    fbCopy: () => copyText(feedbackText(feedbackList)),
     qr: async (d) => {
       qrOpen = qrOpen === d.which ? null : d.which;
       render(S());
@@ -712,7 +724,16 @@ function buildRoomUI(store, id) {
 
   /* ---------- Tab: Raum ---------- */
   let activeRoomId = null;
+  let feedbackList = [];
   api.on('activeRoom', (v) => { activeRoomId = v; render(S()); });
+  // Feedback (nur für Admins lesbar – sonst bleibt die Liste leer)
+  api.on('feedback', (v) => {
+    feedbackList = Object.entries(v || {}).map(([key, f]) => ({ key, ...f })).sort((a, b) => (b.at || 0) - (a.at || 0));
+    const open = feedbackList.filter((f) => !f.done).length;
+    const bug = $('.h-bug', root);
+    if (bug) bug.dataset.count = open || '';
+    if (tab === 'room') render(S());
+  });
 
   function renderRoom(s) {
     const tvUrl = `${baseUrl()}tv.html?room=${encodeURIComponent(id)}`;
@@ -749,6 +770,16 @@ function buildRoomUI(store, id) {
         <div class="h-link">
           <div><b>📱 Spieler-Adresse</b> <span class="muted small">(steckt im QR-Code im Startbild)</span><div class="h-url">${esc(PLAYER_URL)}</div></div>
         </div>
+      </div>
+
+      <div class="panel h-card">
+        <h2 class="script gold-text h-title">🐞 Feedback</h2>
+        <div class="h-actions">
+          <button class="btn btn-sm" data-action="feedback">＋ Neues Feedback</button>
+          ${feedbackList.length ? `<button class="btn btn-sm btn-dark" data-action="fbCopy">📋 Alles als Text kopieren</button>` : ''}
+          <span class="muted small">${feedbackList.filter((f) => !f.done).length} offen · ${feedbackList.filter((f) => f.done).length} erledigt</span>
+        </div>
+        ${feedbackListHtml(feedbackList)}
       </div>
 
       <div class="panel h-card">

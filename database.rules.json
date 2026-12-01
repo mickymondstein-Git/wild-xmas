@@ -5,6 +5,14 @@
       ".write": "auth != null && root.child('admins/' + auth.uid).exists()"
     },
 
+    "feedback": {
+      ".read": "auth != null && root.child('admins/' + auth.uid).exists()",
+      "$id": {
+        ".write": "auth != null && (root.child('admins/' + auth.uid).exists() || (!data.exists() && newData.exists() && root.child('rooms/' + newData.child('room').val() + '/hosts/' + auth.uid).exists()))",
+        ".validate": "newData.hasChildren(['text', 'at', 'room']) && newData.child('text').isString() && newData.child('text').val().length <= 3000"
+      }
+    },
+
     "admins": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
