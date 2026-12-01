@@ -1,22 +1,23 @@
 /* =====================================================================
    Spielmodul: FUNKSTILLE 🤫  (Arbeitstitel – Pantomime)
    ---------------------------------------------------------------------
-   Reihum stellt je eine Person eines Teams 2 Minuten lang Begriffe
-   pantomimisch dar, das eigene Team rät. Die Begriffe stehen NUR auf
-   dem Tablet der Moderation (gedrückt halten zum Anzeigen) – die
+   Ein Team ist 2 Minuten dran: Eine Person stellt einen Begriff
+   pantomimisch dar, der Rest rät. Nach jedem Treffer stellt die
+   NÄCHSTE Person dar (das Team wechselt selbst durch).
+   Die Begriffe stehen NUR auf dem Tablet der Moderation (gedrückt halten zum Anzeigen) – die
    Moderation zeigt sie der Person, die dran ist.
      ✓ Erraten     → +1 fürs Team, nächster Begriff
      ⏭ Überspringen → nächster Begriff (ohne Punkt)
    Jedes Team ist zwei Runden lang dran (mit wechselnden Personen).
 
-   Reihenfolge: Zug n → Runde = n ÷ Teams, Team = Teams[n mod Teams],
-   Person = Mitglieder[Runde mod Anzahl] (änderbar vor dem Start).
+   Reihenfolge: Zug n → Runde = n ÷ Teams, Team = Teams[n mod Teams].
+   Personen werden nicht erfasst – nur Teams.
 
    Datenstruktur (rooms/{id}/game, öffentlich – OHNE Begriffe):
      step      'idle' | 'ready' | 'play' | 'over'
      rounds    Anzahl Runden (2, „Zusatzrunde“ erhöht)
      turn      laufender Zug (0 …)
-     team, actor   wer gerade dran ist
+     team      welches Team gerade dran ist
      timer     { running, startAt, elapsed, limit }  (js/core/live-game.js)
      guessed   [Begriff …]  erratene Begriffe dieses Zugs (erst NACH dem Erraten öffentlich)
      skipped   Anzahl übersprungen
@@ -67,7 +68,7 @@ export default {
   title: 'Funkstille',
   icon: '🤫',
   wheelLabel: 'Funkstille',
-  rules: 'Pantomime: Reihum stellt je eine Person 2 Minuten lang Begriffe dar (Filmtitel, Prominente, Sprichwörter & Redewendungen, Songtitel – das Gebiet steht auf dem TV), das eigene Team rät. Die Begriffe siehst nur du am Tablet (gedrückt halten) – zeig sie der Person. ✓ Erraten = +1 und nächster Begriff, ⏭ Überspringen = nächster ohne Punkt. Jedes Team ist zweimal dran.',
+  rules: 'Pantomime: Ein Team ist 2 Minuten dran, nach jedem erratenen Begriff stellt die nächste Person dar. Begriffe (Filmtitel, Prominente, Sprichwörter & Redewendungen, Songtitel – das Gebiet steht auf dem TV). Die Begriffe siehst nur du am Tablet (gedrückt halten) – zeig sie der Person. ✓ Erraten = +1 und nächster Begriff, ⏭ Überspringen = nächster ohne Punkt. Jedes Team ist zweimal dran.',
   styles: new URL('./style.css', import.meta.url).href,
   sample: new URL('./beispiel.json', import.meta.url).href,
   contentEditLabel: '✏️ Begriffe bearbeiten',

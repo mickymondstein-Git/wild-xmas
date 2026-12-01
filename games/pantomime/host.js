@@ -1,7 +1,8 @@
 /* =====================================================================
    Funkstille – Moderation
-   Wer ist dran → Bereit (Begriff gedrückt halten & der Person zeigen)
-   → 2:00 starten → ✓ Erraten / ⏭ Überspringen → Zeit um → nächster Zug.
+   Welches Team ist dran → Bereit (Begriff gedrückt halten & zeigen)
+   → 2:00 starten → ✓ Erraten (danach stellt die NÄCHSTE Person des Teams
+   dar – das regelt das Team selbst) / ⏭ Überspringen → Zeit um → nächstes Team.
    ===================================================================== */
 
 import { TURN_MS, kat } from './index.js';
@@ -15,19 +16,15 @@ export default function mount(el, ctx) {
   let lastUndo = null;          // { team, text } – letztes Erraten
 
   const hg = () => ctx.hostGame();
-  const name = (uid) => ctx.player(uid)?.name || '?';
   const teams = () => {
     const tb = ctx.game().tiebreakTeams;
     return ctx.teams().filter((t) => (!tb || tb[t.id]) && ctx.players(t.id).length);
   };
-  /** Wer ist im Zug n dran? */
+  /** Welches Team ist im Zug n dran? */
   function plan(n) {
     const ts = teams();
     if (!ts.length) return null;
-    const round = Math.floor(n / ts.length);
-    const team = ts[n % ts.length].id;
-    const members = ctx.players(team);
-    return { round, team, actor: members[round % members.length].uid };
+    return { round: Math.floor(n / ts.length), team: ts[n % ts.length].id };
   }
   const totalTurns = (g) => (g.rounds || 2) * teams().length;
   const left = (t) => (t?.limit || TURN_MS) - elapsed(t, ctx.api.now());
@@ -58,7 +55,7 @@ export default function mount(el, ctx) {
   }
 
   onAction(box, {
-    ready: (d) => once(async () => {
+    ready: () => once(async () => {
       const g = ctx.game();
       const p = plan(g.step === 'idle' ? 0 : (g.turn || 0) + 1);
       if (!p) return toast('Keine Teams mit Mitspielern.', 'bad');
@@ -66,13 +63,11 @@ export default function mount(el, ctx) {
       await nextTerm();
       await ctx.updateGame({
         step: 'ready', turn: g.step === 'idle' ? 0 : (g.turn || 0) + 1,
-        team: p.team, actor: d.uid || p.actor, round: p.round,
+        team: p.team, round: p.round,
         timer: { running: false, startAt: 0, elapsed: 0, limit: TURN_MS },
         guessed: null, skipped: 0, hit: null, skip: null,
       });
     }),
-
-    actor: (d) => once(() => ctx.updateGame({ actor: d.uid })),
 
     start: () => once(async () => {
       const g = ctx.game();
@@ -116,7 +111,7 @@ export default function mount(el, ctx) {
     }),
 
     endTurn: () => once(async () => {
-      if (!(await confirmDialog('Zug beenden?', 'Die Uhr stoppt, die Person ist fertig.', 'Beenden'))) return;
+      if (!(await confirmDialog('Zug beenden?', 'Die Uhr stoppt, das Team ist fertig.', 'Beenden'))) return;
       await endTurn(ctx.game());
     }),
 
@@ -170,11 +165,11 @@ export default function mount(el, ctx) {
       patch(box, `<div class="panel h-card">
         ${g.step === 'over' ? `
           <div class="pm-h-result" style="--team:${color}">
-            ⏱ Zeit um – <b>${esc(name(g.actor))}</b> (${esc(team?.name || '')}): <b>${(g.guessed || []).length}</b> erraten
+            ⏱ Zeit um – <b>${esc(team?.name || '')}</b>: <b>${(g.guessed || []).length}</b> erraten
             ${guessedList}
             ${current && (g.guessed || []).slice(-1)[0] !== current ? `<button class="btn btn-sm btn-green" data-action="hit" ${dis}>✓ „${esc(current)}“ doch noch erraten</button>` : ''}
             ${lastUndo ? '<button class="btn btn-sm btn-dark" data-action="undoHit">↩ Letztes Erraten zurück</button>' : ''}
-          </div>` : '<p class="pm-h-intro">Jedes Team ist zweimal dran, jeweils 2 Minuten. Die Begriffe siehst nur du.</p>'}
+          </div>` : '<p class="pm-h-intro">Jedes Team ist zweimal dran, jeweils 2 Minuten. Nach jedem erratenen Begriff stellt die nächste Person des Teams dar. Die Begriffe siehst nur du.</p>'}
         ${doneAll ? `
           <p class="pm-h-done">🏁 Alle Runden gespielt. Jetzt unten „Spiel beenden &amp; werten“ – oder:</p>
           <button class="btn btn-dark" data-action="extraRound" ${dis}>＋ Zusatzrunde</button>` : `
@@ -182,11 +177,8 @@ export default function mount(el, ctx) {
           <div class="pm-h-next" style="--team:${ctx.teamColor(p.team)}">
             <span class="pm-dot"></span>${esc(ctx.team(p.team)?.name || '')}
           </div>
-          <div class="pm-h-actors">
-            ${ctx.players(p.team).map((pl) => `<button class="btn ${pl.uid === p.actor ? 'btn-green' : 'btn-dark'}" data-action="ready" data-uid="${pl.uid}" ${dis}>
-              ${ctx.face(pl.uid, null, 'face-sm')} ${esc(pl.name)}${pl.uid === p.actor ? ' ▶' : ''}</button>`).join('')}
-          </div>
-          <p class="muted small">Tipp auf die Person, die darstellt (vorgeschlagen: grün). Noch ${termsLeft} ${termsLeft === 1 ? 'Begriff' : 'Begriffe'}${g.contentSource === 'beispiel' ? ' (Beispielbegriffe)' : ''}.</p>`}
+          <button class="btn btn-lg btn-block btn-green" data-action="ready" ${dis}>▶ ${esc(ctx.team(p.team)?.name || '')} ist dran</button>
+          <p class="muted small">Noch ${termsLeft} ${termsLeft === 1 ? 'Begriff' : 'Begriffe'}${g.contentSource === 'beispiel' ? ' (Beispielbegriffe)' : ''}.</p>`}
       </div>`);
       return;
     }
@@ -195,20 +187,17 @@ export default function mount(el, ctx) {
     const ms = left(t);
     patch(box, `<div class="panel h-card">
       <div class="label muted">Zug ${(g.turn || 0) + 1} von ${total} · Runde ${(g.round || 0) + 1}</div>
-      <div class="pm-h-who" style="--team:${color}">${ctx.face(g.actor, null, 'face-lg')}
-        <div><b>${esc(name(g.actor))}</b><div class="small"><span class="pm-dot"></span>${esc(team?.name || '')}</div></div>
+      <div class="pm-h-who" style="--team:${color}">
+        <div><b><span class="pm-dot"></span>${esc(team?.name || '')}</b>
+          <div class="small muted">${(g.guessed || []).length ? `${(g.guessed || []).length} erraten – jetzt die nächste Person` : 'Erste Person holt sich den Begriff'}</div></div>
         <span class="pm-h-clock ${t.running ? 'is-running' : ''} ${ms <= 10000 ? 'is-last' : ''}">${fmt(ms)}</span>
       </div>
       ${g.step === 'ready' ? `
-        ${termCard('Gedrückt halten – Begriff der Person zeigen')}
-        <div class="pm-h-actors">
-          <span class="muted small">Andere Person:</span>
-          ${ctx.players(g.team).filter((pl) => pl.uid !== g.actor).map((pl) => `<button class="btn btn-sm btn-dark" data-action="actor" data-uid="${pl.uid}" ${dis}>${esc(pl.name)}</button>`).join('')}
-        </div>
+        ${termCard('Gedrückt halten – Begriff der ersten Person zeigen')}
         <button class="btn btn-lg btn-block btn-green" data-action="start" ${dis}>▶ 2:00 starten</button>` : `
-        ${termCard('Gedrückt halten zum Anzeigen')}
+        ${termCard('Gedrückt halten – Begriff der Person zeigen')}
         <div class="pm-h-btns">
-          <button class="btn btn-lg btn-green" data-action="hit" ${dis || (current ? '' : 'disabled')}>✓ Erraten</button>
+          <button class="btn btn-lg btn-green" data-action="hit" ${dis || (current ? '' : 'disabled')}>✓ Erraten → nächste Person</button>
           <button class="btn btn-lg btn-dark" data-action="skip" ${dis || (current ? '' : 'disabled')}>⏭ Überspringen</button>
         </div>
         ${guessedList}

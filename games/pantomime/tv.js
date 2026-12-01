@@ -1,7 +1,8 @@
 /* =====================================================================
    Funkstille – TV
-   Wer stellt dar, große Uhr (2:00 abwärts), erratene Begriffe als
-   Chips. Der aktuelle Begriff erscheint NIE auf dem TV.
+   Welches Team ist dran, Themengebiet, große Uhr (2:00 abwärts),
+   erratene Begriffe als Chips. Nach jedem Treffer: „Nächste Person!“.
+   Der aktuelle Begriff erscheint NIE auf dem TV.
    ===================================================================== */
 
 import { TURN_MS, kat } from './index.js';
@@ -28,7 +29,7 @@ export default function mount(el, ctx) {
   const showFlash = (html, cls) => {
     clearTimeout(flashTimer);
     flash.innerHTML = `<span class="pm-flash-in ${cls}">${html}</span>`;
-    flashTimer = setTimeout(() => { flash.innerHTML = ''; }, 1600);
+    flashTimer = setTimeout(() => { flash.innerHTML = ''; }, 2200);
   };
 
   const tick = () => {
@@ -55,13 +56,12 @@ export default function mount(el, ctx) {
     if (!g) return;
     const mod = ctx.moderator;
     const color = ctx.teamColor(g.team);
-    const actor = ctx.player(g.actor);
     const team = ctx.team(g.team);
 
     if (prev) {
       if (g.step === 'ready' && (prev.step !== 'ready' || prev.turn !== g.turn)) { mod?.release(); mod?.react('ansage', 2600); }
       if (g.step === 'play' && g.timer?.running && !prev.running) { play('reveal'); mod?.hold('spannung'); }
-      if (g.hit && g.hit.at !== prev.hitAt) { play('correct'); mod?.react('richtig', 1800); showFlash('✓ +1', 'is-hit'); }
+      if (g.hit && g.hit.at !== prev.hitAt) { play('correct'); mod?.react('richtig', 1800); showFlash('✓ +1<small>Nächste Person!</small>', 'is-hit'); }
       if (g.skip && g.skip.at !== prev.skipAt) { play('tick'); showFlash('⏭', 'is-skip'); }
       if (g.step === 'over' && prev.step === 'play') { mod?.release(); play('wrong'); mod?.react('jubel', 3000); }
     }
@@ -75,11 +75,11 @@ export default function mount(el, ctx) {
     if (g.step === 'idle') {
       stage = '<div class="pm-idle">🤫</div><div class="pm-idle-text">Psst … gleich geht’s los.</div>';
     } else {
-      const label = g.step === 'ready' ? 'macht sich bereit …' : g.step === 'play' ? 'stellt dar – kein Wort!' : `${(g.guessed || []).length} erraten`;
+      const label = g.step === 'ready' ? 'macht sich bereit …' : g.step === 'play' ? 'ist dran – kein Wort!' : `${(g.guessed || []).length} erraten`;
       stage = `<div class="pm-actor" style="--team:${color}" key="${g.turn}">
-        <span class="pm-face">${ctx.face(g.actor, null, 'pm-face-in')}</span>
-        <div><div class="pm-name">${esc(actor?.name || '?')}</div>
-          <div class="pm-team"><span class="pm-dot"></span>${esc(team?.name || '')} · <span class="pm-label">${esc(label)}</span></div></div>
+        <span class="pm-face">🎭</span>
+        <div><div class="pm-name">${esc(team?.name || '')}</div>
+          <div class="pm-team"><span class="pm-label">${esc(label)}</span></div></div>
         ${g.step === 'play' ? '<span class="pm-shh">🤐</span>' : ''}
       </div>
       ${g.step === 'play' && kat(g.kategorie) ? `<div class="pm-kat" key="${esc(g.kategorie)}">${kat(g.kategorie).icon} ${esc(kat(g.kategorie).label)}</div>` : ''}`;
