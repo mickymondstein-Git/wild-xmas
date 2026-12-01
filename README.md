@@ -192,13 +192,13 @@ Mit **Firebase** (nach Schritt 2–6):
    - Der Sieger des *n*-ten Spiels bekommt ***n* Punkte**: Spiel 1 bringt 1 Punkt, Spiel 2 bringt 2 Punkte und so weiter.
    - Bei **Gleichstand** startest du einen **⚡ Tiebreak**. Dann spielen nur noch die gleichauf liegenden Teams weiter, bis es einen eindeutigen Sieger gibt.
 6. **Die Spiele:**
-   - **Buzzer-Quiz:** Frage erscheint, wer zuerst buzzert, antwortet.
    - **🎁 Unwrapped** (intern `bild-haeppchen`): Ein Foto liegt unter 9 schief geschnittenen Schnipseln im 70er-Tapetenmuster. Alle 4 Sekunden fällt einer weg – in zufälliger Reihenfolge, verstreut übers Bild, nie zwei Nachbarn direkt nacheinander. Wer das Motiv erkennt, buzzert und antwortet dir. **✓ Richtig** gibt einen Punkt fürs Team und deckt alles auf; danach **Nächstes Bild**. **✗ Falsch** sperrt die Person für dieses Bild, und das Aufdecken läuft genau dort weiter, wo es beim Buzz stand. Außerdem gibt es **⏸ Pause** und **👁 Auflösen** (ohne Punkt). Am Tablet siehst du das ganze Bild, die verdeckten Häppchen nur abgedunkelt.
    - **🃏 Poker Face** (intern `poker-face`): Ein Team erzählt. Jede*r im Team bekommt geheim aufs Handy **Wahrheit** oder **Lüge** (zufällig, Karte gedrückt halten zum Anschauen) und erzählt nacheinander eine Geschichte zur Frage auf dem TV. Nach jeder Geschichte einigen sich die anderen Teams, du tippst ihren Tipp ein (😇/🤥) und tippst auf **👁 Auflösen**. Richtig geraten: +1 fürs ratende Team. Reingelegt: +1 fürs erzählende Team. Danach erzählt das nächste Team mit einer neuen Frage. Du siehst am Tablet alle Rollen.
    - **🚇 Mind the Gap** (intern `refrain`, Arbeitstitel): Wer dran ist, bekommt **vier Songs** aufs Handy und wählt einen. Du startest den Song, er läuft auf dem TV und wird kurz vor dem Refrain stumm. Die Person drückt am Handy genau dann, wenn der Refrain einsetzen würde. Danach läuft der Song an der Stelle weiter, eine Zeitleiste zeigt Stummschaltung, Druck und Refrain. Pro Runde spielt je eine Person pro Team, die genaueste holt +1. Wichtig: Am TV einmal klicken („Ton an“), sonst bleibt es stumm.
    - **🔐 Top Secret** (intern `ranking-duell`, Arbeitstitel): Zwei Teams, eine Rangliste mit 3–8 Plätzen (z. B. „Top 6: Bond-Darsteller nach Anzahl Filme“), auf dem TV verdeckt. **Duell:** Je eine Person pro Team hat den Buzzer frei (reihum wechselnd). Wer zuerst drückt, antwortet; du tippst die passende Zeile an oder **❌ Falsch**. Platz 1 (bei Gleichstand jeder Platz 1) holt das Team sofort ans Spiel. Sonst darf die andere Person kontern und braucht einen **höheren** Platz (war die erste Antwort falsch, reicht jede richtige). Liegen beide daneben, kommt automatisch das nächste Paar. **Spielen:** Das Team antwortet reihum, du wertest jede Antwort. **Klauen:** Nach drei ❌ darf das andere Team nach Absprache **eine** Antwort nennen – richtig, dann bekommt es alle Punkte der Runde. Punkte: 1 pro gefundene Antwort (auch die aus dem Duell). Danach deckst du die fehlenden Antworten nacheinander auf und startest die nächste Frage. **↩ Rückgängig** nimmt den letzten Schritt zurück (auch vergebene Punkte). Gibt es mehr als zwei Teams, wählst du vor jeder Frage, welche zwei spielen.
    - **🤝 Doppelpack** (intern `doppelpack`, Arbeitstitel): läuft im Raum, nicht am Bildschirm. Je zwei Personen binden mit je einer Hand gemeinsam eine Schleife. Du erklärst die Regeln live. Der TV zeigt eine Schleifen-Animation.
    - **🍬 Luftbrücke** (intern `luftbruecke`, Arbeitstitel): läuft im Raum. Die Teams transportieren Schoko-Linsen mit dem Strohhalm. Der TV zeigt einen Strohhalm, der Linsen von Schale zu Schale trägt.
+   - **🤫 Funkstille** (intern `pantomime`, Arbeitstitel): Pantomime. Reihum stellt je eine Person eines Teams **2 Minuten** lang Begriffe dar, das eigene Team rät. Jedes Team ist **zweimal** dran (mit wechselnden Personen; die vorgeschlagene Person kannst du vor dem Start tauschen). Die Begriffe stehen **nur auf deinem Tablet** – gedrückt halten, der Person zeigen. **▶ 2:00 starten**, dann **✓ Erraten** (+1, nächster Begriff) oder **⏭ Überspringen**. Erratene Begriffe erscheinen danach auf dem TV. Nach 2:00 endet der Zug von selbst („doch noch erraten“ ist danach noch möglich). Danach schlägt die App das nächste Team vor; sind alle Runden gespielt, „Spiel beenden & werten“ oder ＋ Zusatzrunde.
    - **Für beide Live-Spiele** (gemeinsamer Baustein `js/core/live-game.js`): Du erklärst die Regeln live. Am Tablet wählst du ⏱ Stoppuhr oder ⏳ Countdown (0:30 bis 2:00) – die Uhr erscheint groß auf dem TV, die letzten 5 Sekunden ticken, bei 0 kommt „ZEIT!“. Punkte vergibst du mit −/+. Keine Inhalte nötig.
    - Der **Moderator** auf dem TV reagiert mit: Spannung beim Buzz, Jubel bei richtig, Kopfschütteln bei falsch.
 7. **Korrekturen** machst du jederzeit unter 🏆 **Punkte**, mit −/+ oder indem du eine Wertung löschst.
@@ -219,9 +219,13 @@ Format: **eine** JSON-Datei mit einem Abschnitt pro Spiel.
 
 ```json
 {
-  "buzzer-quiz": [
-    { "frage": "Wie heißt das Rentier mit der roten Nase?", "antwort": "Rudolph" },
-    { "frage": "…", "antwort": "…" }
+  "poker-face": [
+    { "frage": "Erzähl von einem Geschenk, das gar nicht gut ankam." },
+    { "frage": "…" }
+  ],
+  "pantomime": [
+    { "begriff": "Schneemann bauen" },
+    { "begriff": "…" }
   ]
 }
 ```
@@ -239,6 +243,8 @@ In der Moderation gehst du auf ⚙️ **Raum → 📂 JSON-Datei hochladen**. Di
 Ohne eigene Fotos spielt die App vier gezeichnete Beispielbilder.
 
 **Fragen für Poker Face:** ⚙️ **Raum → Inhalte → ✏️ Fragen bearbeiten**, eine Frage pro Zeile, dann 💾 Speichern.
+
+**Begriffe für Funkstille:** ⚙️ **Raum → Inhalte → ✏️ Begriffe bearbeiten**, ein Begriff pro Zeile, dann 💾 Speichern.
 
 **Fragen für Top Secret:** ⚙️ **Raum → Inhalte → ✏️ Fragen bearbeiten**. Ein Block pro Frage, dazwischen eine Leerzeile. Erste Zeile die Frage, darunter die Antworten mit Platz:
 
@@ -297,7 +303,7 @@ Ohne eigene Dateien erzeugt der Browser einfache Platzhalter-Klänge. Für echte
 
 Jedes Spiel ist ein eigenes Modul in einem eigenen Ordner. Der Kern muss dafür nicht angefasst werden.
 
-1. Kopiere `games/buzzer-quiz/` nach z. B. `games/pantomime/`.
+1. Kopiere ein ähnliches Spiel, z. B. `games/poker-face/`, nach `games/<neue-id>/`. Für Spiele, die im Raum laufen (ohne Inhalte), reicht der Baustein `js/core/live-game.js` – siehe `games/luftbruecke/`.
 2. Passe `index.js` an: `id` (= Ordnername), Titel, Icon, Regeln, `validateContent`, `setup`.
 3. Schreibe die drei Ansichten `tv.js`, `host.js` und `player.js`. Jede exportiert `mount(el, ctx)` und gibt eine Aufräum-Funktion zurück.
 4. Trage das Spiel in `games/registry.js` ein, das ist eine Import-Zeile.

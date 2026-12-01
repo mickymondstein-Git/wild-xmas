@@ -4,7 +4,7 @@
    SCHNITTSTELLE EINES SPIELMODULS (games/<id>/index.js):
 
    export default {
-     id: 'buzzer-quiz',            eindeutig, = Ordnername, = Schlüssel in der Inhalts-JSON
+     id: 'poker-face',             eindeutig, = Ordnername, = Schlüssel in der Inhalts-JSON
      title: 'Buzzer-Quiz',         Kachel-Titel
      icon: '🔔',                   Emoji für Kachel und Glücksrad
      wheelLabel: 'Buzzer',         kurzer Text im Glücksrad-Segment

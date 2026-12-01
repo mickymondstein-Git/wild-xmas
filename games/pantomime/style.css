@@ -1,0 +1,159 @@
+/* =====================================================================
+   Funkstille – Gestaltung (TV, Moderation, Handy, Begriffe-Editor)
+   ===================================================================== */
+
+.pm-dot {
+  display: inline-block;
+  width: .7em; height: .7em;
+  border-radius: 50%;
+  margin-right: .4em;
+  vertical-align: .05em;
+  background: var(--team, var(--gold-300));
+  box-shadow: 0 0 0 2px rgba(0,0,0,.35);
+}
+
+/* ---------------------------------------------------------------------
+   TV  (Bereich ca. 1840 × 830 px)
+   --------------------------------------------------------------------- */
+.pm-tv {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 54px minmax(0, 1fr) auto 110px;
+  justify-items: center;
+  align-items: center;
+  gap: 14px;
+}
+.pm-top { font-size: 40px; color: var(--gold-200); text-shadow: 0 3px 8px #000; }
+.pm-stage { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 0; }
+.pm-idle { font-size: 220px; filter: drop-shadow(0 10px 20px rgba(0,0,0,.6)); animation: pm-shh 2.4s ease-in-out infinite; }
+.pm-idle-text { font: 800 54px/1.1 var(--font-body); color: var(--ink-2); }
+@keyframes pm-shh { 50% { transform: scale(1.08) rotate(-5deg); } }
+
+.pm-actor {
+  position: relative;
+  display: flex; align-items: center; gap: 34px;
+  padding: 20px 70px 20px 24px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--team) 40%, #2a0409), #160104);
+  box-shadow: inset 0 0 0 6px var(--team), var(--depth-3), 0 0 70px color-mix(in srgb, var(--team) 55%, transparent);
+  animation: pm-pop .55s cubic-bezier(.2, 1.6, .4, 1);
+}
+.pm-face {
+  display: grid; place-items: center;
+  width: 170px; height: 170px;
+  border-radius: 50%;
+  overflow: hidden;
+  font-size: 100px;
+  background: radial-gradient(circle at 35% 30%, #fff8e0, #f0c95c 60%, #9a6619);
+  box-shadow: 0 0 0 6px var(--team);
+}
+.pm-face img { width: 100%; height: 100%; object-fit: cover; }
+.pm-name { font: 900 86px/1 var(--font-body); color: #fff; text-shadow: 0 4px 12px rgba(0,0,0,.6); }
+.pm-team { font: 700 34px/1.3 var(--font-body); color: var(--gold-100); margin-top: 6px; }
+.pm-shh { position: absolute; top: -40px; right: -30px; font-size: 90px; animation: pm-shh 1.6s ease-in-out infinite; }
+@keyframes pm-pop { from { opacity: 0; transform: scale(.7); } }
+
+.pm-clock {
+  font: 900 150px/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  padding: 4px 56px;
+  border-radius: 32px;
+  background: rgba(0,0,0,.45);
+  box-shadow: inset 0 0 0 5px var(--gold-300, #f0c95c), 0 10px 30px rgba(0,0,0,.5);
+}
+.pm-clock.is-running { box-shadow: inset 0 0 0 5px #4ade80, 0 0 40px rgba(74,222,128,.45); }
+.pm-clock.is-last { color: #ffd2d2; box-shadow: inset 0 0 0 5px #ff4d4d, 0 0 50px rgba(255,60,60,.6); animation: pm-beat 1s ease-in-out infinite; }
+.pm-clock.is-over { background: #b3121f; box-shadow: inset 0 0 0 5px #fff, 0 0 60px rgba(255,40,40,.8); }
+@keyframes pm-beat { 50% { transform: scale(1.06); } }
+
+.pm-chips { display: flex; flex-wrap: wrap; justify-content: center; align-content: start; gap: 12px; max-width: 1700px; overflow: hidden; }
+.pm-chip {
+  padding: 8px 22px;
+  border-radius: 999px;
+  font: 800 34px/1.1 var(--font-body);
+  color: #fff;
+  background: color-mix(in srgb, var(--team) 35%, #160104);
+  box-shadow: inset 0 0 0 3px var(--team);
+  animation: pm-pop .45s cubic-bezier(.2, 1.6, .4, 1);
+}
+
+.pm-flash { position: absolute; top: 30%; left: 50%; transform: translateX(-50%); pointer-events: none; }
+.pm-flash-in { display: inline-block; font: 900 200px/1 var(--font-body); animation: pm-flash 1.6s ease-out forwards; }
+.pm-flash-in.is-hit { color: #4ade80; text-shadow: 0 0 50px rgba(74,222,128,.8), 0 10px 20px #000; }
+.pm-flash-in.is-skip { color: var(--gold-200); font-size: 160px; text-shadow: 0 10px 20px #000; }
+@keyframes pm-flash {
+  0% { opacity: 0; transform: scale(.4); }
+  15% { opacity: 1; transform: scale(1.1); }
+  70% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: translateY(-60px); }
+}
+
+/* ---------------------------------------------------------------------
+   Moderation
+   --------------------------------------------------------------------- */
+.pm-h-intro { font-size: 1.15rem; margin: 0 0 12px; }
+.pm-h-next { font: 900 1.6rem/1.2 var(--font-body); color: var(--team); margin: 6px 0 10px; }
+.pm-h-actors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 12px; }
+.pm-h-actors .face-sm { vertical-align: middle; }
+.pm-h-result { padding: 12px 14px; border-radius: var(--r-md); box-shadow: inset 0 0 0 3px var(--team); margin-bottom: 14px; font-size: 1.2rem; }
+.pm-h-result .btn { margin: 6px 6px 0 0; }
+.pm-h-done { font-size: 1.2rem; }
+.pm-h-who { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: var(--r-md); box-shadow: inset 0 0 0 3px var(--team); margin: 6px 0 12px; font-size: 1.3rem; }
+.pm-h-clock { margin-left: auto; font: 900 2.2rem/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.pm-h-clock.is-running { color: #4ade80; }
+.pm-h-clock.is-last { color: #ff6b6b; }
+
+/* Begriff: gedrückt halten zum Anzeigen */
+.pm-term {
+  position: relative;
+  display: grid;
+  min-height: 150px;
+  margin: 0 0 12px;
+  border-radius: 20px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+.pm-term-back, .pm-term-front {
+  grid-area: 1 / 1;
+  display: grid; place-items: center;
+  padding: 16px;
+  border-radius: 20px;
+  text-align: center;
+  transition: opacity .12s;
+}
+.pm-term-back {
+  font: 700 1.15rem/1.3 var(--font-body);
+  color: var(--gold-100);
+  background: repeating-linear-gradient(45deg, #5a0d17 0 14px, #6d1420 14px 28px);
+  box-shadow: inset 0 0 0 4px var(--gold-300, #f0c95c);
+}
+.pm-term-front {
+  opacity: 0;
+  font: 900 clamp(1.8rem, 6vw, 3.2rem)/1.15 var(--font-body);
+  color: #1a0205;
+  background: linear-gradient(180deg, #fff8e0, #f0c95c);
+  box-shadow: inset 0 0 0 4px #fff;
+}
+.pm-term.is-open .pm-term-front { opacity: 1; }
+.pm-term.is-open .pm-term-back { opacity: 0; }
+.pm-h-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.pm-h-btns .btn { min-height: 76px; font-size: 1.5rem; }
+
+/* ---------------------------------------------------------------------
+   Handy
+   --------------------------------------------------------------------- */
+.pm-player { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 60vh; text-align: center; padding: 20px; }
+.pm-p-icon { font-size: 110px; animation: pm-shh 2.4s ease-in-out infinite; }
+.pm-p-status { font: 900 1.9rem/1.15 var(--font-body); text-shadow: 0 3px 8px rgba(0,0,0,.6); }
+.pm-p-hint { font-size: 1.1rem; color: var(--ink-2); margin: 0; max-width: 32ch; }
+
+/* ---------------------------------------------------------------------
+   Begriffe-Editor
+   --------------------------------------------------------------------- */
+.pm-ce { display: grid; gap: 10px; }
+.pm-ce-text { width: 100%; font: 1rem/1.45 var(--font-body); }
+.pm-ce-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; }

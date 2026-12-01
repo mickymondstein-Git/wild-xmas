@@ -370,7 +370,7 @@ function buildRoomUI(store, id) {
     if (!file) return;
     try {
       const raw = JSON.parse(await file.text());
-      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Die Datei muss ein JSON-Objekt sein: { "buzzer-quiz": [ … ] }');
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Die Datei muss ein JSON-Objekt sein: { "poker-face": [ … ] }');
       const report = await A.uploadContent(api, raw, GAMES);
       await modal({
         title: 'Inhalte hochgeladen',

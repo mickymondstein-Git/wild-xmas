@@ -1,0 +1,92 @@
+/* =====================================================================
+   Funkstille – TV
+   Wer stellt dar, große Uhr (2:00 abwärts), erratene Begriffe als
+   Chips. Der aktuelle Begriff erscheint NIE auf dem TV.
+   ===================================================================== */
+
+import { TURN_MS } from './index.js';
+import { elapsed, fmt } from '../../js/core/live-game.js';
+
+export default function mount(el, ctx) {
+  const { esc, patch } = ctx.ui;
+  const { play } = ctx.sound;
+  el.innerHTML = `
+    <div class="pm-tv">
+      <div class="pm-top label"></div>
+      <div class="pm-stage"></div>
+      <div class="pm-clock" hidden></div>
+      <div class="pm-chips"></div>
+      <div class="pm-flash"></div>
+    </div>`;
+  const $ = (s) => el.querySelector(s);
+  const clock = $('.pm-clock');
+  const flash = $('.pm-flash');
+  let prev = null;
+  let lastSec = null;
+  let flashTimer = 0;
+
+  const showFlash = (html, cls) => {
+    clearTimeout(flashTimer);
+    flash.innerHTML = `<span class="pm-flash-in ${cls}">${html}</span>`;
+    flashTimer = setTimeout(() => { flash.innerHTML = ''; }, 1600);
+  };
+
+  const tick = () => {
+    const g = ctx.game();
+    const t = g.timer || {};
+    const show = ['ready', 'play', 'over'].includes(g.step);
+    clock.hidden = !show;
+    if (!show) return;
+    const ms = Math.max(0, (t.limit || TURN_MS) - elapsed(t, ctx.api.now()));
+    const over = g.step === 'over' || ms <= 0;
+    clock.textContent = over ? 'ZEIT!' : fmt(ms);
+    clock.classList.toggle('is-running', !!t.running);
+    clock.classList.toggle('is-last', !over && t.running && ms <= 10000);
+    clock.classList.toggle('is-over', over);
+    if (t.running) {
+      const sec = Math.ceil(ms / 1000);
+      if (sec !== lastSec && sec <= 5 && sec > 0) play('tick');
+      lastSec = sec;
+    }
+  };
+
+  const unsub = ctx.subscribe((s) => {
+    const g = s.game;
+    if (!g) return;
+    const mod = ctx.moderator;
+    const color = ctx.teamColor(g.team);
+    const actor = ctx.player(g.actor);
+    const team = ctx.team(g.team);
+
+    if (prev) {
+      if (g.step === 'ready' && (prev.step !== 'ready' || prev.turn !== g.turn)) { mod?.release(); mod?.react('ansage', 2600); }
+      if (g.step === 'play' && g.timer?.running && !prev.running) { play('reveal'); mod?.hold('spannung'); }
+      if (g.hit && g.hit.at !== prev.hitAt) { play('correct'); mod?.react('richtig', 1800); showFlash('✓ +1', 'is-hit'); }
+      if (g.skip && g.skip.at !== prev.skipAt) { play('tick'); showFlash('⏭', 'is-skip'); }
+      if (g.step === 'over' && prev.step === 'play') { mod?.release(); play('wrong'); mod?.react('jubel', 3000); }
+    }
+    prev = { step: g.step, turn: g.turn, running: !!g.timer?.running, hitAt: g.hit?.at, skipAt: g.skip?.at };
+
+    const tbTeams = ctx.teams().filter((t) => (!g.tiebreakTeams || g.tiebreakTeams[t.id]) && ctx.players(t.id).length);
+    const total = (g.rounds || 2) * tbTeams.length;
+    patch($('.pm-top'), g.step === 'idle' ? '' : `Runde ${(g.round || 0) + 1} · Zug ${(g.turn || 0) + 1} / ${total}`);
+
+    let stage;
+    if (g.step === 'idle') {
+      stage = '<div class="pm-idle">🤫</div><div class="pm-idle-text">Psst … gleich geht’s los.</div>';
+    } else {
+      const label = g.step === 'ready' ? 'macht sich bereit …' : g.step === 'play' ? 'stellt dar – kein Wort!' : `${(g.guessed || []).length} erraten`;
+      stage = `<div class="pm-actor" style="--team:${color}" key="${g.turn}">
+        <span class="pm-face">${ctx.face(g.actor, null, 'pm-face-in')}</span>
+        <div><div class="pm-name">${esc(actor?.name || '?')}</div>
+          <div class="pm-team"><span class="pm-dot"></span>${esc(team?.name || '')} · <span class="pm-label">${esc(label)}</span></div></div>
+        ${g.step === 'play' ? '<span class="pm-shh">🤐</span>' : ''}
+      </div>`;
+    }
+    patch($('.pm-stage'), stage);
+    patch($('.pm-chips'), (g.guessed || []).map((x) => `<span class="pm-chip" style="--team:${color}">✓ ${esc(x)}</span>`).join(''));
+    tick();
+  });
+  const iv = setInterval(tick, 100);
+  return () => { unsub(); clearInterval(iv); clearTimeout(flashTimer); ctx.moderator?.release(); };
+}
