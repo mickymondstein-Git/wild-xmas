@@ -80,29 +80,6 @@ body.player-body {
 .p-join { justify-items: stretch; text-align: left; gap: 10px; }
 .p-join .p-title { text-align: center; }
 .p-label { font-size: 1.2rem; color: var(--gold-200); margin-top: 6px; }
-.p-teams { display: grid; gap: 8px; }
-.p-teambtn {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 14px;
-  text-align: left;
-  font-weight: 800;
-  font-size: 1.1rem;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--team) 22%, rgba(0,0,0,.4)), rgba(0,0,0,.35));
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--team) 55%, transparent);
-}
-.p-teambtn.is-on {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--team) 55%, #2a0409), color-mix(in srgb, var(--team) 25%, #160104));
-  box-shadow: inset 0 0 0 3px var(--team), 0 0 18px color-mix(in srgb, var(--team) 60%, transparent);
-}
-.p-teambtn .team-swatch { width: 1.3em; height: 1.3em; }
-.p-teambtn-name { flex: 1; }
-.p-teambtn-n { font: 400 1.4rem/1 var(--font-label); opacity: .8; }
-.p-teambtn-n::after { content: ' 👤'; font-size: .8em; }
 
 /* ---------- Selfie im Beitrittsformular ---------- */
 .p-selfie { display: flex; align-items: center; gap: 16px; }
@@ -160,5 +137,4 @@ body.player-body {
   .p-card { padding: 14px 18px; gap: 8px; width: min(760px, 100%); }
   .p-icon { font-size: 3rem; }
   .p-title { font-size: 2.4rem; }
-  .p-teams { grid-template-columns: 1fr 1fr; }
 }

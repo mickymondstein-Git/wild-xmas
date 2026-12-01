@@ -67,6 +67,16 @@ export const LOBBY_MUSIC = {
   volume: 0.55,
 };
 
+/**
+ * SIEGERHYMNE der Siegerehrung (TV, nach „🏆 Siegerehrung“). Läuft
+ * einmal bis zum Ende; die Startseiten-Musik pausiert solange.
+ * Fehlt die Datei oder blockiert der Browser, kommt die Fanfare.
+ */
+export const CEREMONY_MUSIC = {
+  file: 'Media/Music/Champions Anthem.mp3',
+  volume: 0.9,
+};
+
 export const SOUND_FILES = {
   tick: null,      // Glücksrad-Klicken
   fanfare: null,   // Ergebnis Glücksrad / Spielsieg

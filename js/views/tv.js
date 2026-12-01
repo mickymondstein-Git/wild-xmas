@@ -19,7 +19,7 @@ import { totals, ranking } from '../core/scoring.js';
 import { GAMES, getGame } from '../../games/registry.js';
 import { wheelSegments, createWheel } from '../core/wheel.js';
 import { makeCtx, mountGameView, ensureStyles } from '../core/games.js';
-import { unlockAudio, audioReady, play, lobbyMusic, toggleMusicMute, hasMusic } from '../core/sound.js';
+import { unlockAudio, audioReady, play, lobbyMusic, toggleMusicMute, hasMusic, playAnthem, stopAnthem } from '../core/sound.js';
 import { keepAwake } from '../core/device.js';
 import { bulbifyAll } from '../core/bulbs.js';
 import { startSnow } from '../core/snow.js';
@@ -152,7 +152,7 @@ function render(s) {
     renderOverlay(s, view);
     return;
   }
-  if (endHeld) { endHeld = false; mod.release(); }
+  if (endHeld) { endHeld = false; mod.release(); stopAnthem(); }
   lastView = view;
   renderLobby(s);
   renderHub(s);
@@ -422,15 +422,16 @@ function renderGame(s) {
 }
 
 /* ---------------------------------------------------------------------
-   ENDE DES ABENDS – Endstand, Siegerteam, Abschied
+   SIEGEREHRUNG – nur auf Kommando der Moderation („🏆 Siegerehrung“):
+   Siegerteam mit Gesichtern, Podest, übrige Plätze, Konfetti, Hymne
    --------------------------------------------------------------------- */
 let endHeld = false;
 let lastView = null;
 
 function renderEnd(s) {
   teardownGame();
-  // Fanfare nur, wenn der Abend gerade eben beendet wurde (nicht beim Neuladen)
-  if (lastView && lastView !== 'ended') play('fanfare');
+  // Hymne nur, wenn die Siegerehrung gerade eben gestartet wurde (nicht beim Neuladen)
+  if (lastView && lastView !== 'ended') playAnthem();
   lastView = 'ended';
   if (mod.pose !== 'jubel') mod.hold('jubel');
   endHeld = true;
@@ -440,29 +441,48 @@ function renderEnd(s) {
   const rk = ranking(s);
   const top = rk.filter((t) => t.place === 1 && t.points > 0);
   const winners = top.flatMap((t) => playerList(s.players, t.id).filter((p) => p.approved));
-  const champ = top.length ? `
-    <div class="end-champ" style="--team:${teamColor(top[0])}">
-      <div class="label end-champ-kicker">${top.length > 1 ? '🤝 Gleichstand an der Spitze' : '🏆 Sieger des Abends'}</div>
-      <div class="script end-champ-name">${top.map((t) => esc(t.name)).join(' &amp; ')}</div>
-      ${winners.length ? `<div class="end-faces">${winners.slice(0, 12).map((p) => face(s.photos[p.uid], p.emoji, 'face-lg')).join('')}</div>` : ''}
-    </div>` : '';
+  const pts = (n) => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
+  // Podest: die ersten drei Teams, Platz 1 in der Mitte
+  const podium = rk.slice(0, 3);
+  const order = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium.length === 2 ? [podium[1], podium[0]] : podium;
+  const rest = rk.slice(3);
   patch(L.end, `
     <div class="end-wrap">
-      ${sparkles(30)}
-      <div class="label end-kicker">Das war ${esc(APP_NAME)} · ${esc(s.meta.name || '')}</div>
-      <div class="script gold-text end-title">Gute Nacht!</div>
-      ${champ}
-      <div class="end-rank ${rk.length > 4 ? 'is-many' : ''}">
-        ${rk.map((t) => `
-          <div class="end-row" style="--team:${teamColor(t)}">
-            <span class="end-place">${t.place}.</span>
-            <span class="team-swatch"></span>
-            <span class="end-name">${esc(t.name)}</span>
-            <span class="end-pts">${t.points} ${t.points === 1 ? 'Punkt' : 'Punkte'}</span>
+      ${confetti(70)}
+      ${sparkles(20)}
+      <div class="label end-kicker">🏆 Siegerehrung · ${esc(s.meta.name || APP_NAME)}</div>
+      ${top.length ? `
+        <div class="end-champ" style="--team:${teamColor(top[0])}">
+          <div class="label end-champ-kicker">${top.length > 1 ? '🤝 Gleichstand an der Spitze' : 'Sieger des Abends'}</div>
+          <div class="script end-champ-name">${top.map((t) => esc(t.name)).join(' &amp; ')}</div>
+          ${winners.length ? `<div class="end-faces">${winners.slice(0, 12).map((p) => face(s.photos[p.uid], p.emoji, 'face-lg')).join('')}</div>` : ''}
+        </div>` : '<div class="script gold-text end-title">Siegerehrung</div>'}
+      <div class="end-podium">
+        ${order.map((t, i) => `
+          <div class="end-step is-p${Math.min(t.place, 3)}" style="--team:${teamColor(t)};--d:${(order.length - i) * 0.15}s">
+            <div class="end-step-name">${esc(t.name)}</div>
+            <div class="end-step-pts">${pts(t.points)}</div>
+            <div class="end-step-block"><span>${t.place}</span></div>
           </div>`).join('')}
       </div>
+      ${rest.length ? `<div class="end-rest">${rest.map((t) => `
+        <span class="end-row" style="--team:${teamColor(t)}"><b>${t.place}.</b> ${esc(t.name)} · ${pts(t.points)}</span>`).join('')}</div>` : ''}
       <div class="label end-foot">Danke fürs Mitspielen – frohe Weihnachten! 🎄</div>
     </div>`);
+}
+
+/** Konfetti-Regen (feste Werte, damit patch() nichts neu baut). */
+function confetti(n) {
+  const colors = ['#f5c042', '#e63946', '#ffffff', '#4ade80', '#60a5fa', '#f472b6'];
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    const x = (i * 47.3) % 100;
+    const d = 3.5 + ((i * 7) % 10) * 0.35;
+    const delay = ((i * 0.53) % 6).toFixed(2);
+    const w = 10 + ((i * 5) % 4) * 4;
+    out += `<i class="confetto" style="left:${x.toFixed(1)}%;width:${w}px;background:${colors[i % colors.length]};animation-duration:${d.toFixed(2)}s;animation-delay:-${delay}s"></i>`;
+  }
+  return out;
 }
 
 /* ---------------------------------------------------------------------

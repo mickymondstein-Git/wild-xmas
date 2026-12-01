@@ -12,7 +12,7 @@ import { APP_NAME } from '../config.js';
 import { roomStore } from '../core/store.js';
 import { $, esc, patch, onAction, toast, showDemoBanner, fehlertext, vibrate, face } from '../core/ui.js';
 import { openSelfieEditor } from '../core/selfie.js';
-import { sortedTeams, playerList, teamColor } from '../core/teams.js';
+import { playerList, teamColor } from '../core/teams.js';
 import { ranking } from '../core/scoring.js';
 import { getGame } from '../../games/registry.js';
 import { makeCtx, mountGameView } from '../core/games.js';
@@ -41,7 +41,7 @@ let roomId = null;
 let unsub = null;
 let presenceOff = null;
 let editing = false;
-let draft = { name: profile.name || '', emoji: profile.emoji || '', photo: profile.photo || null, teamId: null };
+let draft = { name: profile.name || '', emoji: profile.emoji || '', photo: profile.photo || null };
 
 // Verbindungsanzeige
 let online = true;
@@ -68,11 +68,10 @@ function openRoom(id) {
 
 /* ---------- Aktionen ---------- */
 onAction(app, {
-  team: (d) => { draft.teamId = d.team; render(store.state); },
   join: () => join(),
   edit: () => {
     const me = store.state.players[api.uid];
-    draft = { name: me.name, emoji: me.emoji, photo: store.state.photos[api.uid] || null, teamId: me.teamId };
+    draft = { name: me.name, emoji: me.emoji, photo: store.state.photos[api.uid] || null };
     editing = true;
     render(store.state);
   },
@@ -102,10 +101,10 @@ async function join() {
   const name = (draft.name || '').trim().slice(0, 24);
   if (!name) return toast('Bitte gib deinen Namen ein.', 'bad');
   if (!draft.photo) return toast('Mach bitte noch ein Selfie.', 'bad');
-  if (!draft.teamId || !s.teams[draft.teamId]) return toast('Wähle ein Team.', 'bad');
   const me = s.players[api.uid];
   const emoji = draft.emoji || '🎅';                 // Ersatz, falls das Foto mal fehlt
-  const data = { name, emoji, teamId: draft.teamId };
+  // Das Team teilt die Moderation zu – hier nie ändern.
+  const data = { name, emoji };
   if (!me) Object.assign(data, { approved: !!s.meta.lobbyOpen, joinedAt: api.TS });
   try {
     await api.update(`rooms/${roomId}/players/${api.uid}`, data);
@@ -173,7 +172,7 @@ function render(s) {
   }
   if (!team) {
     teardownGame();
-    showScreen(centerCard('🧭', 'Wohin mit dir?', 'Die Moderation teilt dich gleich einem Team zu.'));
+    showScreen(centerCard('🧭', 'Wohin mit dir?', 'Die Moderation teilt dich gleich einem Team zu. Schau solange auf den Fernseher!'));
     return;
   }
 
@@ -194,7 +193,7 @@ function render(s) {
         <div class="script gold-text p-teamname">${esc(team.name)}</div>
         <div class="p-mates">${mates.map((p) => `<span class="chip" style="--team:${teamColor(team)}">${face(s.photos[p.uid], p.emoji, 'face-sm')} ${esc(p.name)}</span>`).join('')}</div>
         <p class="p-hint">📺 Schau auf den Fernseher – gleich geht’s los!</p>
-        ${s.meta.lobbyOpen ? '<button class="btn btn-dark btn-sm" data-action="edit">✏️ Name, Selfie oder Team ändern</button>' : ''}
+        ${s.meta.lobbyOpen ? '<button class="btn btn-dark btn-sm" data-action="edit">✏️ Name oder Selfie ändern</button>' : ''}
       </div>`);
   }
 }
@@ -232,13 +231,6 @@ function centerCard(icon, title, text) {
 
 /* ---------- Beitreten ---------- */
 function joinScreen(s, me) {
-  const teams = sortedTeams(s.teams);
-  if (!draft.teamId && teams.length) {
-    // Vorschlag: Team mit den wenigsten Mitgliedern
-    const counts = teams.map((t) => [t.id, playerList(s.players, t.id).length]);
-    counts.sort((a, b) => a[1] - b[1]);
-    draft.teamId = counts[0][0];
-  }
   return `
     <form class="p-card panel p-join" autocomplete="off">
       <div class="script gold-text p-title">${me ? 'Profil ändern' : 'Willkommen!'}</div>
@@ -258,14 +250,7 @@ function joinScreen(s, me) {
           <p class="p-selfie-note">Tipp: Handy auf Armlänge halten, dann wirkt das Gesicht nicht verzerrt. Wird nur für diesen Abend gespeichert.</p>
         </div>
       </div>
-      <div class="label p-label">Dein Team</div>
-      <div class="p-teams">
-        ${teams.map((t) => {
-          const n = playerList(s.players, t.id).filter((p) => p.approved).length;
-          return `<button type="button" class="p-teambtn ${draft.teamId === t.id ? 'is-on' : ''}" style="--team:${teamColor(t)}" data-action="team" data-team="${t.id}">
-            <span class="team-swatch"></span><span class="p-teambtn-name">${esc(t.name)}</span><span class="p-teambtn-n">${n}</span></button>`;
-        }).join('')}
-      </div>
+      <p class="p-hint">🧭 Dein Team teilt dir gleich die Moderation zu.</p>
       <button type="submit" class="btn btn-lg btn-block btn-red">${me ? 'Speichern' : '🎉 Mitspielen!'}</button>
       ${me ? '<button type="button" class="btn btn-dark btn-sm btn-block" data-action="cancelEdit">Abbrechen</button>' : ''}
     </form>`;

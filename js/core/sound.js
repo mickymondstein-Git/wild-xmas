@@ -9,7 +9,7 @@
    die TV-Ansicht unlockAudio() beim Klick auf „Ton an“ auf.
    ===================================================================== */
 
-import { SOUND_FILES, LOBBY_MUSIC } from '../config.js';
+import { SOUND_FILES, LOBBY_MUSIC, CEREMONY_MUSIC } from '../config.js';
 
 let ctx = null;
 const files = {};
@@ -76,7 +76,7 @@ function applyMusic() {
     music.preload = 'auto';
     music.volume = 0;
   }
-  if (musicWanted && !musicMuted) {
+  if (musicWanted && !musicMuted && !anthem) {
     if (music.paused) music.play().catch(() => {});   // klappt erst nach „Ton an“
     fadeTo(LOBBY_MUSIC.volume ?? 0.5, 1500);
   } else if (!music.paused) {
@@ -84,10 +84,42 @@ function applyMusic() {
   }
 }
 
+/* ---------- Siegerhymne (Siegerehrung) ---------- */
+let anthem = null;
+
+/** Hymne einmal abspielen; die Startseiten-Musik pausiert solange. Fallback: Fanfare. */
+export function playAnthem() {
+  if (anthem) return;
+  if (!CEREMONY_MUSIC?.file || musicMuted) { play('fanfare'); return; }
+  const a = new Audio(encodeURI(CEREMONY_MUSIC.file));
+  a.volume = CEREMONY_MUSIC.volume ?? 0.9;
+  anthem = a;
+  applyMusic();                       // Hintergrundmusik ausblenden
+  const done = () => { if (anthem === a) { anthem = null; applyMusic(); } };
+  a.addEventListener('ended', done);
+  a.addEventListener('error', () => { done(); play('fanfare'); });
+  a.play().catch(() => { done(); play('fanfare'); });
+}
+
+/** Hymne sanft ausblenden (z. B. „Zurück ins Spiel“). */
+export function stopAnthem() {
+  const a = anthem;
+  if (!a) return;
+  anthem = null;
+  const v0 = a.volume;
+  const t0 = performance.now();
+  const iv = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / 1200);
+    a.volume = v0 * (1 - k);
+    if (k >= 1) { clearInterval(iv); a.pause(); }
+  }, 50);
+  applyMusic();
+}
+
 /** Startseiten-Musik an/aus (z. B. je nach sichtbarer Ebene). */
 export function lobbyMusic(on) { musicWanted = on; applyMusic(); }
 /** Musik stumm schalten/wieder an; liefert den neuen Zustand (true = stumm). */
-export function toggleMusicMute() { musicMuted = !musicMuted; applyMusic(); return musicMuted; }
+export function toggleMusicMute() { musicMuted = !musicMuted; if (musicMuted) stopAnthem(); applyMusic(); return musicMuted; }
 export const hasMusic = () => !!LOBBY_MUSIC?.file;
 
 /* ---------- Platzhalter-Klänge ---------- */

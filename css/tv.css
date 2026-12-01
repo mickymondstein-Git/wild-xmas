@@ -531,7 +531,7 @@ html, body.tv {
   text-align: center;
 }
 .end-kicker { position: relative; font-size: 34px; color: var(--gold-100); text-shadow: 0 3px 10px #000; }
-.end-title { position: relative; font-size: 150px; line-height: 1; animation: zoom-in .9s cubic-bezier(.2, 1.4, .4, 1); }
+.end-title { position: relative; font-size: 130px; line-height: 1; animation: zoom-in .9s cubic-bezier(.2, 1.4, .4, 1); }
 .end-champ {
   position: relative;
   padding: 18px 60px 24px;
@@ -543,20 +543,52 @@ html, body.tv {
 .end-champ-kicker { font-size: 34px; color: var(--gold-200); }
 .end-champ-name { font-size: 92px; line-height: 1.1; color: #fff; filter: drop-shadow(0 0 22px var(--team)) drop-shadow(0 4px 8px rgba(0, 0, 0, .7)); }
 .end-faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 10px; font-size: 30px; }
-.end-rank { position: relative; display: grid; gap: 10px; min-width: 780px; }
-.end-row {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 10px 28px;
-  border-radius: 16px;
-  background: rgba(0, 0, 0, .38);
-  box-shadow: inset 8px 0 0 var(--team);
-  font: 700 38px/1.2 var(--font-body);
-  color: var(--ink-1, #fff);
+/* Podest */
+.end-podium { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 18px; }
+.end-step { display: grid; justify-items: center; gap: 4px; width: 380px; animation: end-rise .9s cubic-bezier(.2, 1.3, .4, 1) var(--d, 0s) both; }
+.end-step-name { max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; font: 800 32px/1.1 var(--font-body); color: #fff; text-shadow: 0 3px 8px #000; }
+.end-step-pts { font: 400 34px/1 var(--font-script); color: var(--gold-100); }
+.end-step-block {
+  display: grid; place-items: start center;
+  width: 100%;
+  padding-top: 10px;
+  border-radius: 18px 18px 6px 6px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--team) 70%, #fff 10%), color-mix(in srgb, var(--team) 40%, #160104));
+  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .25), 0 0 50px color-mix(in srgb, var(--team) 45%, transparent);
+  font: 400 84px/1 var(--font-script);
+  color: #fff;
+  text-shadow: 0 4px 10px rgba(0, 0, 0, .6);
 }
-.end-rank.is-many .end-row { font-size: 30px; padding: 6px 24px; }
-.end-place { font-family: var(--font-script); color: var(--gold-200); min-width: 56px; text-align: left; }
-.end-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.end-pts { margin-left: auto; padding-left: 30px; font-family: var(--font-script); color: var(--gold-100); white-space: nowrap; }
+.end-step.is-p1 .end-step-block { height: 210px; box-shadow: inset 0 0 0 5px var(--gold-300, #f0c95c), 0 0 70px rgba(245, 192, 66, .6); }
+.end-step.is-p1 .end-step-name { font-size: 38px; }
+.end-step.is-p2 .end-step-block { height: 150px; }
+.end-step.is-p3 .end-step-block { height: 105px; font-size: 66px; }
+@keyframes end-rise { from { opacity: 0; transform: translateY(120px); } }
+.end-rest { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; }
+.end-row {
+  padding: 6px 22px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .4);
+  box-shadow: inset 6px 0 0 var(--team);
+  font: 700 30px/1.2 var(--font-body);
+  color: #fff;
+}
+.end-row b { font-family: var(--font-script); font-weight: 400; color: var(--gold-200); }
+
+/* Konfetti */
+.confetto {
+  position: absolute;
+  top: -40px;
+  height: 18px;
+  border-radius: 3px;
+  opacity: .9;
+  pointer-events: none;
+  animation: confetto-fall linear infinite;
+}
+.confetto:nth-child(3n) { height: 10px; border-radius: 50%; }
+@keyframes confetto-fall {
+  0% { transform: translate3d(0, -60px, 0) rotate(0deg); }
+  50% { transform: translate3d(40px, 540px, 0) rotate(360deg) rotateY(180deg); }
+  100% { transform: translate3d(-30px, 1150px, 0) rotate(720deg) rotateY(360deg); }
+}
 .end-foot { position: relative; font-size: 32px; color: var(--ink-2); }

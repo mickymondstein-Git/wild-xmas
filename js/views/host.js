@@ -235,6 +235,7 @@ function buildRoomUI(store, id) {
       return A.setTeamColor(api, id, d.team, TEAM_COLORS[(i + 1) % TEAM_COLORS.length].hex);
     },
     approve: (d) => A.approvePlayer(api, id, d.uid),
+    assign: (d) => A.movePlayer(api, id, d.uid, d.team).catch((err) => toast(fehlertext(err), 'bad')),
     kick: async (d) => {
       const p = S().players[d.uid];
       if (!(await confirmDialog('Spieler entfernen?', `${p?.name || 'Diese Person'} wird aus dem Raum entfernt (kann sich neu anmelden).`, 'Entfernen', 'btn-red'))) return;
@@ -334,16 +335,16 @@ function buildRoomUI(store, id) {
     },
     endEvening: async () => {
       const running = !!S().game;
-      if (!(await confirmDialog('Abend beenden?',
-        `Der Fernseher zeigt den Endstand mit dem Siegerteam, die Handys verabschieden sich und die Lobby wird geschlossen.${running ? ' Das laufende Spiel wird OHNE Wertung abgebrochen.' : ''} Punkte und Selfies bleiben erhalten – du kannst den Abend wieder öffnen.`,
-        'Abend beenden', 'btn-red'))) return;
+      if (!(await confirmDialog('Siegerehrung starten?',
+        `Der Fernseher feiert das Siegerteam mit Podest, Konfetti und Siegerhymne, die Handys verabschieden sich und die Lobby wird geschlossen.${running ? ' Das laufende Spiel wird OHNE Wertung abgebrochen.' : ''} Punkte und Selfies bleiben erhalten – mit „↩ Zurück ins Spiel“ geht es danach weiter.`,
+        '🏆 Siegerehrung', 'btn-red'))) return;
       await A.endEvening(api, id);
       tab = 'control'; localStorage.setItem('wx-host-tab', tab);
-      toast('Der Abend ist beendet. Gute Nacht! 🌙', 'ok');
+      toast('Siegerehrung läuft! 🏆', 'ok');
     },
     reopenEvening: async () => {
       await A.reopenEvening(api, id);
-      toast('Der Abend ist wieder geöffnet.', 'ok');
+      toast('Zurück im Spiel.', 'ok');
     },
     newEvening: () => { location.href = 'host.html'; },
     demoReset: async () => {
@@ -482,11 +483,30 @@ function buildRoomUI(store, id) {
           <button class="btn btn-dark" data-action="shuffle">🎲 Zufällig verteilen</button>
           ${pending.length ? `<button class="btn" data-action="tab" data-tab="teams">✋ Freigaben (${pending.length})</button>` : ''}
         </div>
+        ${unassigned(s)}
         <hr class="divider-gold">
         ${teamOverview(s)}
         <hr class="divider-gold">
         <button class="btn btn-lg btn-block btn-green" data-action="view" data-view="hub">Weiter zur Hauptseite ▶</button>
       </div>`);
+  }
+
+  /** Gäste ohne Team – mit einem Tipp aufs Team zuteilen. */
+  function unassigned(s) {
+    const list = playerList(s.players).filter((p) => p.approved && (!p.teamId || !s.teams[p.teamId]));
+    if (!list.length) return '';
+    const teams = sortedTeams(s.teams);
+    return `
+      <div class="h-assign">
+        <h3 class="label gold-text h-h3">🧭 Noch ohne Team (${list.length}) – antippen, wohin</h3>
+        ${list.map((p) => `
+          <div class="h-assign-row">
+            <span class="h-player-name">${face(s.photos[p.uid], p.emoji, 'face-md')} ${esc(p.name)}</span>
+            <span class="h-assign-btns">${teams.map((t) => `
+              <button class="btn btn-sm h-assign-btn" style="--team:${teamColor(t)}" data-action="assign" data-uid="${p.uid}" data-team="${t.id}">
+                <span class="team-swatch"></span> ${esc(t.name)}</button>`).join('')}</span>
+          </div>`).join('')}
+      </div>`;
   }
 
   function teamOverview(s) {
@@ -544,7 +564,7 @@ function buildRoomUI(store, id) {
       </div>
       <div class="h-actions">
         <button class="btn btn-dark" data-action="view" data-view="lobby">◀ Zurück zur Lobby</button>
-        <button class="btn btn-red" data-action="endEvening">🏁 Abend beenden</button>
+        <button class="btn btn-red" data-action="endEvening">🏆 Siegerehrung</button>
       </div>`);
   }
 
@@ -554,13 +574,13 @@ function buildRoomUI(store, id) {
     const photos = Object.keys(s.photos).length;
     patch($('.ctl-ended', root), `
       <div class="panel h-card">
-        <h2 class="script gold-text h-title">🌙 Der Abend ist beendet</h2>
-        <p>Der Fernseher zeigt den Endstand, die Handys verabschieden sich.</p>
+        <h2 class="script gold-text h-title">🏆 Siegerehrung</h2>
+        <p>Der Fernseher feiert das Siegerteam, die Handys verabschieden sich. Wollt ihr doch weiterspielen: „↩ Zurück ins Spiel“.</p>
         <div class="h-end-rank">
           ${rk.map((t) => `<div class="h-end-row" style="--team:${teamColor(t)}"><b>${t.place}.</b> <span class="team-swatch"></span> ${esc(t.name)} <span class="muted">· ${t.points} ${t.points === 1 ? 'Punkt' : 'Punkte'}</span></div>`).join('')}
         </div>
         <div class="h-actions">
-          <button class="btn" data-action="reopenEvening">↩ Abend wieder öffnen</button>
+          <button class="btn" data-action="reopenEvening">↩ Zurück ins Spiel</button>
           ${photos ? `<button class="btn btn-dark" data-action="clearPhotos">🗑 Alle Selfies löschen (${photos})</button>` : ''}
           <button class="btn btn-dark" data-action="newEvening">＋ Neuen Abend anlegen</button>
         </div>
@@ -656,6 +676,11 @@ function buildRoomUI(store, id) {
         </div>` : ''}
 
       <div class="h-teamcards">
+        ${noTeam.length ? `
+          <div class="panel h-teamcard" style="--team:#8a7a60">
+            <div class="h-teamcard-head"><b>Ohne Team</b></div>
+            <div class="h-players">${noTeam.map(playerRow).join('')}</div>
+          </div>` : ''}
         ${teams.map((t) => {
           const members = playerList(s.players, t.id).filter((p) => p.approved);
           return `
@@ -669,11 +694,7 @@ function buildRoomUI(store, id) {
               <div class="h-players">${members.map(playerRow).join('') || '<p class="muted small">Noch niemand in diesem Team.</p>'}</div>
             </div>`;
         }).join('')}
-        ${noTeam.length ? `
-          <div class="panel h-teamcard" style="--team:#8a7a60">
-            <div class="h-teamcard-head"><b>Ohne Team</b></div>
-            <div class="h-players">${noTeam.map(playerRow).join('')}</div>
-          </div>` : ''}
+
       </div>`);
   }
 
@@ -814,8 +835,8 @@ function buildRoomUI(store, id) {
           ${isActive ? '' : '<button class="btn" data-action="makeActive">Als aktiven Raum festlegen</button>'}
           ${Object.keys(s.photos).length ? `<button class="btn btn-dark" data-action="clearPhotos">🗑 Alle Selfies löschen (${Object.keys(s.photos).length})</button>` : ''}
           ${s.meta.view === 'ended'
-            ? '<button class="btn" data-action="reopenEvening">↩ Abend wieder öffnen</button>'
-            : '<button class="btn btn-red" data-action="endEvening">🏁 Abend beenden</button>'}
+            ? '<button class="btn" data-action="reopenEvening">↩ Zurück ins Spiel</button>'
+            : '<button class="btn btn-red" data-action="endEvening">🏆 Siegerehrung</button>'}
           <button class="btn btn-dark" data-action="newEvening">＋ Neuen Abend anlegen</button>
           ${isDemo ? '<button class="btn btn-red" data-action="demoReset">Demo zurücksetzen</button>' : ''}
         </div>
