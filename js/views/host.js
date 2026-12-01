@@ -535,7 +535,7 @@ function buildRoomUI(store, id) {
                 <span class="h-game-icon">${esc(g.icon)}</span>
                 <div class="h-game-text">
                   <b>${esc(g.title)}</b> ${count ? `<span class="h-pill ok">✓ ${count}× gespielt</span>` : ''}
-                  <div class="muted small">${own?.length ? `Eigene Inhalte: ${esc(g.contentLabel(own.length))}` : 'Beispielinhalte (eigene unter ⚙️ Raum → Inhalte)'}</div>
+                  <div class="muted small">${g.noContent ? 'Ohne Inhalte – läuft live im Raum' : own?.length ? `Eigene Inhalte: ${esc(g.contentLabel(own.length))}` : 'Beispielinhalte (eigene unter ⚙️ Raum → Inhalte)'}</div>
                 </div>
                 <button class="btn" data-action="startGame" data-game="${g.id}">Starten</button>
               </div>`;
@@ -790,7 +790,7 @@ function buildRoomUI(store, id) {
         <label class="btn btn-block h-upload">📂 JSON-Datei hochladen
           <input type="file" id="contentFile" accept=".json,application/json" hidden></label>
         <div class="h-gamelist">
-          ${GAMES.map((g) => {
+          ${GAMES.filter((g) => !g.noContent).map((g) => {
             const own = A.contentItems(s, g.id);
             return `
               <div class="h-game">

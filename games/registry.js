@@ -9,6 +9,7 @@
 
 import bildHaeppchen from './bild-haeppchen/index.js';
 import buzzerQuiz from './buzzer-quiz/index.js';
+import doppelpack from './doppelpack/index.js';
 import pokerFace from './poker-face/index.js';
 import rankingDuell from './ranking-duell/index.js';
 import refrain from './refrain/index.js';
@@ -18,6 +19,7 @@ export const GAMES = [
   pokerFace,
   refrain,
   rankingDuell,
+  doppelpack,
   buzzerQuiz,     // klassisches Quiz – in der Hinterhand
 ];
 

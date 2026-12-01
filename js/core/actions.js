@@ -177,11 +177,14 @@ export async function startGame(api, state, gameId) {
   if (!game) throw new Error('Unbekanntes Spiel');
   let content = contentItems(state, gameId);
   let source = 'upload';
-  if (!content || !content.length) {
+  if (game.noContent) {
+    content = [];                 // Spiel ohne Fragen/Bilder (läuft live im Raum)
+    source = 'ohne';
+  } else if (!content || !content.length) {
     content = await loadSample(game);
     source = 'beispiel';
   }
-  if (!content.length) throw new Error('Keine Inhalte für dieses Spiel vorhanden.');
+  if (!content.length && !game.noContent) throw new Error('Keine Inhalte für dieses Spiel vorhanden.');
 
   const { public: pub = {}, hostOnly = {} } = game.setup({ content, state });
   const roundScores = {};
