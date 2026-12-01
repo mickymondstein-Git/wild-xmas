@@ -1,11 +1,11 @@
 /* =====================================================================
    Funkstille – TV
-   Welches Team ist dran, Themengebiet, große Uhr (2:00 abwärts),
+   Modus der Runde (🍾 Korken / 🤫 Pantomime), welches Team ist dran, Themengebiet, große Uhr (2:00 abwärts),
    erratene Begriffe als Chips. Nach jedem Treffer: „Nächste Person!“.
    Der aktuelle Begriff erscheint NIE auf dem TV.
    ===================================================================== */
 
-import { TURN_MS, kat } from './index.js';
+import { TURN_MS, kat, modus } from './index.js';
 import { elapsed, fmt } from '../../js/core/live-game.js';
 
 export default function mount(el, ctx) {
@@ -69,18 +69,19 @@ export default function mount(el, ctx) {
 
     const tbTeams = ctx.teams().filter((t) => (!g.tiebreakTeams || g.tiebreakTeams[t.id]) && ctx.players(t.id).length);
     const total = (g.rounds || 2) * tbTeams.length;
-    patch($('.pm-top'), g.step === 'idle' ? '' : `Runde ${(g.round || 0) + 1} · Zug ${(g.turn || 0) + 1} / ${total}`);
+    const m = modus(g.round);
+    patch($('.pm-top'), g.step === 'idle' ? '' : `${m.icon} ${m.label} · Zug ${(g.turn || 0) + 1} / ${total}`);
 
     let stage;
     if (g.step === 'idle') {
-      stage = '<div class="pm-idle">🤫</div><div class="pm-idle-text">Psst … gleich geht’s los.</div>';
+      stage = '<div class="pm-idle">🍾🤫</div><div class="pm-idle-text">Runde 1 mit Korken, Runde 2 ohne Worte.</div>';
     } else {
-      const label = g.step === 'ready' ? 'macht sich bereit …' : g.step === 'play' ? 'ist dran – kein Wort!' : `${(g.guessed || []).length} erraten`;
+      const label = g.step === 'ready' ? `macht sich bereit … ${m.id === 'korken' ? 'Korken rein!' : 'Psst!'}` : g.step === 'play' ? `ist dran – ${m.tv}` : `${(g.guessed || []).length} erraten`;
       stage = `<div class="pm-actor" style="--team:${color}" key="${g.turn}">
-        <span class="pm-face">🎭</span>
+        <span class="pm-face">${m.icon}</span>
         <div><div class="pm-name">${esc(team?.name || '')}</div>
           <div class="pm-team"><span class="pm-label">${esc(label)}</span></div></div>
-        ${g.step === 'play' ? '<span class="pm-shh">🤐</span>' : ''}
+        ${g.step === 'play' && m.id === 'pantomime' ? '<span class="pm-shh">🤐</span>' : ''}
       </div>
       ${g.step === 'play' && kat(g.kategorie) ? `<div class="pm-kat" key="${esc(g.kategorie)}">${kat(g.kategorie).icon} ${esc(kat(g.kategorie).label)}</div>` : ''}`;
     }

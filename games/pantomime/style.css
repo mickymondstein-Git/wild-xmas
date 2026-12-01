@@ -98,6 +98,7 @@
 .pm-h-next { font: 900 1.6rem/1.2 var(--font-body); color: var(--team); margin: 6px 0 10px; }
 .pm-h-actors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 12px; }
 .pm-h-actors .face-sm { vertical-align: middle; }
+.pm-h-mode { padding: 8px 12px; margin: 0 0 12px; border-radius: var(--r-md); background: rgba(245,192,66,.12); box-shadow: inset 0 0 0 2px var(--gold-300, #f0c95c); }
 .pm-h-result { padding: 12px 14px; border-radius: var(--r-md); box-shadow: inset 0 0 0 3px var(--team); margin-bottom: 14px; font-size: 1.2rem; }
 .pm-h-result .btn { margin: 6px 6px 0 0; }
 .pm-h-done { font-size: 1.2rem; }

@@ -1,8 +1,11 @@
 /* =====================================================================
-   Spielmodul: FUNKSTILLE 🤫  (Arbeitstitel – Pantomime)
+   Spielmodul: FUNKSTILLE 🤫  (Arbeitstitel – Korken & Pantomime)
    ---------------------------------------------------------------------
-   Ein Team ist 2 Minuten dran: Eine Person stellt einen Begriff
-   pantomimisch dar, der Rest rät. Nach jedem Treffer stellt die
+   Ein Team ist 2 Minuten dran: Eine Person erklärt bzw. stellt einen
+   Begriff dar, der Rest rät. Der Modus wechselt je Runde (MODI):
+     Runde 1 🍾 Korken    – Korken im Mund, NUR Worte, keine Gesten
+     Runde 2 🤫 Pantomime – kein Wort, nur darstellen
+   (Zusatzrunden wechseln weiter ab.) Die Begriffe passen für beides. Nach jedem Treffer stellt die
    NÄCHSTE Person dar (das Team wechselt selbst durch).
    Die Begriffe stehen NUR auf dem Tablet der Moderation (gedrückt halten zum Anzeigen) – die
    Moderation zeigt sie der Person, die dran ist.
@@ -51,6 +54,14 @@ function katId(v) {
   if (s.startsWith('song') || s.startsWith('lied') || s.startsWith('musik')) return 'song';
   return '';
 }
+/** Modus je Runde: gerade Runden (1., 3. …) Korken, ungerade Pantomime. */
+export const MODI = [
+  { id: 'korken', icon: '🍾', label: 'Korken-Runde', tv: 'Korken rein – nur Worte!',
+    rule: 'Korken in den Mund und den Begriff nur mit Worten erklären – keine Gesten. Der Begriff und Teile davon sind tabu.' },
+  { id: 'pantomime', icon: '🤫', label: 'Pantomime-Runde', tv: 'kein Wort – nur darstellen!',
+    rule: 'Den Begriff nur pantomimisch darstellen – kein Wort, keine Geräusche.' },
+];
+export const modus = (round) => MODI[(Number(round) || 0) % MODI.length];
 export const TURN_MS = 120000;
 export const ROUNDS = 2;
 
@@ -68,7 +79,7 @@ export default {
   title: 'Funkstille',
   icon: '🤫',
   wheelLabel: 'Funkstille',
-  rules: 'Pantomime: Ein Team ist 2 Minuten dran, nach jedem erratenen Begriff stellt die nächste Person dar. Begriffe (Filmtitel, Prominente, Sprichwörter & Redewendungen, Songtitel – das Gebiet steht auf dem TV). Die Begriffe siehst nur du am Tablet (gedrückt halten) – zeig sie der Person. ✓ Erraten = +1 und nächster Begriff, ⏭ Überspringen = nächster ohne Punkt. Jedes Team ist zweimal dran.',
+  rules: 'Runde 1 Korken (Korken im Mund, nur Worte, keine Gesten), Runde 2 Pantomime (kein Wort). Ein Team ist 2 Minuten dran, nach jedem erratenen Begriff ist die nächste Person dran. Begriffe (Filmtitel, Prominente, Sprichwörter & Redewendungen, Songtitel – das Gebiet steht auf dem TV). Die Begriffe siehst nur du am Tablet (gedrückt halten) – zeig sie der Person. ✓ Erraten = +1 und nächster Begriff, ⏭ Überspringen = nächster ohne Punkt. Jedes Team ist zweimal dran.',
   styles: new URL('./style.css', import.meta.url).href,
   sample: new URL('./beispiel.json', import.meta.url).href,
   contentEditLabel: '✏️ Begriffe bearbeiten',

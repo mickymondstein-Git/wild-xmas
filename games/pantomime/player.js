@@ -5,7 +5,7 @@
    Der Begriff steht NIE auf dem Handy.
    ===================================================================== */
 
-import { kat } from './index.js';
+import { kat, modus } from './index.js';
 
 export default function mount(el, ctx) {
   const { esc, patch, vibrate } = ctx.ui;
@@ -27,11 +27,12 @@ export default function mount(el, ctx) {
     else if (g.team === me.teamId) {
       if (buzzedFor !== g.turn && g.step === 'ready') { buzzedFor = g.turn; vibrate([80, 60, 80]); }
       const k = g.step === 'play' ? kat(g.kategorie) : null;
-      icon = g.step === 'over' ? '⏱' : '🎭';
+      const m = modus(g.round);
+      icon = g.step === 'over' ? '⏱' : m.icon;
       status = g.step === 'over' ? `${(g.guessed || []).length} erraten!` : g.step === 'play' ? 'Euer Team ist dran!' : 'Gleich seid ihr dran!';
       hint = g.step === 'over' ? 'Zeit um.'
-        : g.step === 'ready' ? 'Die erste Person holt sich den Begriff bei der Moderation. Kein Wort, keine Geräusche!'
-        : `${k ? `${k.icon} ${k.label} · ` : ''}Erraten? Dann stellt die nächste Person dar und holt sich den neuen Begriff bei der Moderation.`;
+        : g.step === 'ready' ? `${m.label}: ${m.rule} Die erste Person holt sich den Begriff bei der Moderation.`
+        : `${k ? `${k.icon} ${k.label} · ` : ''}${m.id === 'korken' ? 'Nur Worte, keine Gesten! ' : 'Kein Wort! '}Erraten? Dann ist die nächste Person dran und holt sich den neuen Begriff bei der Moderation.`;
     } else {
       icon = '👀';
       status = 'Zuschauen';

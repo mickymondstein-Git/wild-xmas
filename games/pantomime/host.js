@@ -5,7 +5,7 @@
    dar – das regelt das Team selbst) / ⏭ Überspringen → Zeit um → nächstes Team.
    ===================================================================== */
 
-import { TURN_MS, kat } from './index.js';
+import { TURN_MS, kat, modus } from './index.js';
 import { elapsed, fmt } from '../../js/core/live-game.js';
 
 export default function mount(el, ctx) {
@@ -150,7 +150,7 @@ export default function mount(el, ctx) {
     const termCard = (hint) => `
       ${k ? `<div class="pm-h-kat">${k.icon} ${esc(k.label)} <span class="muted small">(steht auf dem TV)</span></div>` : ''}
       <div class="pm-term ${isOpen ? 'is-open' : ''}" role="button" aria-label="Gedrückt halten zum Anzeigen">
-        <div class="pm-term-back">🤫 ${esc(hint)}</div>
+        <div class="pm-term-back">👆 ${esc(hint)}</div>
         <div class="pm-term-front">${k ? `<span class="pm-term-kat">${k.icon} ${esc(k.label)}</span>` : ''}${current ? esc(current) : '– keine Begriffe mehr –'}</div>
       </div>`;
     const guessedList = (g.guessed || []).length
@@ -169,7 +169,7 @@ export default function mount(el, ctx) {
             ${guessedList}
             ${current && (g.guessed || []).slice(-1)[0] !== current ? `<button class="btn btn-sm btn-green" data-action="hit" ${dis}>✓ „${esc(current)}“ doch noch erraten</button>` : ''}
             ${lastUndo ? '<button class="btn btn-sm btn-dark" data-action="undoHit">↩ Letztes Erraten zurück</button>' : ''}
-          </div>` : '<p class="pm-h-intro">Jedes Team ist zweimal dran, jeweils 2 Minuten. Nach jedem erratenen Begriff stellt die nächste Person des Teams dar. Die Begriffe siehst nur du.</p>'}
+          </div>` : '<p class="pm-h-intro">Jedes Team ist zweimal dran, jeweils 2 Minuten: Runde 1 🍾 Korken (nur Worte), Runde 2 🤫 Pantomime. Nach jedem erratenen Begriff ist die nächste Person des Teams dran. Die Begriffe siehst nur du.</p>'}
         ${doneAll ? `
           <p class="pm-h-done">🏁 Alle Runden gespielt. Jetzt unten „Spiel beenden &amp; werten“ – oder:</p>
           <button class="btn btn-dark" data-action="extraRound" ${dis}>＋ Zusatzrunde</button>` : `
@@ -177,6 +177,7 @@ export default function mount(el, ctx) {
           <div class="pm-h-next" style="--team:${ctx.teamColor(p.team)}">
             <span class="pm-dot"></span>${esc(ctx.team(p.team)?.name || '')}
           </div>
+          <div class="pm-h-mode"><b>${modus(p.round).icon} ${esc(modus(p.round).label)}</b> – ${esc(modus(p.round).rule)}</div>
           <button class="btn btn-lg btn-block btn-green" data-action="ready" ${dis}>▶ ${esc(ctx.team(p.team)?.name || '')} ist dran</button>
           <p class="muted small">Noch ${termsLeft} ${termsLeft === 1 ? 'Begriff' : 'Begriffe'}${g.contentSource === 'beispiel' ? ' (Beispielbegriffe)' : ''}.</p>`}
       </div>`);
@@ -186,10 +187,10 @@ export default function mount(el, ctx) {
     // ---- Bereit / läuft ----
     const ms = left(t);
     patch(box, `<div class="panel h-card">
-      <div class="label muted">Zug ${(g.turn || 0) + 1} von ${total} · Runde ${(g.round || 0) + 1}</div>
+      <div class="label muted">Zug ${(g.turn || 0) + 1} von ${total} · Runde ${(g.round || 0) + 1} · ${modus(g.round).icon} ${esc(modus(g.round).label)}</div>
       <div class="pm-h-who" style="--team:${color}">
         <div><b><span class="pm-dot"></span>${esc(team?.name || '')}</b>
-          <div class="small muted">${(g.guessed || []).length ? `${(g.guessed || []).length} erraten – jetzt die nächste Person` : 'Erste Person holt sich den Begriff'}</div></div>
+          <div class="small muted">${(g.guessed || []).length ? `${(g.guessed || []).length} erraten – jetzt die nächste Person` : `Erste Person holt sich den Begriff${modus(g.round).id === 'korken' ? ' – Korken rein!' : ''}`}</div></div>
         <span class="pm-h-clock ${t.running ? 'is-running' : ''} ${ms <= 10000 ? 'is-last' : ''}">${fmt(ms)}</span>
       </div>
       ${g.step === 'ready' ? `
