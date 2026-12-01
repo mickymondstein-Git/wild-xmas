@@ -197,8 +197,8 @@ Mit **Firebase** (nach Schritt 2–6):
    - **🚇 Mind the Gap** (intern `refrain`, Arbeitstitel): Wer dran ist, bekommt **vier Songs** aufs Handy und wählt einen. Du startest den Song, er läuft auf dem TV und wird kurz vor dem Refrain stumm. Die Person drückt am Handy genau dann, wenn der Refrain einsetzen würde. Danach läuft der Song an der Stelle weiter, eine Zeitleiste zeigt Stummschaltung, Druck und Refrain. Pro Runde spielt je eine Person pro Team, die genaueste holt +1. Wichtig: Am TV einmal klicken („Ton an“), sonst bleibt es stumm.
    - **🔐 Top Secret** (intern `ranking-duell`, Arbeitstitel): Zwei Teams, eine Rangliste mit 3–8 Plätzen (z. B. „Top 6: Bond-Darsteller nach Anzahl Filme“), auf dem TV verdeckt. **Duell:** Je eine Person pro Team hat den Buzzer frei (reihum wechselnd). Wer zuerst drückt, antwortet; du tippst die passende Zeile an oder **❌ Falsch**. Platz 1 (bei Gleichstand jeder Platz 1) holt das Team sofort ans Spiel. Sonst darf die andere Person kontern und braucht einen **höheren** Platz (war die erste Antwort falsch, reicht jede richtige). Liegen beide daneben, kommt automatisch das nächste Paar. **Spielen:** Das Team antwortet reihum, du wertest jede Antwort. **Klauen:** Nach drei ❌ darf das andere Team nach Absprache **eine** Antwort nennen – richtig, dann bekommt es alle Punkte der Runde. Punkte: 1 pro gefundene Antwort (auch die aus dem Duell). Danach deckst du die fehlenden Antworten nacheinander auf und startest die nächste Frage. **↩ Rückgängig** nimmt den letzten Schritt zurück (auch vergebene Punkte). Gibt es mehr als zwei Teams, wählst du vor jeder Frage, welche zwei spielen.
    - **🤝 Doppelpack** (intern `doppelpack`, Arbeitstitel): läuft im Raum, nicht am Bildschirm. Je zwei Personen binden mit je einer Hand gemeinsam eine Schleife. Du erklärst die Regeln live. Der TV zeigt eine Schleifen-Animation.
-   - **🍬 Luftbrücke** (intern `luftbruecke`, Arbeitstitel): läuft im Raum. Die Teams transportieren Schoko-Linsen mit dem Strohhalm. Der TV zeigt einen Strohhalm, der Linsen von Schale zu Schale trägt.
-   - **🤫 Funkstille** (intern `pantomime`, Arbeitstitel): Pantomime. Reihum stellt je eine Person eines Teams **2 Minuten** lang Begriffe dar, das eigene Team rät. Jedes Team ist **zweimal** dran (mit wechselnden Personen; die vorgeschlagene Person kannst du vor dem Start tauschen). Die Begriffe stehen **nur auf deinem Tablet** – gedrückt halten, der Person zeigen. **▶ 2:00 starten**, dann **✓ Erraten** (+1, nächster Begriff) oder **⏭ Überspringen**. Erratene Begriffe erscheinen danach auf dem TV. Nach 2:00 endet der Zug von selbst („doch noch erraten“ ist danach noch möglich). Danach schlägt die App das nächste Team vor; sind alle Runden gespielt, „Spiel beenden & werten“ oder ＋ Zusatzrunde.
+   - **🍬 Luftbrücke** (intern `luftbruecke`, Arbeitstitel): läuft im Raum. **Alle Teams gleichzeitig** transportieren **2 Minuten** lang Schoko-Linsen mit dem Strohhalm (der 2:00-Countdown ist voreingestellt). Danach zählst du und tippst pro Team die **Anzahl** ein – das ist direkt der Spielstand, wer am meisten hat, gewinnt. Der TV zeigt einen Strohhalm, der Linsen von Schale zu Schale trägt.
+   - **🤫 Funkstille** (intern `pantomime`, Arbeitstitel): Pantomime. Reihum stellt je eine Person eines Teams **2 Minuten** lang Begriffe aus **vier Themengebieten** dar (🎬 Filmtitel, ⭐ Prominente, 💬 Sprichwörter & Redewendungen, 🎵 Songtitel – gemischt gezogen, das Gebiet steht groß auf dem TV), das eigene Team rät. Jedes Team ist **zweimal** dran (mit wechselnden Personen; die vorgeschlagene Person kannst du vor dem Start tauschen). Die Begriffe stehen **nur auf deinem Tablet** – gedrückt halten, der Person zeigen. **▶ 2:00 starten**, dann **✓ Erraten** (+1, nächster Begriff) oder **⏭ Überspringen**. Erratene Begriffe erscheinen danach auf dem TV. Nach 2:00 endet der Zug von selbst („doch noch erraten“ ist danach noch möglich). Danach schlägt die App das nächste Team vor; sind alle Runden gespielt, „Spiel beenden & werten“ oder ＋ Zusatzrunde.
    - **Für beide Live-Spiele** (gemeinsamer Baustein `js/core/live-game.js`): Du erklärst die Regeln live. Am Tablet wählst du ⏱ Stoppuhr oder ⏳ Countdown (0:30 bis 2:00) – die Uhr erscheint groß auf dem TV, die letzten 5 Sekunden ticken, bei 0 kommt „ZEIT!“. Punkte vergibst du mit −/+. Keine Inhalte nötig.
    - Der **Moderator** auf dem TV reagiert mit: Spannung beim Buzz, Jubel bei richtig, Kopfschütteln bei falsch.
 7. **Korrekturen** machst du jederzeit unter 🏆 **Punkte**, mit −/+ oder indem du eine Wertung löschst.
@@ -224,7 +224,7 @@ Format: **eine** JSON-Datei mit einem Abschnitt pro Spiel.
     { "frage": "…" }
   ],
   "pantomime": [
-    { "begriff": "Schneemann bauen" },
+    { "begriff": "Der weiße Hai", "kategorie": "film" },
     { "begriff": "…" }
   ]
 }
@@ -244,7 +244,7 @@ Ohne eigene Fotos spielt die App vier gezeichnete Beispielbilder.
 
 **Fragen für Poker Face:** ⚙️ **Raum → Inhalte → ✏️ Fragen bearbeiten**, eine Frage pro Zeile, dann 💾 Speichern.
 
-**Begriffe für Funkstille:** ⚙️ **Raum → Inhalte → ✏️ Begriffe bearbeiten**, ein Begriff pro Zeile, dann 💾 Speichern.
+**Begriffe für Funkstille:** ⚙️ **Raum → Inhalte → ✏️ Begriffe bearbeiten** – vier Felder (Filmtitel, Prominente, Sprichwörter & Redewendungen, Songtitel), ein Begriff pro Zeile, dann 💾 Speichern.
 
 **Fragen für Top Secret:** ⚙️ **Raum → Inhalte → ✏️ Fragen bearbeiten**. Ein Block pro Frage, dazwischen eine Leerzeile. Erste Zeile die Frage, darunter die Antworten mit Platz:
 

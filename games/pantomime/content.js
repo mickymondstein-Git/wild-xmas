@@ -1,40 +1,64 @@
 /* =====================================================================
    Funkstille – Begriffe bearbeiten (Moderation, ⚙️ Raum → Inhalte)
-   Ein Begriff pro Zeile. Gespeichert in library/pantomime – gilt für
-   jeden Abend, nur für die Moderation lesbar.
+   Vier Felder, eins pro Themengebiet, ein Begriff pro Zeile.
+   Gespeichert in library/pantomime als [{ begriff, kategorie }] – gilt
+   für jeden Abend, nur für die Moderation lesbar.
    ===================================================================== */
 
-const ID = 'pantomime';
+import { ID, KATEGORIEN } from './index.js';
+
+const PLACEHOLDER = {
+  film: 'Der weiße Hai',
+  promi: 'Albert Einstein',
+  spruch: 'Mit dem Kopf durch die Wand',
+  song: 'Atemlos durch die Nacht',
+};
 
 export default function mount(el, ctx) {
-  const { toast } = ctx.ui;
+  const { esc, toast } = ctx.ui;
   const cur = ctx.state.library?.[ID];
-  const list = Array.isArray(cur) ? cur : Object.values(cur || {});
+  const list = (Array.isArray(cur) ? cur : Object.values(cur || {})).filter(Boolean);
+  const loose = list.filter((b) => !KATEGORIEN.some((k) => k.id === b.kategorie));
   el.innerHTML = `
     <div class="pm-ce">
-      <p class="small">Ein Begriff pro Zeile. Gut sind Dinge, Tätigkeiten oder Filme, die man <b>ohne Worte</b> darstellen kann.
-        Die Reihenfolge im Spiel ist zufällig. Nur du siehst die Begriffe – nie der TV oder die Handys.</p>
-      <textarea class="pm-ce-text" rows="16" spellcheck="true" placeholder="Schneemann bauen"></textarea>
+      <p class="small">Ein Begriff pro Zeile, sortiert nach Themengebiet. Im Spiel wird über alle Gebiete gemischt gezogen;
+        das Gebiet steht groß auf dem TV, der Begriff nur auf deinem Tablet.</p>
+      ${KATEGORIEN.map((k) => `
+        <label class="pm-ce-kat">
+          <span class="pm-ce-head"><b>${k.icon} ${esc(k.label)}</b> <span class="small muted" data-count="${k.id}"></span></span>
+          <textarea class="pm-ce-text" data-kat="${k.id}" rows="6" spellcheck="true" placeholder="${esc(PLACEHOLDER[k.id])}"></textarea>
+        </label>`).join('')}
+      ${loose.length ? `<p class="small muted">${loose.length} ältere Begriffe ohne Themengebiet stehen unter Filmtitel – bitte verschieben.</p>` : ''}
       <div class="pm-ce-foot">
         <span class="small muted pm-ce-count"></span>
         <button class="btn btn-green pm-ce-save">💾 Speichern</button>
       </div>
     </div>`;
-  const ta = el.querySelector('.pm-ce-text');
-  const count = el.querySelector('.pm-ce-count');
-  ta.value = list.map((q) => q?.begriff || '').filter(Boolean).join('\n');
-  const lines = () => ta.value.split('\n')
-    .map((l) => l.replace(/^\s*(\d+[.)]|[-*•])\s*/, '').trim())   // „1.“ oder „- “ vorne weg
+  const areas = [...el.querySelectorAll('.pm-ce-text')];
+  for (const ta of areas) {
+    const k = ta.dataset.kat;
+    ta.value = list.filter((b) => b.kategorie === k || (k === 'film' && loose.includes(b))).map((b) => b.begriff).join('\n');
+  }
+  const lines = (ta) => ta.value.split('\n')
+    .map((l) => l.replace(/^\s*(\d+[.)]|[-*•])\s*/, '').trim())
     .filter(Boolean);
-  const upd = () => { const n = lines().length; count.textContent = `${n} ${n === 1 ? 'Begriff' : 'Begriffe'}`; };
-  ta.addEventListener('input', upd);
+  const upd = () => {
+    let total = 0;
+    for (const ta of areas) {
+      const n = lines(ta).length;
+      total += n;
+      el.querySelector(`[data-count="${ta.dataset.kat}"]`).textContent = `· ${n}`;
+    }
+    el.querySelector('.pm-ce-count').textContent = `${total} ${total === 1 ? 'Begriff' : 'Begriffe'} insgesamt`;
+  };
+  areas.forEach((ta) => ta.addEventListener('input', upd));
   upd();
 
   el.querySelector('.pm-ce-save').addEventListener('click', async () => {
-    const qs = lines().map((begriff) => ({ begriff: begriff.slice(0, 120) }));
+    const data = areas.flatMap((ta) => lines(ta).map((begriff) => ({ begriff: begriff.slice(0, 120), kategorie: ta.dataset.kat })));
     try {
-      await ctx.api.set(`library/${ID}`, qs.length ? qs : null);
-      toast(qs.length ? `${qs.length} Begriffe gespeichert.` : 'Begriffe gelöscht – es gelten die Beispielbegriffe.', 'ok');
+      await ctx.api.set(`library/${ID}`, data.length ? data : null);
+      toast(data.length ? `${data.length} Begriffe gespeichert.` : 'Begriffe gelöscht – es gelten die Beispielbegriffe.', 'ok');
     } catch (e) {
       toast(e.message || 'Speichern ging nicht.', 'bad');
     }

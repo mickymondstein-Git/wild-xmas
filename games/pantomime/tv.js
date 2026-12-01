@@ -4,7 +4,7 @@
    Chips. Der aktuelle Begriff erscheint NIE auf dem TV.
    ===================================================================== */
 
-import { TURN_MS } from './index.js';
+import { TURN_MS, kat } from './index.js';
 import { elapsed, fmt } from '../../js/core/live-game.js';
 
 export default function mount(el, ctx) {
@@ -81,7 +81,8 @@ export default function mount(el, ctx) {
         <div><div class="pm-name">${esc(actor?.name || '?')}</div>
           <div class="pm-team"><span class="pm-dot"></span>${esc(team?.name || '')} · <span class="pm-label">${esc(label)}</span></div></div>
         ${g.step === 'play' ? '<span class="pm-shh">🤐</span>' : ''}
-      </div>`;
+      </div>
+      ${g.step === 'play' && kat(g.kategorie) ? `<div class="pm-kat" key="${esc(g.kategorie)}">${kat(g.kategorie).icon} ${esc(kat(g.kategorie).label)}</div>` : ''}`;
     }
     patch($('.pm-stage'), stage);
     patch($('.pm-chips'), (g.guessed || []).map((x) => `<span class="pm-chip" style="--team:${color}">✓ ${esc(x)}</span>`).join(''));

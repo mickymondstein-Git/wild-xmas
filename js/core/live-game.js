@@ -20,6 +20,8 @@
    ===================================================================== */
 
 export const liveSetup = () => ({ public: { timer: { running: false, startAt: 0, elapsed: 0, limit: 0 } }, hostOnly: {} });
+/** Wie liveSetup, aber mit voreingestelltem Countdown (ms). */
+export const liveSetupWith = (limit) => () => ({ public: { timer: { running: false, startAt: 0, elapsed: 0, limit } }, hostOnly: {} });
 
 /** Gelaufene Zeit in ms (beim Countdown höchstens limit). */
 export function elapsed(timer, now) {
@@ -49,7 +51,12 @@ const PRESETS = [
 /* ---------------------------------------------------------------------
    Moderation: Uhr + Punkte pro Team
    --------------------------------------------------------------------- */
-export function mountLiveHost(el, ctx, { intro = 'Läuft im Raum: Du erklärst die Regeln und vergibst die Punkte.' } = {}) {
+/**
+ * opts.intro  Hinweistext oben
+ * opts.count  z. B. 'Smarties' → pro Team ein Zahlenfeld: die gezählte Menge
+ *             wird direkt der Spielstand (wer am meisten hat, gewinnt)
+ */
+export function mountLiveHost(el, ctx, { intro = 'Läuft im Raum: Du erklärst die Regeln und vergibst die Punkte.', count = '' } = {}) {
   const { esc, patch, onAction, toast } = ctx.ui;
   el.innerHTML = '<div class="lg-host"></div>';
   const box = el.firstElementChild;
@@ -112,11 +119,13 @@ export function mountLiveHost(el, ctx, { intro = 'Läuft im Raum: Du erklärst d
           ${!t.running && t.elapsed ? `<button class="btn btn-dark" data-action="reset" ${dis}>↺ Zurück</button>` : ''}
         </div>
         <p class="muted small">Die Uhr ist freiwillig – sie erscheint groß auf dem TV, sobald du sie startest.</p>
-        <div class="label muted">Punkte</div>
+        <div class="label muted">${count ? `${esc(count)} pro Team – eintippen, dann Enter (mit −/+ korrigieren)` : 'Punkte'}</div>
         <div class="lg-h-teams">
           ${teams().map((tm) => `
-            <div class="lg-h-team" style="--team:${ctx.teamColor(tm.id)}">
+            <div class="lg-h-team ${count ? 'has-count' : ''}" style="--team:${ctx.teamColor(tm.id)}">
               <span class="lg-h-name"><span class="lg-dot"></span>${esc(tm.name)}</span>
+              ${count ? `<input class="field lg-h-count" type="number" inputmode="numeric" min="0" max="9999" data-team="${tm.id}"
+                value="${g.roundScores?.[tm.id] || 0}" aria-label="${esc(count)} ${esc(tm.name)}" ${dis}>` : ''}
               <button class="btn btn-dark lg-h-btn" data-action="point" data-team="${tm.id}" data-delta="-1" ${dis || ((g.roundScores?.[tm.id] || 0) > 0 ? '' : 'disabled')}>−</button>
               <b class="lg-h-score">${g.roundScores?.[tm.id] || 0}</b>
               <button class="btn btn-green lg-h-btn" data-action="point" data-team="${tm.id}" data-delta="1" ${dis}>+</button>
@@ -124,6 +133,21 @@ export function mountLiveHost(el, ctx, { intro = 'Läuft im Raum: Du erklärst d
         </div>
       </div>`);
   };
+
+  // Gezählte Menge eintragen (Enter oder Feld verlassen)
+  box.addEventListener('change', (e) => {
+    const inp = e.target.closest('.lg-h-count');
+    if (!inp) return;
+    const team = inp.dataset.team;
+    const val = Math.max(0, Math.min(9999, Math.round(Number(inp.value) || 0)));
+    once(async () => {
+      const cur = ctx.game().roundScores?.[team] || 0;
+      if (val === cur) return;
+      await ctx.addRoundPoints(team, val - cur);
+      await ctx.updateGame({ lastPoint: { teamId: team, delta: val - cur, total: val, at: ctx.api.TS } });
+    });
+  });
+  box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.lg-h-count')) e.target.blur(); });
 
   const unsub = ctx.subscribe(draw);
   const iv = setInterval(() => {
@@ -194,7 +218,7 @@ export function mountLiveTv(el, ctx, { stage = '', caption = '', cls = '' } = {}
         if (lp.delta > 0) { play('correct'); mod?.react('punkte', 2500); }
         clearTimeout(popTimer);
         patch(pop, `<span class="lg-pop-in" style="--team:${ctx.teamColor(lp.teamId)}">
-          ${esc(ctx.team(lp.teamId)?.name || '')} <b>${lp.delta > 0 ? '+' : '−'}${Math.abs(lp.delta)}</b></span>`);
+          ${esc(ctx.team(lp.teamId)?.name || '')} <b>${lp.total != null ? lp.total : `${lp.delta > 0 ? '+' : '−'}${Math.abs(lp.delta)}`}</b></span>`);
         popTimer = setTimeout(() => patch(pop, ''), 2600);
       }
     } else if (t.running) mod?.hold('spannung');

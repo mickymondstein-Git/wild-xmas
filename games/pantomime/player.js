@@ -4,6 +4,8 @@
    raten! Die anderen: zuschauen. Der Begriff steht NIE auf dem Handy.
    ===================================================================== */
 
+import { kat } from './index.js';
+
 export default function mount(el, ctx) {
   const { esc, patch, vibrate } = ctx.ui;
   el.innerHTML = '<div class="pm-player"></div>';
@@ -31,7 +33,8 @@ export default function mount(el, ctx) {
     } else if (g.team === me.teamId) {
       icon = g.step === 'over' ? '⏱' : '🗣️';
       status = g.step === 'over' ? `${(g.guessed || []).length} erraten!` : g.step === 'play' ? 'Raten, raten, raten!' : 'Euer Team ist dran';
-      hint = g.step === 'over' ? 'Zeit um.' : `${actorName} stellt dar – ruft laut, was ihr seht!`;
+      const k = g.step === 'play' ? kat(g.kategorie) : null;
+      hint = g.step === 'over' ? 'Zeit um.' : `${k ? `${k.icon} ${k.label} · ` : ''}${actorName} stellt dar – ruft laut, was ihr seht!`;
     } else {
       icon = '👀';
       status = 'Zuschauen';

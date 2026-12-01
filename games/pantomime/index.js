@@ -21,11 +21,35 @@
      guessed   [Begriff …]  erratene Begriffe dieses Zugs (erst NACH dem Erraten öffentlich)
      skipped   Anzahl übersprungen
      hit / skip { at }  für Sound & Animation
-   hostOnly/{id}/game: { terms: [Begriff …] (gemischt), termIdx, current }
-   library/pantomime: [{ begriff }]
+     kategorie Themengebiet des aktuellen Begriffs (öffentlich – hilft beim Raten)
+   hostOnly/{id}/game: { terms: [{ begriff, kategorie }] (gemischt), termIdx, current }
+   library/pantomime: [{ begriff, kategorie }]
+
+   Themengebiete (KATEGORIEN): Filmtitel, Prominente, Sprichwörter &
+   Redewendungen, Songtitel. Die Begriffe werden über alle Gebiete
+   gemischt gezogen; das Gebiet steht groß auf dem TV.
    ===================================================================== */
 
 export const ID = 'pantomime';
+
+export const KATEGORIEN = [
+  { id: 'film', label: 'Filmtitel', icon: '🎬' },
+  { id: 'promi', label: 'Prominente', icon: '⭐' },
+  { id: 'spruch', label: 'Sprichwörter & Redewendungen', icon: '💬' },
+  { id: 'song', label: 'Songtitel', icon: '🎵' },
+];
+export const kat = (id) => KATEGORIEN.find((k) => k.id === id) || null;
+/** Themengebiet aus Text oder Kennung erkennen (für JSON-Uploads). */
+function katId(v) {
+  const s = String(v || '').toLowerCase();
+  if (!s) return '';
+  if (kat(s)) return s;
+  if (s.startsWith('film')) return 'film';
+  if (s.startsWith('prom') || s.startsWith('pers')) return 'promi';
+  if (s.startsWith('sprich') || s.startsWith('rede') || s.startsWith('spruch')) return 'spruch';
+  if (s.startsWith('song') || s.startsWith('lied') || s.startsWith('musik')) return 'song';
+  return '';
+}
 export const TURN_MS = 120000;
 export const ROUNDS = 2;
 
@@ -43,20 +67,22 @@ export default {
   title: 'Funkstille',
   icon: '🤫',
   wheelLabel: 'Funkstille',
-  rules: 'Pantomime: Reihum stellt je eine Person 2 Minuten lang Begriffe dar, das eigene Team rät. Die Begriffe siehst nur du am Tablet (gedrückt halten) – zeig sie der Person. ✓ Erraten = +1 und nächster Begriff, ⏭ Überspringen = nächster ohne Punkt. Jedes Team ist zweimal dran.',
+  rules: 'Pantomime: Reihum stellt je eine Person 2 Minuten lang Begriffe dar (Filmtitel, Prominente, Sprichwörter & Redewendungen, Songtitel – das Gebiet steht auf dem TV), das eigene Team rät. Die Begriffe siehst nur du am Tablet (gedrückt halten) – zeig sie der Person. ✓ Erraten = +1 und nächster Begriff, ⏭ Überspringen = nächster ohne Punkt. Jedes Team ist zweimal dran.',
   styles: new URL('./style.css', import.meta.url).href,
   sample: new URL('./beispiel.json', import.meta.url).href,
   contentEditLabel: '✏️ Begriffe bearbeiten',
 
   contentLabel: (n) => `${n} ${n === 1 ? 'Begriff' : 'Begriffe'}`,
 
-  /** Erwartet: [ "Begriff", … ]  oder  [ { "begriff": "…" } ] */
+  /** Erwartet: [ { "begriff": "…", "kategorie": "film" | "promi" | "spruch" | "song" } ] */
   validateContent(raw) {
-    if (!Array.isArray(raw)) return { ok: false, error: 'Erwartet wird eine Liste: [ "Begriff", … ] oder [ { "begriff": "…" } ]' };
+    if (!Array.isArray(raw)) return { ok: false, error: 'Erwartet wird eine Liste: [ { "begriff": "…", "kategorie": "film" } ]' };
     const items = raw
-      .map((b) => String(typeof b === 'string' ? b : b?.begriff ?? b?.text ?? '').trim())
-      .filter(Boolean)
-      .map((begriff) => ({ begriff: begriff.slice(0, 120) }));
+      .map((b) => ({
+        begriff: String(typeof b === 'string' ? b : b?.begriff ?? b?.text ?? '').trim().slice(0, 120),
+        kategorie: katId(typeof b === 'object' ? b?.kategorie ?? b?.category : ''),
+      }))
+      .filter((b) => b.begriff);
     if (!items.length) return { ok: false, error: 'Keine Begriffe gefunden.' };
     return { ok: true, items };
   },
@@ -67,7 +93,7 @@ export default {
         step: 'idle', rounds: ROUNDS, turn: 0, termTotal: content.length,
         timer: { running: false, startAt: 0, elapsed: 0, limit: TURN_MS },
       },
-      hostOnly: { terms: shuffle(content.map((b) => b.begriff)), termIdx: -1, current: null },
+      hostOnly: { terms: shuffle(content.map((b) => ({ begriff: b.begriff, kategorie: b.kategorie || '' }))), termIdx: -1, current: null },
     };
   },
 

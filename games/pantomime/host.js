@@ -4,7 +4,7 @@
    → 2:00 starten → ✓ Erraten / ⏭ Überspringen → Zeit um → nächster Zug.
    ===================================================================== */
 
-import { TURN_MS } from './index.js';
+import { TURN_MS, kat } from './index.js';
 import { elapsed, fmt } from '../../js/core/live-game.js';
 
 export default function mount(el, ctx) {
@@ -42,8 +42,10 @@ export default function mount(el, ctx) {
   async function nextTerm() {
     const terms = hg().terms || [];
     const termIdx = (hg().termIdx ?? -1) + 1;
-    const current = terms[termIdx] ?? null;
+    const raw = terms[termIdx] ?? null;
+    const current = raw && typeof raw === 'object' ? raw : raw ? { begriff: String(raw), kategorie: '' } : null;
     await ctx.updateHostGame({ termIdx: Math.min(termIdx, terms.length), current });
+    await ctx.updateGame({ kategorie: current?.kategorie || null });
     if (!current) toast('Keine Begriffe mehr übrig!', 'bad');
     return current;
   }
@@ -88,7 +90,7 @@ export default function mount(el, ctx) {
 
     hit: () => once(async () => {
       const g = ctx.game();
-      const text = hg().current;
+      const text = hg().current?.begriff;
       if (!text || !['play', 'over'].includes(g.step)) return;
       await ctx.addRoundPoints(g.team, 1);
       lastUndo = { team: g.team, text };
@@ -145,13 +147,16 @@ export default function mount(el, ctx) {
     const t = g.timer || {};
     const team = ctx.team(g.team);
     const color = ctx.teamColor(g.team);
-    const current = hg().current;
+    const cur = hg().current;
+    const current = cur?.begriff || null;
+    const k = kat(cur?.kategorie);
     const isOpen = !!box.querySelector('.pm-term.is-open');
 
     const termCard = (hint) => `
+      ${k ? `<div class="pm-h-kat">${k.icon} ${esc(k.label)} <span class="muted small">(steht auf dem TV)</span></div>` : ''}
       <div class="pm-term ${isOpen ? 'is-open' : ''}" role="button" aria-label="Gedrückt halten zum Anzeigen">
         <div class="pm-term-back">🤫 ${esc(hint)}</div>
-        <div class="pm-term-front">${current ? esc(current) : '– keine Begriffe mehr –'}</div>
+        <div class="pm-term-front">${k ? `<span class="pm-term-kat">${k.icon} ${esc(k.label)}</span>` : ''}${current ? esc(current) : '– keine Begriffe mehr –'}</div>
       </div>`;
     const guessedList = (g.guessed || []).length
       ? `<p class="small">✓ Erraten: ${(g.guessed || []).map((x) => `<b>${esc(x)}</b>`).join(', ')}${g.skipped ? ` · ⏭ ${g.skipped} übersprungen` : ''}</p>`

@@ -1,18 +1,18 @@
 /* =====================================================================
    Spielmodul: LUFTBRÜCKE 🍬  (Arbeitstitel)
    ---------------------------------------------------------------------
-   Ein Spiel im Raum, nicht am Bildschirm: Die Teams transportieren
-   Schoko-Linsen mit dem Strohhalm (ansaugen, rübertragen, fallen
-   lassen). Die Moderation erklärt die Regeln live und vergibt die
-   Punkte am Tablet.
+   Ein Spiel im Raum, nicht am Bildschirm: ALLE Teams transportieren
+   GLEICHZEITIG 2 Minuten lang Schoko-Linsen mit dem Strohhalm
+   (ansaugen, rübertragen, fallen lassen). Danach zählt die Moderation
+   und tippt pro Team die Anzahl ein – wer am meisten hat, gewinnt.
 
-   Der TV zeigt eine Strohhalm-Animation und auf Wunsch Stoppuhr oder
-   Countdown. Es gibt keine Fragen oder Bilder (noContent).
+   Der TV zeigt eine Strohhalm-Animation und den 2:00-Countdown.
+   Es gibt keine Fragen oder Bilder (noContent).
 
    Uhr, Punkte und Handy-Ansicht: js/core/live-game.js
    ===================================================================== */
 
-import { liveSetup } from '../../js/core/live-game.js';
+import { liveSetupWith } from '../../js/core/live-game.js';
 
 export default {
   id: 'luftbruecke',
@@ -20,12 +20,12 @@ export default {
   icon: '🍬',
   wheelLabel: 'Luftbrücke',
   noContent: true,
-  rules: 'Läuft im Raum: Die Teams transportieren Schoko-Linsen mit dem Strohhalm. Du erklärst die Regeln, startest bei Bedarf Stoppuhr oder Countdown auf dem TV und vergibst die Punkte mit −/+.',
+  rules: 'Läuft im Raum: Alle Teams transportieren gleichzeitig 2 Minuten lang Schoko-Linsen mit dem Strohhalm. Du startest den Countdown, danach zählst du und tippst pro Team die Anzahl ein – wer am meisten hat, gewinnt.',
   styles: new URL('./style.css', import.meta.url).href,
   sample: null,
   contentLabel: () => 'ohne Inhalte',
   validateContent: () => ({ ok: true, items: [] }),
-  setup: liveSetup,
+  setup: liveSetupWith(120000),     // 2:00 Countdown voreingestellt
   views: {
     tv: () => import('./tv.js'),
     host: () => import('./host.js'),
