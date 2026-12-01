@@ -5,9 +5,10 @@
    Darunter die Stoppuhr, sobald die Moderation sie startet.
    ===================================================================== */
 
-import { elapsed, fmt } from './index.js';
+import { mountLiveTv } from '../../js/core/live-game.js';
 
 const BOW = `
+  <span class="dp-hand dp-hand-l">🫱</span>
   <svg class="dp-bow" viewBox="0 0 600 420" aria-hidden="true">
     <defs>
       <linearGradient id="dpRib" x1="0" y1="0" x2="0" y2="1">
@@ -38,56 +39,7 @@ const BOW = `
       <path d="M180 120 l5 14 14 5 -14 5 -5 14 -5 -14 -14 -5 14 -5z"/>
       <path d="M420 120 l5 14 14 5 -14 5 -5 14 -5 -14 -14 -5 14 -5z"/>
     </g>
-  </svg>`;
+  </svg>
+  <span class="dp-hand dp-hand-r">🫲</span>`;
 
-export default function mount(el, ctx) {
-  const { esc, patch } = ctx.ui;
-  const { play } = ctx.sound;
-  el.innerHTML = `
-    <div class="dp-tv">
-      <div class="dp-stage">
-        <span class="dp-hand dp-hand-l">🫱</span>
-        ${BOW}
-        <span class="dp-hand dp-hand-r">🫲</span>
-      </div>
-      <div class="dp-caption">Zwei Hände · eine Schleife</div>
-      <div class="dp-clock" hidden></div>
-      <div class="dp-pop"></div>
-    </div>`;
-  const clock = el.querySelector('.dp-clock');
-  const pop = el.querySelector('.dp-pop');
-  let prev = null;
-  let popTimer = 0;
-
-  const tick = () => {
-    const t = ctx.game().timer || {};
-    const show = t.running || (t.elapsed || 0) > 0;
-    clock.hidden = !show;
-    clock.classList.toggle('is-running', !!t.running);
-    if (show) clock.textContent = fmt(elapsed(t, ctx.api.now()));
-  };
-
-  const unsub = ctx.subscribe((s) => {
-    const g = s.game;
-    if (!g) return;
-    const t = g.timer || {};
-    const mod = ctx.moderator;
-    if (prev) {
-      if (t.running && !prev.running) { play('reveal'); mod?.hold('spannung'); }
-      if (!t.running && prev.running) { play('buzz'); mod?.release(); mod?.react('jubel', 3000); }
-      if (g.lastPoint && g.lastPoint.at !== prev.pointAt) {
-        const lp = g.lastPoint;
-        if (lp.delta > 0) { play('correct'); mod?.react('punkte', 2500); }
-        clearTimeout(popTimer);
-        patch(pop, `<span class="dp-pop-in" style="--team:${ctx.teamColor(lp.teamId)}">
-          ${esc(ctx.team(lp.teamId)?.name || '')} <b>${lp.delta > 0 ? '+' : '−'}${Math.abs(lp.delta)}</b></span>`);
-        popTimer = setTimeout(() => patch(pop, ''), 2600);
-      }
-    } else if (t.running) mod?.hold('spannung');
-    prev = { running: !!t.running, pointAt: g.lastPoint?.at };
-    tick();
-  });
-  const iv = setInterval(tick, 100);
-
-  return () => { unsub(); clearInterval(iv); clearTimeout(popTimer); ctx.moderator?.release(); };
-}
+export default (el, ctx) => mountLiveTv(el, ctx, { stage: BOW, caption: 'Zwei Hände · eine Schleife', cls: 'dp-tv' });
