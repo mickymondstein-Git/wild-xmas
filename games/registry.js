@@ -9,6 +9,7 @@
 
 import bildHaeppchen from './bild-haeppchen/index.js';
 import doppelpack from './doppelpack/index.js';
+import gleichGedacht from './gleich-gedacht/index.js';
 import luftbruecke from './luftbruecke/index.js';
 import pantomime from './pantomime/index.js';
 import pokerFace from './poker-face/index.js';
@@ -17,6 +18,7 @@ import refrain from './refrain/index.js';
 
 export const GAMES = [
   bildHaeppchen,
+  gleichGedacht,
   pokerFace,
   refrain,
   rankingDuell,
