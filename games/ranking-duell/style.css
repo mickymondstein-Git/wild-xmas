@@ -227,7 +227,17 @@ button.td-h-row:active { transform: scale(.98); background: rgba(245,192,66,.3);
    Fragen-Editor
    --------------------------------------------------------------------- */
 .td-ce { display: grid; gap: 10px; }
-.td-ce-text { width: 100%; font: 1rem/1.45 ui-monospace, Consolas, monospace; }
+.td-ce-text {
+  width: 100%;
+  font: 1rem/1.45 ui-monospace, Consolas, monospace;
+  padding: 12px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(255,255,255,.2);
+  background: rgba(0,0,0,.35);
+  color: var(--ink);
+  resize: vertical;
+}
+.td-ce-text::placeholder { color: var(--ink-3); }
 .td-ce-err { color: #ffb4b4; }
 .td-ce-ok { color: #9be7b4; }
 .td-ce-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
