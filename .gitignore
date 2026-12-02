@@ -15,3 +15,7 @@ node_modules/
 
 # Sicherungen der Moderator-Bilder vor dem Freistellen (nicht ins Repo)
 Media/Pictures/Moderator/_original/
+
+# Firebase CLI
+firebase-debug.log
+firebase-debug.*.log

@@ -114,6 +114,14 @@ Die Regeln stehen in der Datei `database.rules.json`.
 3. Öffne `database.rules.json`, kopiere den **gesamten Inhalt** und füge ihn ein.
 4. Klicke auf **Veröffentlichen**.
 
+**Oder per Firebase CLI** (eingerichtet, `firebase.json` und `.firebaserc` liegen im Repo):
+
+```powershell
+firebase.cmd deploy --only database
+```
+
+Einmalig vorher: `npm.cmd install -g firebase-tools` und `firebase.cmd login` mit einem Konto, das **Inhaber** des Projekts ist. Mit `--dry-run` wird nur geprüft, nichts veröffentlicht. Achtung: Das ersetzt die Regeln in der Konsole komplett durch die Datei.
+
 **Was die Regeln bewirken:**
 
 - Lesen und schreiben kann nur, wer sich anonym angemeldet hat, also jedes Gerät, das die App öffnet.
