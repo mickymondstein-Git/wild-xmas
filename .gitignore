@@ -19,3 +19,6 @@ Media/Pictures/Moderator/_original/
 # Firebase CLI
 firebase-debug.log
 firebase-debug.*.log
+
+# Gekaufte Songs für Mind the Gap (urheberrechtlich geschützt – nie ins öffentliche Repo)
+Media/Music/Mind the Gap/
