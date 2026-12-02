@@ -77,12 +77,18 @@ export const CEREMONY_MUSIC = {
   volume: 0.9,
 };
 
+// Soundeffekte (alle CC0 von freesound.org, Quellen: Media/Sounds/QUELLEN.md).
+// Pro Effekt: src = Datei, optional start/dur (Sekunden, Ausschnitt), vol (Lautstärke,
+// darf über 1 liegen), fade (Ausblenden am Ende, Sekunden). null = Platzhalter-Klang.
 export const SOUND_FILES = {
-  tick: null,      // Ticken (z. B. letzte Sekunden)
-  fanfare: null,   // Spielsieg
-  buzz: null,      // jemand hat gebuzzert
-  correct: null,   // richtige Antwort
-  wrong: null,     // falsche Antwort
-  join: null,      // neuer Spieler in der Lobby
-  reveal: null,    // Lösung wird gezeigt
+  tick:    { src: 'Media/Sounds/tick.mp3', start: 0.24, dur: 0.2, vol: 1.4 },     // letzte 5 Sekunden
+  zeit:    { src: 'Media/Sounds/zeit.mp3', vol: 1.0 },                            // Countdown abgelaufen
+  tusch:   { src: 'Media/Sounds/tusch.mp3', vol: 1.3 },                           // Kachel aufgedeckt („Tataaa“)
+  fanfare: { src: 'Media/Sounds/fanfare.mp3', vol: 0.7 },                         // Spielsieg
+  buzz:    { src: 'Media/Sounds/buzz.mp3', vol: 0.8 },                            // jemand hat gebuzzert
+  correct: { src: 'Media/Sounds/correct.mp3', vol: 1.0 },                         // richtige Antwort
+  wrong:   { src: 'Media/Sounds/wrong.mp3', vol: 0.8 },                           // falsche Antwort
+  join:    { src: 'Media/Sounds/join.mp3', start: 0.75, dur: 2.4, fade: 0.8, vol: 1.2 }, // neuer Spieler in der Lobby
+  reveal:  { src: 'Media/Sounds/reveal.mp3', vol: 2.0 },                          // Lösung / Start
+  pop:     { src: 'Media/Sounds/pop.mp3', vol: 0.6 },                             // Schnipsel fällt, Begriff übersprungen
 };

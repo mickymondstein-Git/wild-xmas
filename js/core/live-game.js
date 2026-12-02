@@ -210,7 +210,7 @@ export function mountLiveTv(el, ctx, { stage = '', caption = '', cls = '' } = {}
       if (t.running && !prev.running) { play('reveal'); mod?.hold('spannung'); }
       if (!t.running && prev.running) {
         const over = t.limit && (t.elapsed || 0) >= t.limit;
-        play(over ? 'wrong' : 'buzz');
+        play(over ? 'zeit' : 'buzz');
         mod?.release(); mod?.react(over ? 'ansage' : 'jubel', 3000);
       }
       if (g.lastPoint && g.lastPoint.at !== prev.pointAt) {

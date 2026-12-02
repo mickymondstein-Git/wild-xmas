@@ -63,8 +63,8 @@ export default function mount(el, ctx) {
       if (g.step === 'ready' && (prev.step !== 'ready' || prev.turn !== g.turn)) { mod?.release(); mod?.react('ansage', 2600); }
       if (g.step === 'play' && g.timer?.running && !prev.running) { play('reveal'); mod?.hold('spannung'); }
       if (g.hit && g.hit.at !== prev.hitAt) { play('correct'); mod?.react('richtig', 1800); showFlash(`✓ +1${g.hit.next ? '<small>Nächste Person!</small>' : ''}`, 'is-hit'); }
-      if (g.skip && g.skip.at !== prev.skipAt) { play('tick'); showFlash(`⏭${g.skip.next ? '<small>Nächste Person!</small>' : ''}`, 'is-skip'); }
-      if (g.step === 'over' && prev.step === 'play') { mod?.release(); play('wrong'); mod?.react('jubel', 3000); }
+      if (g.skip && g.skip.at !== prev.skipAt) { play('pop'); showFlash(`⏭${g.skip.next ? '<small>Nächste Person!</small>' : ''}`, 'is-skip'); }
+      if (g.step === 'over' && prev.step === 'play') { mod?.release(); play('zeit'); mod?.react('jubel', 3000); }
     }
     prev = { step: g.step, turn: g.turn, running: !!g.timer?.running, hitAt: g.hit?.at, skipAt: g.skip?.at };
 

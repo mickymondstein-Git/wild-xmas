@@ -100,7 +100,7 @@ export default function mount(el, ctx) {
         c.classList.toggle('is-open', o);
         lines[i]?.classList.toggle('is-open', o);
       });
-      if (lastOpen >= 0 && open > lastOpen && open < n && g.step === 'running') play('tick');
+      if (lastOpen >= 0 && open > lastOpen && open < n && g.step === 'running') play('pop');
       lastOpen = open;
     }
     const t = msToNext(g, now());

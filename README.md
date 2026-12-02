@@ -24,7 +24,7 @@ Die App ist rein statisch und wird über GitHub Pages ausgeliefert. Den Spielsta
 8. [Der Spieleabend – Ablauf](#8-der-spieleabend--ablauf)
 9. [Eigene Fragen hochladen](#9-eigene-fragen-hochladen)
 10. [Startbild austauschen & Hintergrundmusik](#10-startbild-austauschen)
-11. [Eigene Sounds](#11-eigene-sounds)
+11. [Sounds](#11-sounds)
 12. [Ein neues Spiel hinzufügen](#12-ein-neues-spiel-hinzufügen)
 13. [Technik im Überblick](#13-technik-im-überblick)
 14. [Hilfe, es klappt nicht!](#14-hilfe-es-klappt-nicht)
@@ -294,18 +294,21 @@ Das Startbild mit eingefügtem QR-Code ist bereits eingebaut (`Media/Pictures/Wi
 
 ---
 
-## 11. Eigene Sounds
+## 11. Sounds
 
-Ohne eigene Dateien erzeugt der Browser einfache Platzhalter-Klänge. Für echte Sounds legst du z. B. `Media/Sounds/fanfare.mp3` ab und trägst den Pfad in `js/config.js` unter `SOUND_FILES` ein:
+Die Soundeffekte liegen in `Media/Sounds/` (alle **CC0** von freesound.org, Quellen in `Media/Sounds/QUELLEN.md`) und sind in `js/config.js` unter `SOUND_FILES` eingetragen. Pro Effekt lassen sich ein Ausschnitt (`start`, `dur` in Sekunden), die Lautstärke (`vol`, auch über 1) und ein Ausblenden am Ende (`fade`) einstellen. Steht dort `null`, erzeugt der Browser einen einfachen Platzhalter-Klang.
 
 | Name | Wann |
 |---|---|
-| `tick` | Ticken (letzte Sekunden, Häppchen fällt) |
+| `tick` | Uhr tickt in den letzten 5 Sekunden eines Countdowns |
+| `zeit` | Countdown abgelaufen („ZEIT!“) |
+| `tusch` | „Tataaa“, sobald die Moderation ein Spiel aufruft (Kachel wird aufgedeckt) |
 | `fanfare` | Spielsieg |
 | `buzz` | jemand buzzert |
 | `correct` / `wrong` | richtig / falsch |
-| `join` | neuer Spieler in der Lobby |
-| `reveal` | Lösung wird gezeigt |
+| `join` | neue Person in der Lobby (Weihnachtsglocken) |
+| `reveal` | Lösung wird gezeigt, Uhr startet |
+| `pop` | Schnipsel fällt weg (Unwrapped), Begriff übersprungen (Funkstille) |
 
 Die **Siegerhymne** steht separat in `js/config.js` unter `CEREMONY_MUSIC` (fehlt sie, kommt die Fanfare).
 

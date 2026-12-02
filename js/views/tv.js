@@ -102,6 +102,7 @@ const api = await connect();
 let store = null;
 let currentRoom = null;
 let unsubStore = null;
+let knownRevealed = null;   // aufgedeckte Kacheln – neue bekommen einen Tusch
 
 const roomParam = params().get('room');
 // erst nach dem Laden des ganzen Moduls öffnen (alle Variablen sind dann angelegt)
@@ -114,6 +115,7 @@ function openRoom(id) {
   store?.close();
   teardownGame();
   resetHub();
+  knownRevealed = null;
   currentRoom = id;
   if (!id) {
     L.wait.innerHTML = waitHtml('Gleich geht’s los!', 'Noch ist kein Spieleabend aktiv. Die Moderation legt ihn gerade an …');
@@ -147,6 +149,10 @@ function render(s) {
     return;
   }
   const view = s.meta.view || 'lobby';
+  // „Tataaa“, sobald die Moderation ein Spiel aufruft (Kachel wird aufgedeckt)
+  const revealed = Object.keys(s.meta.revealed || {});
+  if (knownRevealed && revealed.some((id) => !knownRevealed.has(id))) play('tusch');
+  knownRevealed = new Set(revealed);
   if (view === 'ended') {
     showLayer('end');      // zuerst: Moduswechsel setzt die Moderator-Pose zurück
     renderEnd(s);

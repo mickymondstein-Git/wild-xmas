@@ -1,7 +1,8 @@
 /* =====================================================================
    Wild Xmas – Sound
    ---------------------------------------------------------------------
-   play('fanfare') spielt die in js/config.js hinterlegte Datei.
+   play('fanfare') spielt die in js/config.js hinterlegte Datei
+   (SOUND_FILES: Ausschnitt, Lautstärke, Ausblenden über WebAudio).
    Ist dort keine Datei eingetragen, erzeugt der Browser einen
    Platzhalter-Klang (WebAudio) – ganz ohne fremde Audiodateien.
 
@@ -12,14 +13,27 @@
 import { SOUND_FILES, LOBBY_MUSIC, CEREMONY_MUSIC } from '../config.js';
 
 let ctx = null;
-const files = {};
+const files = {};          // name → { cfg, el (HTML-Audio, Notlösung), data (Bytes), buf (dekodiert) }
 
 // Eigene Sounddateien vorladen
-for (const [name, path] of Object.entries(SOUND_FILES)) {
-  if (path) {
-    const a = new Audio(encodeURI(path));
-    a.preload = 'auto';
-    files[name] = a;
+for (const [name, v] of Object.entries(SOUND_FILES)) {
+  const cfg = typeof v === 'string' ? { src: v } : v;
+  if (!cfg?.src) continue;
+  const el = new Audio(encodeURI(cfg.src));
+  el.preload = 'auto';
+  const data = fetch(encodeURI(cfg.src)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  files[name] = { cfg, el, data, buf: null, decoding: false };
+}
+
+/** Dateien für WebAudio dekodieren (geht erst, wenn es einen AudioContext gibt). */
+function decodeAll() {
+  for (const f of Object.values(files)) {
+    if (f.buf || f.decoding) continue;
+    f.decoding = true;
+    f.data
+      .then((ab) => (ab ? new Promise((res, rej) => ctx.decodeAudioData(ab.slice(0), res, rej)) : null))
+      .then((b) => { f.buf = b || null; })
+      .catch(() => {});
   }
 }
 
@@ -30,8 +44,9 @@ export function unlockAudio() {
     if (AC) ctx = new AC();
   }
   if (ctx && ctx.state === 'suspended') ctx.resume();
-  // auch HTML-Audio „anwärmen“
-  for (const a of Object.values(files)) { a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => {}); }
+  if (ctx) decodeAll();
+  // auch HTML-Audio „anwärmen“ (Notlösung, falls WebAudio fehlt)
+  for (const { el: a } of Object.values(files)) { a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => {}); }
   if (musicWanted) applyMusic();
 }
 
@@ -43,8 +58,27 @@ export const audioContext = () => ctx;
 export function play(name) {
   const f = files[name];
   if (f) {
-    const a = f.cloneNode();
+    const { start = 0, dur = 0, vol = 1, fade = 0 } = f.cfg;
+    if (f.buf && audioReady()) {
+      const len = dur || Math.max(0.01, f.buf.duration - start);
+      const t0 = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      const g = ctx.createGain();
+      src.buffer = f.buf;
+      g.gain.setValueAtTime(vol, t0);
+      if (fade) {
+        g.gain.setValueAtTime(vol, t0 + Math.max(0, len - fade));
+        g.gain.linearRampToValueAtTime(0.0001, t0 + len);
+      }
+      src.connect(g).connect(ctx.destination);
+      src.start(t0, start, len);
+      return;
+    }
+    const a = f.el.cloneNode();
+    a.volume = Math.min(1, vol);
+    try { a.currentTime = start; } catch { /* noch nicht geladen */ }
     a.play().catch(() => {});
+    if (dur) setTimeout(() => a.pause(), dur * 1000);
     return;
   }
   if (!audioReady()) return;
@@ -170,4 +204,11 @@ const synth = {
     tone(660, 0.12, { type: 'triangle', gain: 0.15 });
     tone(990, 0.4, { type: 'triangle', gain: 0.15, when: 0.1 });
   },
+  zeit: () => tone(196, 0.9, { type: 'sawtooth', gain: 0.16 }),
+  tusch: () => {
+    tone(523, 0.12, { type: 'sawtooth', gain: 0.09 });
+    tone(784, 0.6, { type: 'sawtooth', gain: 0.1, when: 0.12 });
+    tone(1047, 0.6, { type: 'triangle', gain: 0.08, when: 0.12 });
+  },
+  pop: () => tone(900, 0.06, { type: 'sine', gain: 0.12, slideTo: 300 }),
 };
