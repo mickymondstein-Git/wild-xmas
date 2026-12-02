@@ -1,12 +1,15 @@
 /* =====================================================================
    Gleich gedacht – Moderation
-   ▶ Frage stellen → Handys tippen → ⏹ Aufdecken (App gruppiert) →
+   ▶ Frage stellen → Handys tippen → ⏹ Eingabe schließen (App gruppiert,
+   alles noch verdeckt) → pro Team „▶ Nächste aufdecken“ (Einzelgänger
+   zuerst, größte Übereinstimmung zum Schluss) oder 👁 gezielt eine Gruppe.
+   Punkte gibt es erst beim Aufdecken.
    Korrektur per Antippen: Antwort A antippen, dann Antwort B → B kommt
    in A's Gruppe. „✂ Trennen“ löst eine Antwort heraus. Die Punkte
    werden bei jeder Änderung neu gerechnet (auch in der Wertung).
    ===================================================================== */
 
-import { autoGroups, teamPoints } from './index.js';
+import { autoGroups, isShown, shownPoints, revealOrder } from './index.js';
 
 export default function mount(el, ctx) {
   const { esc, patch, onAction, toast } = ctx.ui;
@@ -31,15 +34,20 @@ export default function mount(el, ctx) {
     try { await fn(); } catch (e) { console.error(e); toast(e.message || 'Das ging schief.', 'bad'); } finally { busy = false; }
   }
 
-  /** Gruppen eines Teams speichern und die Punkte-Differenz verbuchen. */
-  async function saveGroups(teamId, groups) {
+  /** Gruppen/Aufgedecktes eines Teams speichern und die Punkte-Differenz verbuchen. */
+  async function saveGroups(teamId, groups, shownAdd = []) {
     const g = ctx.game();
     const clean = groups.filter((x) => x.length);
+    const shown = { ...(g.shown || {}) };
+    const upd = { [`groups/${teamId}`]: clean };
+    for (const uid of shownAdd) { shown[uid] = true; upd[`shown/${uid}`] = true; }
     const before = Number(g.pts?.[teamId]) || 0;
-    const after = teamPoints(clean);
-    await ctx.updateGame({ [`groups/${teamId}`]: clean, [`pts/${teamId}`]: after });
+    const after = shownPoints(clean, shown);
+    upd[`pts/${teamId}`] = after;
+    await ctx.updateGame(upd);
     if (after !== before) await ctx.addRoundPoints(teamId, after - before);
   }
+  const groupsOf = (team) => (ctx.game().groups?.[team] || []).map((x) => [...x]);
 
   onAction(box, {
     ask: () => once(async () => {
@@ -51,7 +59,7 @@ export default function mount(el, ctx) {
       await ctx.updateHostGame({ qIdx });
       await ctx.updateGame({
         step: 'answer', qNo: (ctx.game().qNo || 0) + 1, question: q,
-        inputs: null, groups: null, pts: null, revealAt: null, inputsOpen: true,
+        inputs: null, groups: null, shown: null, pts: null, revealAt: null, inputsOpen: true,
       });
     }),
 
@@ -59,17 +67,34 @@ export default function mount(el, ctx) {
       const g = ctx.game();
       if (g.step !== 'answer') return;
       await ctx.updateGame({ inputsOpen: false });
-      const upd = { step: 'reveal', revealAt: ctx.api.TS };
-      const pts = {};
+      const upd = { step: 'reveal', revealAt: ctx.api.TS, shown: null };
       for (const t of activeTeams()) {
         const answers = ctx.players(t.id).map((p) => ({ uid: p.uid, text: answerOf(g, p.uid) })).filter((a) => a.text);
-        const groups = autoGroups(answers);
+        const groups = revealOrder(autoGroups(answers));
         upd[`groups/${t.id}`] = groups.length ? groups : null;
-        pts[t.id] = teamPoints(groups);
-        upd[`pts/${t.id}`] = pts[t.id];
+        upd[`pts/${t.id}`] = 0;
       }
       await ctx.updateGame(upd);
-      for (const [tid, n] of Object.entries(pts)) if (n) await ctx.addRoundPoints(tid, n);
+    }),
+
+    // nächste verdeckte Gruppe dieses Teams aufdecken (in Aufdeck-Reihenfolge)
+    next: (d) => once(async () => {
+      const groups = groupsOf(d.team);
+      const grp = groups.find((x) => !isShown(x, ctx.game().shown));
+      if (grp) await saveGroups(d.team, groups, grp);
+    }),
+    // gezielt eine Gruppe aufdecken
+    show: (d) => once(async () => {
+      const groups = groupsOf(d.team);
+      const grp = groups.find((x) => x.includes(d.uid));
+      if (grp) await saveGroups(d.team, groups, grp);
+    }),
+    showAll: () => once(async () => {
+      for (const t of activeTeams()) {
+        const groups = groupsOf(t.id);
+        const hidden = groups.filter((x) => !isShown(x, ctx.game().shown)).flat();
+        if (hidden.length) await saveGroups(t.id, groups, hidden);
+      }
     }),
 
     // Antwort antippen: erste = auswählen, zweite (gleiches Team) = zusammenlegen
@@ -77,7 +102,7 @@ export default function mount(el, ctx) {
       const { team, uid } = d;
       if (!picked || picked.team !== team) { picked = { team, uid }; draw(); return; }
       if (picked.uid === uid) { picked = null; draw(); return; }
-      const groups = (ctx.game().groups?.[team] || []).map((x) => [...x]);
+      const groups = groupsOf(team);
       const from = groups.find((x) => x.includes(uid));
       const to = groups.find((x) => x.includes(picked.uid));
       picked = null;
@@ -130,20 +155,25 @@ export default function mount(el, ctx) {
       const all = teams.every((t) => ctx.players(t.id).every((p) => answerOf(g, p.uid)));
       patch(box, `<div class="panel h-card">${head}
         <div class="gg-h-teams">${rows}</div>
-        <button class="btn btn-lg btn-block ${all ? 'btn-green' : 'btn-dark'}" data-action="reveal" ${dis}>⏹ Antworten schließen &amp; aufdecken</button>
+        <button class="btn btn-lg btn-block ${all ? 'btn-green' : 'btn-dark'}" data-action="reveal" ${dis}>⏹ Eingabe schließen</button>
         ${all ? '' : '<p class="muted small">Wer bis dahin nichts getippt hat, bekommt für diese Frage keinen Punkt.</p>'}
       </div>`);
       return;
     }
 
     // ---- Aufgedeckt: Gruppen je Team, Korrektur per Antippen ----
+    let anyHidden = false;
     const rows = teams.map((t) => {
       const groups = g.groups?.[t.id] || [];
+      const hidden = groups.filter((grp) => !isShown(grp, g.shown)).length;
+      if (hidden) anyHidden = true;
       const missing = ctx.players(t.id).filter((p) => !answerOf(g, p.uid));
       return `<div class="gg-h-team" style="--team:${ctx.teamColor(t.id)}">
         <div class="gg-h-teamhead"><b><span class="gg-dot"></span>${esc(t.name)}</b> <span class="gg-h-pts">+${Number(g.pts?.[t.id]) || 0}</span></div>
+        ${hidden ? `<button class="btn btn-block btn-green gg-h-next" data-action="next" data-team="${esc(t.id)}" ${dis}>▶ Nächste aufdecken <small>(noch ${hidden})</small></button>` : '<div class="small muted">✔ Alles aufgedeckt</div>'}
         <div class="gg-h-groups">${groups.map((grp) => `
-          <div class="gg-h-group ${grp.length >= 2 ? 'is-match' : ''}">
+          <div class="gg-h-group ${grp.length >= 2 ? 'is-match' : ''} ${isShown(grp, g.shown) ? 'is-shown' : 'is-hidden'}">
+            ${isShown(grp, g.shown) ? '' : `<button class="gg-h-eye" data-action="show" data-team="${esc(t.id)}" data-uid="${esc(grp[0])}" title="diese Gruppe jetzt aufdecken" ${dis}>👁</button>`}
             ${grp.map((uid) => {
               const isPicked = picked?.team === t.id && picked.uid === uid;
               return `<span class="gg-h-ans ${isPicked ? 'is-picked' : ''}">
@@ -160,8 +190,9 @@ export default function mount(el, ctx) {
     patch(box, `<div class="panel h-card">${head}
       <p class="small gg-h-help">${picked
         ? `👉 Jetzt die Antwort antippen, die zu „<b>${esc(answerOf(g, picked.uid))}</b>“ gehört (gleiches Team). <button class="btn btn-sm btn-dark" data-action="cancelPick">Abbrechen</button>`
-        : 'Gleich gemeint, aber nicht erkannt? Erst die eine, dann die andere Antwort antippen → zusammengelegt. ✂ löst eine Antwort wieder heraus.'}</p>
+        : 'Verdeckte Antworten siehst nur du (blass). Gleich gemeint, aber nicht erkannt? Erst die eine, dann die andere Antwort antippen → zusammengelegt. ✂ löst eine Antwort wieder heraus.'}</p>
       <div class="gg-h-teams">${rows}</div>
+      ${anyHidden ? `<button class="btn btn-dark btn-block" data-action="showAll" ${dis}>👁 Alles aufdecken</button>` : ''}
       ${nextBtn}
     </div>`);
   }

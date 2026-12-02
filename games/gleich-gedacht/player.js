@@ -67,15 +67,21 @@ export default function mount(el, ctx) {
       return;
     }
 
-    // Aufgedeckt
+    // Eingabe geschlossen – wird aufgedeckt
     shownQ = null;
     editing = false;
     const grp = (g.groups?.[me.teamId] || []).find((x) => x.includes(ctx.uid));
+    if (mine && grp && !grp.some((u) => g.shown?.[u])) {
+      patch(box, `<div class="gg-p-status">🥁 Gleich wird aufgedeckt …</div>
+        <div class="gg-p-mine">${esc(mine)}</div>
+        <p class="gg-p-hint">Hat noch jemand aus deinem Team das getippt? Schau auf den Fernseher!</p>`);
+      return;
+    }
     const n = grp ? grp.length : 0;
     const pts = Number(g.pts?.[me.teamId]) || 0;
     patch(box, `<div class="gg-p-status">${!mine ? '😶 Keine Antwort' : n >= 2 ? `🎉 Gleich gedacht! (${n}×)` : '🙃 Nur du …'}</div>
       ${mine ? `<div class="gg-p-mine">${esc(mine)}</div>` : ''}
-      <p class="gg-p-hint">Dein Team bekommt <b>${pts} ${pts === 1 ? 'Punkt' : 'Punkte'}</b> für diese Frage. Schau auf den Fernseher!</p>`);
+      <p class="gg-p-hint">Dein Team hat bisher <b>${pts} ${pts === 1 ? 'Punkt' : 'Punkte'}</b> für diese Frage. Schau auf den Fernseher!</p>`);
   }
 
   const unsub = ctx.subscribe(render);

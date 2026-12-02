@@ -3,8 +3,10 @@
    ---------------------------------------------------------------------
    Alle Teams bekommen gleichzeitig dieselbe Frage („Nenne ein typisches
    Weihnachtsessen“). Jede Person tippt geheim am Handy eine Antwort.
-   Danach wird aufgedeckt: Antworten, die im EIGENEN Team übereinstimmen,
-   bilden eine Gruppe.
+   Danach schließt die Moderation die Eingabe; die App bildet aus Antworten,
+   die im EIGENEN Team übereinstimmen, Gruppen. Die Moderation „entblättert“
+   pro Team eine Antwort nach der anderen (Einzelgänger zuerst, die größte
+   Übereinstimmung zum Schluss) – Punkte gibt es erst beim Aufdecken.
      Punkte: Jede Person, deren Antwort mit mindestens einer anderen
              aus ihrem Team übereinstimmt, bringt ihrem Team 1 Punkt.
              (3× „Gans“ + 1× „Raclette“ → 3 Punkte)
@@ -19,8 +21,9 @@
      question    Fragetext
      inputsOpen  Handys dürfen antworten (Security Rules)
      inputs/{uid} { text, q }   Antwort der Person (q = qNo)
-     groups/{teamId}  [[uid, uid], [uid] …]   erst beim Aufdecken
-     pts/{teamId}     Punkte dieser Frage (für Anzeige & Korrektur)
+     groups/{teamId}  [[uid, uid], [uid] …]   ab dem Schließen (Aufdeck-Reihenfolge)
+     shown/{uid}      true = diese Antwort (und ihre Gruppe) ist aufgedeckt
+     pts/{teamId}     bereits verbuchte Punkte dieser Frage (nur aufgedeckte Gruppen)
      revealAt         für Sound & Animation
    hostOnly/{id}/game: { questions: [frage …] (gemischt), qIdx }
    library/gleich-gedacht: [{ frage }]
@@ -94,6 +97,13 @@ export function autoGroups(answers) {
 /** Punkte eines Teams: alle Personen in Gruppen mit mindestens zwei Antworten. */
 export const teamPoints = (groups) => (groups || []).reduce((n, g) => n + (g.length >= 2 ? g.length : 0), 0);
 
+/** Ist eine Gruppe schon aufgedeckt? (sobald eine ihrer Antworten aufgedeckt ist) */
+export const isShown = (grp, shown) => grp.some((uid) => shown?.[uid]);
+/** Punkte nur der bereits aufgedeckten Gruppen – so verrät der Punktestand nichts vorab. */
+export const shownPoints = (groups, shown) => teamPoints((groups || []).filter((grp) => isShown(grp, shown)));
+/** Aufdeck-Reihenfolge: erst die Einzelgänger, die größte Übereinstimmung zum Schluss. */
+export const revealOrder = (groups) => [...groups].sort((a, b) => a.length - b.length);
+
 export default {
   id: ID,
   title: 'Gleich gedacht',
@@ -101,7 +111,7 @@ export default {
   defaultRounds: 6,
   roundUnit: '1 Runde = 1 Frage (alle Teams gleichzeitig)',
   roundsDone: (g) => (g.step === 'reveal' ? Number(g.qNo) || 0 : Math.max(0, (Number(g.qNo) || 0) - 1)),
-  rules: 'Alle Teams bekommen dieselbe Frage, jede Person tippt geheim eine Antwort ins Handy. Beim Aufdecken zählt jede Person, deren Antwort mit mindestens einer anderen aus dem eigenen Team übereinstimmt: 1 Punkt fürs Team. Erkennt die App zwei Antworten nicht als gleich (oder zu großzügig), tippst du sie an und legst sie zusammen bzw. trennst sie – die Punkte rechnen sich neu.',
+  rules: 'Alle Teams bekommen dieselbe Frage, jede Person tippt geheim eine Antwort ins Handy. Danach schließt du die Eingabe und deckst pro Team eine Antwort nach der anderen auf (Einzelgänger zuerst, die größte Übereinstimmung zum Schluss). Es zählt jede Person, deren Antwort mit mindestens einer anderen aus dem eigenen Team übereinstimmt: 1 Punkt fürs Team. Erkennt die App zwei Antworten nicht als gleich (oder zu großzügig), tippst du sie an und legst sie zusammen bzw. trennst sie – die Punkte rechnen sich neu.',
   styles: new URL('./style.css', import.meta.url).href,
   sample: new URL('./beispiel.json', import.meta.url).href,
   contentEditLabel: '✏️ Fragen bearbeiten',
