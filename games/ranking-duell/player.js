@@ -1,5 +1,5 @@
 /* =====================================================================
-   Top Secret – Handy
+   Hitparade – Handy
    Der gemeinsame Buzzer – frei nur für die beiden Duellanten. Alle
    anderen sehen, was gerade los ist (wer dran ist, ob geklaut wird …).
    ===================================================================== */
@@ -16,7 +16,7 @@ export default function mount(el, ctx) {
       const me = ctx.me();
       const my = me?.teamId;
       const d = g.duel || {};
-      if (g.step === 'idle') return { status: '🔐 Gleich geht’s los …', hint: 'Schau auf den Fernseher.' };
+      if (g.step === 'idle') return { status: '📊 Gleich geht’s los …', hint: 'Schau auf den Fernseher.' };
       if (!(g.teams || []).includes(my)) return { status: '👀 Zuschauen', hint: 'Diese Runde spielen zwei andere Teams.' };
 
       if (g.step === 'duel') {

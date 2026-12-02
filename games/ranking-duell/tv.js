@@ -1,5 +1,5 @@
 /* =====================================================================
-   Top Secret – TV
+   Hitparade – TV
    Frage im Lichterrahmen, darunter die verdeckte Tafel mit den Plätzen.
    Aufgedeckte Antworten drehen sich in der Farbe des Teams um, das sie
    gefunden hat. Dazu: Duell-Anzeige, ❌-Zähler, Topf und Klau-Moment.
@@ -91,7 +91,7 @@ export default function mount(el, ctx) {
     const board = $('.td-board');
     board.style.setProperty('--rows', rows);
     board.classList.toggle('is-single', ranks.length <= 4);
-    patch(board, g.step === 'idle' ? '<div class="td-idle">🔐</div>' : ranks.map((r, i) => {
+    patch(board, g.step === 'idle' ? '<div class="td-idle">📊</div>' : ranks.map((r, i) => {
       const sh = shown[i];
       return `<div class="td-slot ${sh ? (sh.by ? 'is-found' : 'is-revealed') : ''}" ${sh?.by ? `style="--team:${ctx.teamColor(sh.by)}"` : ''}>
         <span class="td-rank">${r}</span>

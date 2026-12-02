@@ -1,5 +1,5 @@
 /* =====================================================================
-   Spielmodul: TOP SECRET 🔐  (Arbeitstitel – Ranglisten-Duell)
+   Spielmodul: HITPARADE 📊  (Ranglisten-Duell)
    ---------------------------------------------------------------------
    Zwei Teams, eine Frage mit Rangliste (3–8 Antworten), z. B.
    „Top 8: Länder nach Einwohnerzahl“. Auf dem TV steht eine verdeckte
@@ -111,8 +111,8 @@ export const topRank = (ranks) => Math.min(...ranks);
 
 export default {
   id: ID,
-  title: 'Top Secret',
-  icon: '🔐',
+  title: 'Hitparade',
+  icon: '📊',
   defaultRounds: 4,
   roundUnit: '1 Runde = 1 Frage',
   roundsDone: (g) => (g.step === 'end' ? Number(g.qNo) || 0 : Math.max(0, (Number(g.qNo) || 0) - 1)),

@@ -1,5 +1,5 @@
 /* =====================================================================
-   Top Secret – Moderation
+   Hitparade – Moderation
    Sieht die ganze Rangliste, wertet jede Antwort mit einem Tipp auf die
    richtige Zeile (oder ❌) und führt durch Duell, Spielen, Klauen und
    Aufdecken. Ein Schritt lässt sich rückgängig machen.

@@ -1,5 +1,5 @@
 /* =====================================================================
-   Top Secret – Fragen bearbeiten (Moderation, ⚙️ Raum → Inhalte)
+   Hitparade – Fragen bearbeiten (Moderation, ⚙️ Raum → Inhalte)
    Ein Block pro Frage, Blöcke durch eine Leerzeile getrennt:
      Top 6: Bond-Darsteller nach Anzahl Filme
      1. Roger Moore (7)
