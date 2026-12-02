@@ -75,7 +75,7 @@ export default function mount(el, ctx) {
 
     let stage;
     if (g.step === 'idle') {
-      stage = '<div class="pm-idle">🍾🤫</div><div class="pm-idle-text">Runde 1 mit Korken – jede Person 3 Begriffe. Runde 2 ohne Worte.</div>';
+      stage = '<div class="pm-idle">🤫🍾</div><div class="pm-idle-text">Runde 1 ohne Worte. Runde 2 mit Korken – jede Person 3 Begriffe.</div>';
     } else {
       const per = m.perPerson || 1;
       const label = g.step === 'ready' ? `macht sich bereit … ${m.id === 'korken' ? 'Korken rein!' : 'Psst!'}`

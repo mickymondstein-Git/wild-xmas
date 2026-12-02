@@ -3,8 +3,8 @@
    ---------------------------------------------------------------------
    Ein Team ist 2 Minuten dran: Eine Person erklärt bzw. stellt einen
    Begriff dar, der Rest rät. Der Modus wechselt je Runde (MODI):
-     Runde 1 🍾 Korken    – Korken im Mund, NUR Worte, keine Gesten
-     Runde 2 🤫 Pantomime – kein Wort, nur darstellen
+     Runde 1 🤫 Pantomime – kein Wort, nur darstellen
+     Runde 2 🍾 Korken    – Korken im Mund, NUR Worte, keine Gesten
    (Zusatzrunden wechseln weiter ab.) Die Begriffe passen für beides.
    Wann die NÄCHSTE Person dran ist (das Team wechselt selbst durch):
      Korken    – nach 3 Begriffen am Stück (erratene UND übersprungene zählen),
@@ -58,12 +58,12 @@ function katId(v) {
   if (s.startsWith('song') || s.startsWith('lied') || s.startsWith('musik')) return 'song';
   return '';
 }
-/** Modus je Runde: gerade Runden (1., 3. …) Korken, ungerade Pantomime. */
+/** Modus je Runde: 1., 3. … Runde Pantomime, 2., 4. … Korken. */
 export const MODI = [
-  { id: 'korken', icon: '🍾', label: 'Korken-Runde', tv: 'Korken rein – nur Worte!', perPerson: 3, skipCounts: true,
-    rule: 'Korken in den Mund und den Begriff nur mit Worten erklären – keine Gesten. Der Begriff und Teile davon sind tabu. Jede Person erklärt 3 Begriffe am Stück (übersprungene zählen mit), dann ist die nächste dran.' },
   { id: 'pantomime', icon: '🤫', label: 'Pantomime-Runde', tv: 'kein Wort – nur darstellen!', perPerson: 1, skipCounts: false,
     rule: 'Den Begriff nur pantomimisch darstellen – kein Wort, keine Geräusche. Nach jedem erratenen Begriff ist die nächste Person dran.' },
+  { id: 'korken', icon: '🍾', label: 'Korken-Runde', tv: 'Korken rein – nur Worte!', perPerson: 3, skipCounts: true,
+    rule: 'Korken in den Mund und den Begriff nur mit Worten erklären – keine Gesten. Der Begriff und Teile davon sind tabu. Jede Person erklärt 3 Begriffe am Stück (übersprungene zählen mit), dann ist die nächste dran.' },
 ];
 export const modus = (round) => MODI[(Number(round) || 0) % MODI.length];
 export const TURN_MS = 120000;
@@ -93,7 +93,7 @@ export default {
     const finishedTurns = g.step === 'over' ? (g.turn || 0) + 1 : g.step === 'idle' ? 0 : (g.turn || 0);
     return Math.floor(finishedTurns / n);
   },
-  rules: 'Runde 1 Korken (Korken im Mund, nur Worte, keine Gesten), Runde 2 Pantomime (kein Wort). Ein Team ist 2 Minuten dran. Korken: jede Person erklärt 3 Begriffe am Stück (übersprungene zählen mit), dann wechselt sie. Pantomime: nach jedem erratenen Begriff ist die nächste Person dran. Begriffe (Filmtitel, Prominente, Sprichwörter & Redewendungen, Songtitel – das Gebiet steht auf dem TV). Die Begriffe siehst nur du am Tablet (gedrückt halten) – zeig sie der Person. ✓ Erraten = +1 und nächster Begriff, ⏭ Überspringen = nächster ohne Punkt. Jede Runde ist jedes Team einmal dran; die Rundenzahl legst du im Ablauf fest.',
+  rules: 'Runde 1 Pantomime (kein Wort), Runde 2 Korken (Korken im Mund, nur Worte, keine Gesten). Ein Team ist 2 Minuten dran. Korken: jede Person erklärt 3 Begriffe am Stück (übersprungene zählen mit), dann wechselt sie. Pantomime: nach jedem erratenen Begriff ist die nächste Person dran. Begriffe (Filmtitel, Prominente, Sprichwörter & Redewendungen, Songtitel – das Gebiet steht auf dem TV). Die Begriffe siehst nur du am Tablet (gedrückt halten) – zeig sie der Person. ✓ Erraten = +1 und nächster Begriff, ⏭ Überspringen = nächster ohne Punkt. Jede Runde ist jedes Team einmal dran; die Rundenzahl legst du im Ablauf fest.',
   styles: new URL('./style.css', import.meta.url).href,
   sample: new URL('./beispiel.json', import.meta.url).href,
   contentEditLabel: '✏️ Begriffe bearbeiten',
