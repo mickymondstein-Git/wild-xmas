@@ -32,7 +32,9 @@ export default function mount(el, ctx) {
       status = g.step === 'over' ? `${(g.guessed || []).length} erraten!` : g.step === 'play' ? 'Euer Team ist dran!' : 'Gleich seid ihr dran!';
       hint = g.step === 'over' ? 'Zeit um.'
         : g.step === 'ready' ? `${m.label}: ${m.rule} Die erste Person holt sich den Begriff bei der Moderation.`
-        : `${k ? `${k.icon} ${k.label} · ` : ''}${m.id === 'korken' ? 'Nur Worte, keine Gesten! ' : 'Kein Wort! '}Erraten? Dann ist die nächste Person dran und holt sich den neuen Begriff bei der Moderation.`;
+        : `${k ? `${k.icon} ${k.label} · ` : ''}${m.id === 'korken'
+          ? `Nur Worte, keine Gesten! Jede Person erklärt ${m.perPerson} Begriffe am Stück (gerade: ${(g.personCount || 0) + 1} von ${m.perPerson}), dann ist die nächste dran.`
+          : 'Kein Wort! Erraten? Dann ist die nächste Person dran und holt sich den neuen Begriff bei der Moderation.'}`;
     } else {
       icon = '👀';
       status = 'Zuschauen';

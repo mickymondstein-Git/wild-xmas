@@ -1,8 +1,9 @@
 /* =====================================================================
    Funkstille – Moderation
    Welches Team ist dran → Bereit (Begriff gedrückt halten & zeigen)
-   → 2:00 starten → ✓ Erraten (danach stellt die NÄCHSTE Person des Teams
-   dar – das regelt das Team selbst) / ⏭ Überspringen → Zeit um → nächstes Team.
+   → 2:00 starten → ✓ Erraten / ⏭ Überspringen → Zeit um → nächstes Team.
+   Personenwechsel (regelt das Team selbst, die Moderation sagt es an):
+   Korken nach 3 Begriffen, Pantomime nach jedem Treffer (siehe MODI).
    ===================================================================== */
 
 import { TURN_MS, kat, modus } from './index.js';
@@ -47,6 +48,14 @@ export default function mount(el, ctx) {
     return current;
   }
 
+  /** Zählt einen Begriff der aktuellen Person; true = jetzt ist die nächste Person dran. */
+  function countTerm(g, isHit) {
+    const m = modus(g.round);
+    if (!isHit && !m.skipCounts) return { personCount: g.personCount || 0, next: false };
+    const n = (g.personCount || 0) + 1;
+    return n >= (m.perPerson || 1) ? { personCount: 0, next: true } : { personCount: n, next: false };
+  }
+
   async function endTurn(g) {
     await ctx.updateGame({
       step: 'over',
@@ -65,7 +74,7 @@ export default function mount(el, ctx) {
         step: 'ready', turn: g.step === 'idle' ? 0 : (g.turn || 0) + 1,
         team: p.team, round: p.round,
         timer: { running: false, startAt: 0, elapsed: 0, limit: TURN_MS },
-        guessed: null, skipped: 0, hit: null, skip: null,
+        guessed: null, skipped: 0, hit: null, skip: null, personCount: 0,
       });
     }),
 
@@ -89,14 +98,16 @@ export default function mount(el, ctx) {
       if (!text || !['play', 'over'].includes(g.step)) return;
       await ctx.addRoundPoints(g.team, 1);
       lastUndo = { team: g.team, text };
-      await ctx.updateGame({ guessed: [...(g.guessed || []), text], hit: { at: ctx.api.TS } });
+      const c = g.step === 'play' ? countTerm(g, true) : { personCount: g.personCount || 0, next: false };
+      await ctx.updateGame({ guessed: [...(g.guessed || []), text], personCount: c.personCount, hit: { at: ctx.api.TS, next: c.next } });
       if (g.step === 'play') await nextTerm(); else await ctx.updateHostGame({ current: null });
     }),
 
     skip: () => once(async () => {
       const g = ctx.game();
       if (g.step !== 'play') return;
-      await ctx.updateGame({ skipped: (g.skipped || 0) + 1, skip: { at: ctx.api.TS } });
+      const c = countTerm(g, false);
+      await ctx.updateGame({ skipped: (g.skipped || 0) + 1, personCount: c.personCount, skip: { at: ctx.api.TS, next: c.next } });
       await nextTerm();
     }),
 
@@ -142,6 +153,13 @@ export default function mount(el, ctx) {
     const current = cur?.begriff || null;
     const k = kat(cur?.kategorie);
     const isOpen = !!box.querySelector('.pm-term.is-open');
+    const m = modus(g.round);
+    const per = m.perPerson || 1;
+    const pc = g.personCount || 0;
+    const lastOfPerson = pc + 1 >= per;
+    const whoLine = per > 1
+      ? (pc === 0 && ((g.guessed || []).length || g.skipped) ? `Nächste Person – Korken rein! Begriff 1 von ${per}` : `Begriff ${pc + 1} von ${per} für diese Person`)
+      : (g.guessed || []).length ? `${(g.guessed || []).length} erraten – jetzt die nächste Person` : 'Erste Person holt sich den Begriff';
 
     const termCard = (hint) => `
       ${k ? `<div class="pm-h-kat">${k.icon} ${esc(k.label)} <span class="muted small">(steht auf dem TV)</span></div>` : ''}
@@ -165,7 +183,7 @@ export default function mount(el, ctx) {
             ${guessedList}
             ${current && (g.guessed || []).slice(-1)[0] !== current ? `<button class="btn btn-sm btn-green" data-action="hit" ${dis}>✓ „${esc(current)}“ doch noch erraten</button>` : ''}
             ${lastUndo ? '<button class="btn btn-sm btn-dark" data-action="undoHit">↩ Letztes Erraten zurück</button>' : ''}
-          </div>` : `<p class="pm-h-intro">Jedes Team ist ${g.rounds || 2}× dran, jeweils 2 Minuten. Die Runden wechseln ab: 🍾 Korken (nur Worte), dann 🤫 Pantomime. Nach jedem erratenen Begriff ist die nächste Person des Teams dran. Die Begriffe siehst nur du.</p>`}
+          </div>` : `<p class="pm-h-intro">Jedes Team ist ${g.rounds || 2}× dran, jeweils 2 Minuten. Die Runden wechseln ab: 🍾 Korken (nur Worte, jede Person 3 Begriffe am Stück), dann 🤫 Pantomime (nach jedem Treffer die nächste Person). Die Begriffe siehst nur du.</p>`}
         ${doneAll ? `
           <p class="pm-h-done">🏁 Alle Runden gespielt. Jetzt „Spiel beenden &amp; werten“ – oder „＋ Zusatzrunde“.</p>` : `
           <div class="label muted">Als Nächstes · Zug ${nextN + 1} von ${total} · Runde ${p.round + 1}</div>
@@ -185,7 +203,7 @@ export default function mount(el, ctx) {
       <div class="label muted">Zug ${(g.turn || 0) + 1} von ${total} · Runde ${(g.round || 0) + 1} · ${modus(g.round).icon} ${esc(modus(g.round).label)}</div>
       <div class="pm-h-who" style="--team:${color}">
         <div><b><span class="pm-dot"></span>${esc(team?.name || '')}</b>
-          <div class="small muted">${(g.guessed || []).length ? `${(g.guessed || []).length} erraten – jetzt die nächste Person` : `Erste Person holt sich den Begriff${modus(g.round).id === 'korken' ? ' – Korken rein!' : ''}`}</div></div>
+          <div class="small muted pm-h-person">${esc(g.step === 'ready' && per > 1 ? `Erste Person – Korken rein! Sie erklärt ${per} Begriffe am Stück.` : whoLine)}</div></div>
         <span class="pm-h-clock ${t.running ? 'is-running' : ''} ${ms <= 10000 ? 'is-last' : ''}">${fmt(ms)}</span>
       </div>
       ${g.step === 'ready' ? `
@@ -193,8 +211,8 @@ export default function mount(el, ctx) {
         <button class="btn btn-lg btn-block btn-green" data-action="start" ${dis}>▶ 2:00 starten</button>` : `
         ${termCard('Gedrückt halten – Begriff der Person zeigen')}
         <div class="pm-h-btns">
-          <button class="btn btn-lg btn-green" data-action="hit" ${dis || (current ? '' : 'disabled')}>✓ Erraten → nächste Person</button>
-          <button class="btn btn-lg btn-dark" data-action="skip" ${dis || (current ? '' : 'disabled')}>⏭ Überspringen</button>
+          <button class="btn btn-lg btn-green" data-action="hit" ${dis || (current ? '' : 'disabled')}>✓ Erraten → ${lastOfPerson ? 'nächste Person' : 'nächster Begriff'}</button>
+          <button class="btn btn-lg btn-dark" data-action="skip" ${dis || (current ? '' : 'disabled')}>⏭ Überspringen${m.skipCounts && lastOfPerson ? ' → nächste Person' : ''}</button>
         </div>
         ${guessedList}
         <div class="h-actions">

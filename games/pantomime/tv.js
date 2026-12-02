@@ -1,7 +1,8 @@
 /* =====================================================================
    Funkstille – TV
    Modus der Runde (🍾 Korken / 🤫 Pantomime), welches Team ist dran, Themengebiet, große Uhr (2:00 abwärts),
-   erratene Begriffe als Chips. Nach jedem Treffer: „Nächste Person!“.
+   erratene Begriffe als Chips. Beim Personenwechsel: „Nächste Person!“
+   (Korken nach 3 Begriffen, Pantomime nach jedem Treffer).
    Der aktuelle Begriff erscheint NIE auf dem TV.
    ===================================================================== */
 
@@ -61,8 +62,8 @@ export default function mount(el, ctx) {
     if (prev) {
       if (g.step === 'ready' && (prev.step !== 'ready' || prev.turn !== g.turn)) { mod?.release(); mod?.react('ansage', 2600); }
       if (g.step === 'play' && g.timer?.running && !prev.running) { play('reveal'); mod?.hold('spannung'); }
-      if (g.hit && g.hit.at !== prev.hitAt) { play('correct'); mod?.react('richtig', 1800); showFlash('✓ +1<small>Nächste Person!</small>', 'is-hit'); }
-      if (g.skip && g.skip.at !== prev.skipAt) { play('tick'); showFlash('⏭', 'is-skip'); }
+      if (g.hit && g.hit.at !== prev.hitAt) { play('correct'); mod?.react('richtig', 1800); showFlash(`✓ +1${g.hit.next ? '<small>Nächste Person!</small>' : ''}`, 'is-hit'); }
+      if (g.skip && g.skip.at !== prev.skipAt) { play('tick'); showFlash(`⏭${g.skip.next ? '<small>Nächste Person!</small>' : ''}`, 'is-skip'); }
       if (g.step === 'over' && prev.step === 'play') { mod?.release(); play('wrong'); mod?.react('jubel', 3000); }
     }
     prev = { step: g.step, turn: g.turn, running: !!g.timer?.running, hitAt: g.hit?.at, skipAt: g.skip?.at };
@@ -74,9 +75,11 @@ export default function mount(el, ctx) {
 
     let stage;
     if (g.step === 'idle') {
-      stage = '<div class="pm-idle">🍾🤫</div><div class="pm-idle-text">Runde 1 mit Korken, Runde 2 ohne Worte.</div>';
+      stage = '<div class="pm-idle">🍾🤫</div><div class="pm-idle-text">Runde 1 mit Korken – jede Person 3 Begriffe. Runde 2 ohne Worte.</div>';
     } else {
-      const label = g.step === 'ready' ? `macht sich bereit … ${m.id === 'korken' ? 'Korken rein!' : 'Psst!'}` : g.step === 'play' ? `ist dran – ${m.tv}` : `${(g.guessed || []).length} erraten`;
+      const per = m.perPerson || 1;
+      const label = g.step === 'ready' ? `macht sich bereit … ${m.id === 'korken' ? 'Korken rein!' : 'Psst!'}`
+        : g.step === 'play' ? `ist dran – ${m.tv}${per > 1 ? ` · Begriff ${(g.personCount || 0) + 1} von ${per}` : ''}` : `${(g.guessed || []).length} erraten`;
       stage = `<div class="pm-actor" style="--team:${color}" key="${g.turn}">
         <span class="pm-face">${m.icon}</span>
         <div><div class="pm-name">${esc(team?.name || '')}</div>
