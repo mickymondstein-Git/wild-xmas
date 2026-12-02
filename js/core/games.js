@@ -6,8 +6,11 @@
    export default {
      id: 'poker-face',             eindeutig, = Ordnername, = Schlüssel in der Inhalts-JSON
      title: 'Buzzer-Quiz',         Kachel-Titel
-     icon: '🔔',                   Emoji für Kachel und Glücksrad
-     wheelLabel: 'Buzzer',         kurzer Text im Glücksrad-Segment
+     icon: '🔔',                   Emoji für die Kachel
+     defaultRounds: 3,             Runden-Vorschlag für den Ablauf (js/core/plan.js)
+     roundUnit: '1 Runde = …',     was eine Runde ist (Text für die Moderation)
+     roundsDone(game, state)       optional: fertig gespielte Runden; fehlt es,
+                                   zählt die Moderation per Knopf (Live-Spiele)
      rules: '…',                   kurze Regeln (Moderation)
      styles: URL der style.css     (optional)
      sample: URL der beispiel.json (Beispielinhalte, falls nichts hochgeladen)

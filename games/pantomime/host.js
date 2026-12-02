@@ -115,10 +115,6 @@ export default function mount(el, ctx) {
       await endTurn(ctx.game());
     }),
 
-    extraRound: () => once(async () => {
-      const g = ctx.game();
-      await ctx.updateGame({ rounds: (g.rounds || 2) + 1 });
-    }),
   });
 
   // Begriff nur zeigen, solange der Finger drauf ist
@@ -169,10 +165,9 @@ export default function mount(el, ctx) {
             ${guessedList}
             ${current && (g.guessed || []).slice(-1)[0] !== current ? `<button class="btn btn-sm btn-green" data-action="hit" ${dis}>✓ „${esc(current)}“ doch noch erraten</button>` : ''}
             ${lastUndo ? '<button class="btn btn-sm btn-dark" data-action="undoHit">↩ Letztes Erraten zurück</button>' : ''}
-          </div>` : '<p class="pm-h-intro">Jedes Team ist zweimal dran, jeweils 2 Minuten: Runde 1 🍾 Korken (nur Worte), Runde 2 🤫 Pantomime. Nach jedem erratenen Begriff ist die nächste Person des Teams dran. Die Begriffe siehst nur du.</p>'}
+          </div>` : `<p class="pm-h-intro">Jedes Team ist ${g.rounds || 2}× dran, jeweils 2 Minuten. Die Runden wechseln ab: 🍾 Korken (nur Worte), dann 🤫 Pantomime. Nach jedem erratenen Begriff ist die nächste Person des Teams dran. Die Begriffe siehst nur du.</p>`}
         ${doneAll ? `
-          <p class="pm-h-done">🏁 Alle Runden gespielt. Jetzt unten „Spiel beenden &amp; werten“ – oder:</p>
-          <button class="btn btn-dark" data-action="extraRound" ${dis}>＋ Zusatzrunde</button>` : `
+          <p class="pm-h-done">🏁 Alle Runden gespielt. Jetzt „Spiel beenden &amp; werten“ – oder „＋ Zusatzrunde“.</p>` : `
           <div class="label muted">Als Nächstes · Zug ${nextN + 1} von ${total} · Runde ${p.round + 1}</div>
           <div class="pm-h-next" style="--team:${ctx.teamColor(p.team)}">
             <span class="pm-dot"></span>${esc(ctx.team(p.team)?.name || '')}

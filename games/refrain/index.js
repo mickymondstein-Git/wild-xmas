@@ -42,7 +42,12 @@ export default {
   id: ID,
   title: 'Mind the Gap',
   icon: '🚇',
-  wheelLabel: 'Mind the Gap',
+  defaultRounds: 3,
+  roundUnit: '1 Runde = je eine Person pro Team',
+  roundsDone: (g) => {
+    const r = Number(g.round) || 1;
+    return g.roundWin?.[r] ? r : r - 1;
+  },
   rules: 'Wer dran ist, sucht sich am Handy einen von vier Songs aus. Der Song wird kurz vor dem Refrain stumm – genau dann drücken, wenn der Refrain einsetzen würde. Pro Runde spielt je eine Person pro Team, die genaueste holt +1 fürs Team.',
   styles: new URL('./style.css', import.meta.url).href,
   sample: new URL('./beispiel.json', import.meta.url).href,

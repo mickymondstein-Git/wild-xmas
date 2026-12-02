@@ -4,7 +4,7 @@
    NEUES SPIEL HINZUFÜGEN:
      1. Ordner games/<spiel-id>/ anlegen (am besten poker-face kopieren)
      2. Hier eine import-Zeile ergänzen und das Spiel in GAMES eintragen.
-   Kacheln, Glücksrad und Moderation bauen sich daraus automatisch.
+   Kacheln, Ablauf und Moderation bauen sich daraus automatisch.
    ===================================================================== */
 
 import bildHaeppchen from './bild-haeppchen/index.js';

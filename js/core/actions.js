@@ -11,6 +11,7 @@ import { makeTeams, freeColor, randomTeamName, sortedTeams, shuffleIntoTeams } f
 import { matchList, nextMatchNo } from './scoring.js';
 import { getGame } from '../../games/registry.js';
 import { loadSample } from './games.js';
+import { plannedRounds, MAX_ROUNDS } from './plan.js';
 
 const room = (id) => `rooms/${id}`;
 
@@ -150,11 +151,20 @@ export function removeMatch(api, state, key) {
 }
 
 /* ---------------------------------------------------------------------
-   Glücksrad & Spiele
+   Ablauf & Spiele
    --------------------------------------------------------------------- */
 
-export const saveSpin = (api, roomId, plan) =>
-  api.set(`${room(roomId)}/wheel`, { ...plan, startedAt: api.TS });
+/** Ablauf des Abends speichern: [{ id, rounds }] in der gewünschten Reihenfolge. */
+export const savePlan = (api, roomId, plan) =>
+  api.set(`${room(roomId)}/meta/plan`, plan.map((e) => ({ id: e.id, rounds: e.rounds })));
+
+/** Runden des laufenden Spiels ändern (＋ Zusatzrunde / −). */
+export const setGameRounds = (api, roomId, rounds) =>
+  api.update(`${room(roomId)}/game`, { rounds: Math.max(1, Math.min(MAX_ROUNDS, rounds)) });
+
+/** Live-Spiele ohne eigene Rundenzählung: nächste Runde. */
+export const nextLiveRound = (api, roomId, roundNo) =>
+  api.update(`${room(roomId)}/game`, { roundNo });
 
 /** Spiel starten: Inhalte laden, Anfangszustand schreiben, TV umschalten. */
 /**
@@ -172,7 +182,7 @@ export function contentItems(state, gameId) {
     .sort((a, b) => (a.n || 0) - (b.n || 0));
 }
 
-export async function startGame(api, state, gameId) {
+export async function startGame(api, state, gameId, rounds = plannedRounds(state, gameId)) {
   const game = getGame(gameId);
   if (!game) throw new Error('Unbekanntes Spiel');
   let content = contentItems(state, gameId);
@@ -196,6 +206,8 @@ export async function startGame(api, state, gameId) {
       id: gameId,
       matchNo: nextMatchNo(state),
       phase: 'running',
+      rounds,
+      roundNo: 1,
       roundScores,
       startedAt: api.TS,
       contentSource: source,
@@ -203,7 +215,7 @@ export async function startGame(api, state, gameId) {
     [`hostOnly/${state.roomId}/game`]: hostOnly,
     [`${room(state.roomId)}/private`]: null,
     [`${room(state.roomId)}/gameMedia`]: null,
-    [`${room(state.roomId)}/wheel`]: null,
+    [`${room(state.roomId)}/meta/revealed/${gameId}`]: true,
     [`${room(state.roomId)}/meta/view`]: 'game',
     [`${room(state.roomId)}/meta/currentGame`]: gameId,
   });

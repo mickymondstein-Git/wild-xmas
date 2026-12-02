@@ -194,9 +194,11 @@ Mit **Firebase** (nach Schritt 2–6):
    - **Nach dem Abend:** Unter ⚙️ **Raum → Alle Selfies löschen** entfernst du alle Fotos mit einem Klick.
    - Unter 👥 **Teams** kannst du Teams umbenennen (🎲 = schräger Vorschlag), die Farbe ändern (Farbpunkt antippen), Spieler verschieben (Auswahlfeld) und **zufällig verteilen**. Gäste können ihr Team selbst nicht wählen oder ändern.
    - Mit **🔒 Lobby schließen** müssen Nachzügler danach von dir freigegeben werden (Hinweis am Reiter 👥 Teams).
-3. **Weiter zur Hauptseite** (TV): Spielkacheln, Punktestand und Glücksrad erscheinen.
-4. **🎡 Glücksrad drehen** oder unter „Oder direkt wählen“ ein Spiel starten.
-5. **Spielen.** Am Ende tippst du auf **🏁 Spiel beenden & werten**.
+3. **Weiter zur Hauptseite** (TV): Die Spielkacheln erscheinen in eurer Reihenfolge, zunächst **verdeckt** („Spiel 3 · ?“), dazu der Punktestand.
+4. **🗓 Ablauf des Abends** (Moderation, Hauptseite): Reihenfolge mit **▲▼** festlegen, pro Spiel die **Rundenzahl** mit **−/+** (was eine Runde ist, steht dabei, z. B. „1 Runde = 1 Bild“). Mit ✕ nimmst du ein Spiel heraus, mit ＋ kommt es wieder dazu.
+   - **▶ … aufrufen & starten** startet das nächste Spiel laut Ablauf. Erst jetzt zeigt die TV-Kachel den Namen. Jedes Spiel lässt sich auch außer der Reihe starten.
+   - Nach der Wertung zeigt die Kachel das **Ergebnis** (Siegerteam und Punkte).
+5. **Spielen.** Oben in der Moderation steht **Runde x / n**. Mit **＋ Zusatzrunde** verlängerst du spontan (z. B. wenn es Spaß macht oder ein Entscheidungsspiel gebraucht wird), mit **−** kürzt du. Sind alle Runden gespielt, erscheint ein Hinweis. Bei den Live-Spielen (Doppelpack, Luftbrücke) schaltest du mit **▶ Runde n starten** weiter. Am Ende tippst du auf **🏁 Spiel beenden & werten**.
    - Der Sieger des *n*-ten Spiels bekommt ***n* Punkte**: Spiel 1 bringt 1 Punkt, Spiel 2 bringt 2 Punkte und so weiter.
    - Bei **Gleichstand** startest du einen **⚡ Tiebreak**. Dann spielen nur noch die gleichauf liegenden Teams weiter, bis es einen eindeutigen Sieger gibt.
 6. **Die Spiele:**
@@ -206,7 +208,7 @@ Mit **Firebase** (nach Schritt 2–6):
    - **🔐 Top Secret** (intern `ranking-duell`, Arbeitstitel): Zwei Teams, eine Rangliste mit 3–8 Plätzen (z. B. „Top 6: Bond-Darsteller nach Anzahl Filme“), auf dem TV verdeckt. **Duell:** Je eine Person pro Team hat den Buzzer frei (reihum wechselnd). Wer zuerst drückt, antwortet; du tippst die passende Zeile an oder **❌ Falsch**. Platz 1 (bei Gleichstand jeder Platz 1) holt das Team sofort ans Spiel. Sonst darf die andere Person kontern und braucht einen **höheren** Platz (war die erste Antwort falsch, reicht jede richtige). Liegen beide daneben, kommt automatisch das nächste Paar. **Spielen:** Das Team antwortet reihum, du wertest jede Antwort. **Klauen:** Nach drei ❌ darf das andere Team nach Absprache **eine** Antwort nennen – richtig, dann bekommt es alle Punkte der Runde. Punkte: 1 pro gefundene Antwort (auch die aus dem Duell). Danach deckst du die fehlenden Antworten nacheinander auf und startest die nächste Frage. **↩ Rückgängig** nimmt den letzten Schritt zurück (auch vergebene Punkte). Gibt es mehr als zwei Teams, wählst du vor jeder Frage, welche zwei spielen.
    - **🤝 Doppelpack** (intern `doppelpack`, Arbeitstitel): läuft im Raum, nicht am Bildschirm. Je zwei Personen binden mit je einer Hand gemeinsam eine Schleife. Du erklärst die Regeln live. Der TV zeigt eine Schleifen-Animation.
    - **🍬 Luftbrücke** (intern `luftbruecke`, Arbeitstitel): läuft im Raum. **Alle Teams gleichzeitig** transportieren **2 Minuten** lang Schoko-Linsen mit dem Strohhalm (der 2:00-Countdown ist voreingestellt). Danach zählst du und tippst pro Team die **Anzahl** ein – das ist direkt der Spielstand, wer am meisten hat, gewinnt. Der TV zeigt einen Strohhalm, der Linsen von Schale zu Schale trägt.
-   - **🤫 Funkstille** (intern `pantomime`, Arbeitstitel): Begriffe raten in zwei Varianten – **Runde 1 🍾 Korken** (Korken im Mund, nur mit Worten erklären, keine Gesten, Begriff und Wortteile tabu), **Runde 2 🤫 Pantomime** (kein Wort). Zusatzrunden wechseln weiter ab, der Modus steht groß auf dem TV und vor jedem Zug am Tablet. Ein Team ist **2 Minuten** dran und erklärt bzw. stellt Begriffe aus **vier Themengebieten** dar (🎬 Filmtitel, ⭐ Prominente, 💬 Sprichwörter & Redewendungen, 🎵 Songtitel – gemischt gezogen, das Gebiet steht groß auf dem TV): eine Person erklärt bzw. stellt dar, der Rest rät, und **nach jedem Treffer ist die nächste Person dran** (das Team wechselt selbst durch – die App kennt nur Teams). Jedes Team ist **zweimal** dran. Die Begriffe stehen **nur auf deinem Tablet** – gedrückt halten, der Person zeigen. **▶ 2:00 starten**, dann **✓ Erraten** (+1, nächster Begriff) oder **⏭ Überspringen**. Erratene Begriffe erscheinen danach auf dem TV. Nach 2:00 endet der Zug von selbst („doch noch erraten“ ist danach noch möglich). Danach schlägt die App das nächste Team vor; sind alle Runden gespielt, „Spiel beenden & werten“ oder ＋ Zusatzrunde.
+   - **🤫 Funkstille** (intern `pantomime`, Arbeitstitel): Begriffe raten in zwei Varianten – **Runde 1 🍾 Korken** (Korken im Mund, nur mit Worten erklären, keine Gesten, Begriff und Wortteile tabu), **Runde 2 🤫 Pantomime** (kein Wort). Zusatzrunden wechseln weiter ab, der Modus steht groß auf dem TV und vor jedem Zug am Tablet. Ein Team ist **2 Minuten** dran und erklärt bzw. stellt Begriffe aus **vier Themengebieten** dar (🎬 Filmtitel, ⭐ Prominente, 💬 Sprichwörter & Redewendungen, 🎵 Songtitel – gemischt gezogen, das Gebiet steht groß auf dem TV): eine Person erklärt bzw. stellt dar, der Rest rät, und **nach jedem Treffer ist die nächste Person dran** (das Team wechselt selbst durch – die App kennt nur Teams). Jedes Team ist einmal pro Runde dran (Rundenzahl im Ablauf, Standard 2). Die Begriffe stehen **nur auf deinem Tablet** – gedrückt halten, der Person zeigen. **▶ 2:00 starten**, dann **✓ Erraten** (+1, nächster Begriff) oder **⏭ Überspringen**. Erratene Begriffe erscheinen danach auf dem TV. Nach 2:00 endet der Zug von selbst („doch noch erraten“ ist danach noch möglich). Danach schlägt die App das nächste Team vor; sind alle Runden gespielt, „Spiel beenden & werten“ oder ＋ Zusatzrunde.
    - **Für beide Live-Spiele** (gemeinsamer Baustein `js/core/live-game.js`): Du erklärst die Regeln live. Am Tablet wählst du ⏱ Stoppuhr oder ⏳ Countdown (0:30 bis 2:00) – die Uhr erscheint groß auf dem TV, die letzten 5 Sekunden ticken, bei 0 kommt „ZEIT!“. Punkte vergibst du mit −/+. Keine Inhalte nötig.
    - Der **Moderator** auf dem TV reagiert mit: Spannung beim Buzz, Jubel bei richtig, Kopfschütteln bei falsch.
 7. **Korrekturen** machst du jederzeit unter 🏆 **Punkte**, mit −/+ oder indem du eine Wertung löschst.
@@ -298,8 +300,8 @@ Ohne eigene Dateien erzeugt der Browser einfache Platzhalter-Klänge. Für echte
 
 | Name | Wann |
 |---|---|
-| `tick` | Glücksrad klickt |
-| `fanfare` | Glücksrad-Ergebnis, Spielsieg |
+| `tick` | Ticken (letzte Sekunden, Häppchen fällt) |
+| `fanfare` | Spielsieg |
 | `buzz` | jemand buzzert |
 | `correct` / `wrong` | richtig / falsch |
 | `join` | neuer Spieler in der Lobby |
@@ -314,11 +316,11 @@ Die **Siegerhymne** steht separat in `js/config.js` unter `CEREMONY_MUSIC` (fehl
 Jedes Spiel ist ein eigenes Modul in einem eigenen Ordner. Der Kern muss dafür nicht angefasst werden.
 
 1. Kopiere ein ähnliches Spiel, z. B. `games/poker-face/`, nach `games/<neue-id>/`. Für Spiele, die im Raum laufen (ohne Inhalte), reicht der Baustein `js/core/live-game.js` – siehe `games/luftbruecke/`.
-2. Passe `index.js` an: `id` (= Ordnername), Titel, Icon, Regeln, `validateContent`, `setup`.
+2. Passe `index.js` an: `id` (= Ordnername), Titel, Icon, Regeln, `validateContent`, `setup` – und für den Ablauf `defaultRounds`, `roundUnit` (was eine Runde ist) sowie `roundsDone(game, state)` (fertig gespielte Runden; ohne diese Funktion zählt die Moderation per Knopf).
 3. Schreibe die drei Ansichten `tv.js`, `host.js` und `player.js`. Jede exportiert `mount(el, ctx)` und gibt eine Aufräum-Funktion zurück.
 4. Trage das Spiel in `games/registry.js` ein, das ist eine Import-Zeile.
 
-Kachel, Glücksrad-Segment, Moderations-Liste und Inhalts-Upload entstehen danach automatisch.
+Kachel, Eintrag im Ablauf, Moderations-Liste und Inhalts-Upload entstehen danach automatisch.
 
 Was `ctx` den Ansichten anbietet, steht ausführlich kommentiert in `js/core/games.js`. Das Wichtigste:
 
@@ -340,7 +342,7 @@ host.html             Moderation
 css/                  theme.css (Designsystem) · tv.css · host.css · player.css
 js/config.js          ← alle Einstellungen (Firebase, Startbild, Sounds, Teams)
 js/fb.js              Datenbank-Anbindung (Firebase oder Demo-Speicher)
-js/core/              Kern: Store, Teams, Punkte, Glücksrad, Sound, Aktionen …
+js/core/              Kern: Store, Teams, Punkte, Ablauf & Runden (plan.js), Sound, Aktionen …
 js/views/             tv.js · host.js · player.js
 games/registry.js     Liste der Spiele
 games/<spiel>/        ein Ordner pro Spiel
@@ -356,7 +358,8 @@ admins/{uid}               Geräte mit Master-Passwort
 secrets/masterKey          Master-Passwort (nur über die Konsole)
 secrets/rooms/{id}/hostToken   Geheimnis im Moderations-Link
 rooms/{id}/
-  meta                     Name, lobbyOpen, view (lobby|hub|game), currentGame
+  meta                     Name, lobbyOpen, view (lobby|hub|game), currentGame,
+                           plan [{ id, rounds }] (Ablauf), revealed { spiel: true } (Kachel aufgedeckt)
   hosts/{uid}              Geräte mit Moderations-Link
   teams/{teamId}           Name, Farbe, Reihenfolge
   players/{uid}            Name, Emoji, Team, freigegeben
@@ -364,7 +367,6 @@ rooms/{id}/
   presence/{uid}           online ja/nein (für die Moderation)
   matches/{key}            gewertete Spiele: Spielnummer, Sieger, Punkte
   bonus/{key}              manuelle Korrekturen
-  wheel                    letzter Glücksrad-Dreh
   game                     öffentlicher Zustand des laufenden Spiels
   gameMedia                aktuelles Bild bzw. aktueller Song-Ausschnitt für den TV
   private/{uid}            nur für diese Person

@@ -183,7 +183,7 @@ function render(s) {
   }
   teardownGame();
   if (view === 'hub') {
-    showScreen(centerCard('🎡', 'Gleich geht’s weiter!', 'Schau auf den Fernseher – das Glücksrad entscheidet, was als Nächstes gespielt wird.'));
+    showScreen(centerCard('🎄', 'Gleich geht’s weiter!', 'Schau auf den Fernseher – gleich wird das nächste Spiel aufgedeckt.'));
   } else {
     const mates = playerList(s.players, me.teamId).filter((p) => p.approved);
     showScreen(`

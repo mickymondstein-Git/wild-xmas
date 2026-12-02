@@ -17,7 +17,7 @@ import { $, esc, patch, params, showDemoBanner, face } from '../core/ui.js';
 import { sortedTeams, playerList, isOnline, teamColor } from '../core/teams.js';
 import { totals, ranking } from '../core/scoring.js';
 import { GAMES, getGame } from '../../games/registry.js';
-import { wheelSegments, createWheel } from '../core/wheel.js';
+import { planOf, nextPlanned, lastMatchOf, roundInfo } from '../core/plan.js';
 import { makeCtx, mountGameView, ensureStyles } from '../core/games.js';
 import { unlockAudio, audioReady, play, lobbyMusic, toggleMusicMute, hasMusic, playAnthem, stopAnthem } from '../core/sound.js';
 import { keepAwake } from '../core/device.js';
@@ -53,7 +53,7 @@ const L = {
 const overlay = $('.overlay', stage);
 
 // Animierter Moderator: in der Lobby aus (er ist im Startbild),
-// auf der Hauptseite steht er neben dem Rad, im Spiel rechts neben dem Geschehen.
+// auf der Hauptseite steht er neben den Kacheln, im Spiel rechts neben dem Geschehen.
 const mod = createModerator(stage);
 
 function showLayer(name) {
@@ -104,7 +104,8 @@ let currentRoom = null;
 let unsubStore = null;
 
 const roomParam = params().get('room');
-if (roomParam) openRoom(roomParam);
+// erst nach dem Laden des ganzen Moduls öffnen (alle Variablen sind dann angelegt)
+if (roomParam) setTimeout(() => openRoom(roomParam), 0);
 else api.on('activeRoom', (id) => openRoom(id));
 
 function openRoom(id) {
@@ -232,14 +233,11 @@ function memberChip(p, s, fresh) {
 }
 
 /* ---------------------------------------------------------------------
-   HAUPTSEITE – Kacheln, Glücksrad, Punktestand
+   HAUPTSEITE – Kacheln in der Reihenfolge der Moderation, Punktestand
+   Eine Kachel bleibt verdeckt („Spiel 3 · ?“), bis die Moderation das
+   Spiel aufruft. Danach zeigt sie den Namen, nach der Wertung das Ergebnis.
    --------------------------------------------------------------------- */
 let hubBuilt = false;
-let wheelCtl = null;
-let lastSpinId = null;
-let spinning = false;
-let spinResultGame = null;
-let spinFresh = false;
 
 function buildHub() {
   L.hub.innerHTML = `
@@ -248,50 +246,51 @@ function buildHub() {
       <div class="hub-sub label">Der schräge Spieleabend</div>
     </header>
     <section class="hub-tiles"></section>
-    <section class="hub-wheel">
-      <div class="wheel-glow"></div>
-      <div class="wheel-wrap"></div>
-    </section>
     <footer class="scoreboard"></footer>`;
   GAMES.forEach(ensureStyles);
-  wheelCtl = createWheel($('.wheel-wrap', L.hub), wheelSegments(GAMES), { onTick: () => play('tick') });
   hubBuilt = true;
 }
 
-function resetHub() {
-  lastSpinId = null;
-  spinResultGame = null;
-  spinning = false;
-}
+function resetHub() {}
 
 function renderHub(s) {
   if (!hubBuilt) buildHub();
 
-  // Kacheln
-  const played = Object.values(s.matches || {});
-  const tiles = GAMES.map((g) => {
-    const wins = played.filter((m) => m.gameId === g.id);
-    const lastWin = wins.at(-1);
-    const highlight = spinResultGame === g.id && !spinning;
+  const plan = planOf(s);
+  const next = nextPlanned(s);
+  const tiles = plan.map((e, i) => {
+    const g = getGame(e.id);
+    const m = lastMatchOf(s, e.id);
+    const running = s.game?.id === e.id;
+    const shown = !!s.meta?.revealed?.[e.id] || !!m || running;
+    const wt = m ? s.teams?.[m.winnerTeamId] : null;
+    const cls = [
+      'tile', 'marquee',
+      shown ? 'is-shown' : 'is-hidden',
+      m ? 'is-played' : '',
+      running || (!m && next?.id === e.id) ? 'is-picked' : '',
+    ].join(' ');
     return `
-      <article class="tile marquee ${highlight ? 'is-picked' : ''} ${wins.length ? 'is-played' : ''}">
+      <article class="${cls}" ${wt ? `style="--team:${teamColor(wt)}"` : ''}>
         <div class="marquee-inner tile-inner">
-          <div class="tile-icon">${esc(g.icon)}</div>
-          <div class="tile-title script gold-text ${g.title.length > 9 ? 'is-long' : ''}">${esc(g.title)}</div>
-          ${lastWin ? `<div class="tile-badge label">✓ Gespielt · ${esc(s.teams?.[lastWin.winnerTeamId]?.name || '')}</div>` : ''}
+          <div class="tile-no label">Spiel ${i + 1}</div>
+          ${shown ? `
+            <div class="tile-icon">${esc(g.icon)}</div>
+            <div class="tile-title script gold-text ${g.title.length > 10 ? 'is-xlong' : g.title.length > 7 ? 'is-long' : ''}">${esc(g.title)}</div>` : `
+            <div class="tile-icon tile-q">?</div>`}
+          ${m ? `<div class="tile-badge tile-result label"><span class="team-swatch"></span>${esc(wt?.name || '')} <b>+${m.points}</b></div>`
+            : running ? '<div class="tile-badge tile-live label">● läuft gerade</div>' : ''}
         </div>
       </article>`;
   }).join('');
   const tilesEl = $('.hub-tiles', L.hub);
-  tilesEl.dataset.count = String(GAMES.length);
+  tilesEl.dataset.count = String(Math.min(plan.length, 9));
+  tilesEl.classList.toggle('is-many', plan.length > 8);
   patch(tilesEl, tiles);
   bulbifyAll(tilesEl, { spacing: 30 });
 
   // Punktestand
   patch($('.scoreboard', L.hub), scoreboardHtml(s));
-
-  // Glücksrad
-  handleWheel(s);
 }
 
 function scoreboardHtml(s) {
@@ -305,38 +304,6 @@ function scoreboardHtml(s) {
     </div>`).join('');
 }
 
-function handleWheel(s) {
-  const w = s.wheel;
-  if (!w) {
-    if (lastSpinId) { lastSpinId = null; spinResultGame = null; }
-    return;
-  }
-  if (w.spinId === lastSpinId) return;
-  lastSpinId = w.spinId;
-  const age = api.now() - (Number(w.startedAt) || 0);
-  if (!Number(w.startedAt) || age > w.duration + 400) {
-    // Dreh ist schon vorbei (z. B. TV neu geladen) → direkt Endstellung
-    wheelCtl.setInstant(w.rotation);
-    spinResultGame = w.gameId;
-    spinFresh = false;
-    rerender();
-    return;
-  }
-  spinning = true;
-  spinResultGame = null;
-  rerender();
-  mod.hold('rad');
-  wheelCtl.spin(w.rotation, Math.max(1500, w.duration - Math.max(0, age))).then(() => {
-    if (lastSpinId !== w.spinId) return;
-    spinning = false;
-    spinResultGame = w.gameId;
-    spinFresh = true;
-    play('fanfare');
-    mod.release();
-    mod.react('ansage', 4500);
-    rerender();
-  });
-}
 
 const rerender = () => store && render(store.state);
 
@@ -379,7 +346,9 @@ function renderGame(s) {
   const tot = totals(s);
 
   patch($('.gb-icon', L.game), esc(def?.icon || '🎲'));
-  patch($('.gb-no', L.game), `Spiel ${g.matchNo || 1} · um ${g.matchNo || 1} ${g.matchNo === 1 ? 'Punkt' : 'Punkte'}`);
+  const ri = roundInfo(s);
+  const roundTxt = ri && g.phase !== 'result' ? ` · Runde ${ri.finished && !ri.manual ? ri.planned : ri.current} von ${ri.planned}` : '';
+  patch($('.gb-no', L.game), `Spiel ${g.matchNo || 1} · um ${g.matchNo || 1} ${g.matchNo === 1 ? 'Punkt' : 'Punkte'}${roundTxt}`);
   patch($('.gb-name', L.game), esc(def?.title || g.id));
 
   const scores = sortedTeams(s.teams).map((t) => {
@@ -486,7 +455,7 @@ function confetti(n) {
 }
 
 /* ---------------------------------------------------------------------
-   OVERLAY – Glücksrad-Ergebnis & Spielsieger (Show-Momente)
+   OVERLAY – Spielsieger (Show-Moment)
    --------------------------------------------------------------------- */
 let lastResultKey = null;
 let firstOverlay = true;
@@ -512,17 +481,6 @@ function renderOverlay(s, view) {
         <div class="sm-trophy">🏆</div>
         <div class="sm-title script gold-text">${esc(t?.name || 'Unbekannt')}</div>
         <div class="sm-points label">+ ${g.points} ${g.points === 1 ? 'Punkt' : 'Punkte'}</div>
-      </div>`;
-  } else if (view === 'hub' && spinResultGame && !spinning) {
-    const def = getGame(spinResultGame);
-    html = `
-      <div class="spin-result ${spinFresh ? 'is-fresh' : ''}">
-        ${sparkles(18)}
-        <div class="sm-kicker label">Das Rad hat entschieden!</div>
-        <div class="sr-row">
-          <span class="sr-icon">${esc(def?.icon || '🎲')}</span>
-          <span class="sm-title script gold-text">${esc(def?.title || '')}</span>
-        </div>
       </div>`;
   }
   if (jubelHeld && !(view === 'game' && g?.phase === 'result')) { jubelHeld = false; if (view !== 'ended') mod.release(); }

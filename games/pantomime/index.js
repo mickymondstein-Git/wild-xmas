@@ -18,7 +18,7 @@
 
    Datenstruktur (rooms/{id}/game, öffentlich – OHNE Begriffe):
      step      'idle' | 'ready' | 'play' | 'over'
-     rounds    Anzahl Runden (2, „Zusatzrunde“ erhöht)
+     rounds    Anzahl Runden (aus dem Ablauf; „＋ Zusatzrunde“ in der Moderation erhöht)
      turn      laufender Zug (0 …)
      team      welches Team gerade dran ist
      timer     { running, startAt, elapsed, limit }  (js/core/live-game.js)
@@ -78,8 +78,18 @@ export default {
   id: ID,
   title: 'Funkstille',
   icon: '🤫',
-  wheelLabel: 'Funkstille',
-  rules: 'Runde 1 Korken (Korken im Mund, nur Worte, keine Gesten), Runde 2 Pantomime (kein Wort). Ein Team ist 2 Minuten dran, nach jedem erratenen Begriff ist die nächste Person dran. Begriffe (Filmtitel, Prominente, Sprichwörter & Redewendungen, Songtitel – das Gebiet steht auf dem TV). Die Begriffe siehst nur du am Tablet (gedrückt halten) – zeig sie der Person. ✓ Erraten = +1 und nächster Begriff, ⏭ Überspringen = nächster ohne Punkt. Jedes Team ist zweimal dran.',
+  defaultRounds: 2,
+  roundUnit: '1 Runde = jedes Team ist einmal 2 Minuten dran',
+  /** Abgeschlossene Züge ÷ Teams. */
+  roundsDone: (g, s) => {
+    const ids = Object.keys(s.teams || {}).filter((id) =>
+      (!g.tiebreakTeams || g.tiebreakTeams[id]) &&
+      Object.values(s.players || {}).some((p) => p.approved && p.teamId === id));
+    const n = ids.length || 1;
+    const finishedTurns = g.step === 'over' ? (g.turn || 0) + 1 : g.step === 'idle' ? 0 : (g.turn || 0);
+    return Math.floor(finishedTurns / n);
+  },
+  rules: 'Runde 1 Korken (Korken im Mund, nur Worte, keine Gesten), Runde 2 Pantomime (kein Wort). Ein Team ist 2 Minuten dran, nach jedem erratenen Begriff ist die nächste Person dran. Begriffe (Filmtitel, Prominente, Sprichwörter & Redewendungen, Songtitel – das Gebiet steht auf dem TV). Die Begriffe siehst nur du am Tablet (gedrückt halten) – zeig sie der Person. ✓ Erraten = +1 und nächster Begriff, ⏭ Überspringen = nächster ohne Punkt. Jede Runde ist jedes Team einmal dran; die Rundenzahl legst du im Ablauf fest.',
   styles: new URL('./style.css', import.meta.url).href,
   sample: new URL('./beispiel.json', import.meta.url).href,
   contentEditLabel: '✏️ Begriffe bearbeiten',

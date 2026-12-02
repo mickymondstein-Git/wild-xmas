@@ -5,7 +5,7 @@
      host.html                     → Admin-Anmeldung (Master-Passwort),
                                       Abend anlegen / aktiven Raum öffnen
      host.html?room=<id>#t=<token> → Moderations-Link eines Raums
-   Hier wird ALLES gesteuert: Lobby, Teams, Glücksrad, Spiele, Punkte.
+   Hier wird ALLES gesteuert: Lobby, Teams, Ablauf der Spiele, Runden, Punkte.
    ===================================================================== */
 
 import { connect, isDemo } from '../fb.js';
@@ -17,7 +17,7 @@ import {
 import { sortedTeams, playerList, isOnline, teamColor, TEAM_COLORS, randomTeamName } from '../core/teams.js';
 import { ranking, matchList, gameLeaders, nextMatchNo } from '../core/scoring.js';
 import { GAMES, getGame } from '../../games/registry.js';
-import { planSpin } from '../core/wheel.js';
+import { planOf, unplannedGames, lastMatchOf, nextPlanned, roundInfo, MAX_ROUNDS } from '../core/plan.js';
 import { makeCtx, mountGameView, ensureStyles } from '../core/games.js';
 import { qrSvg } from '../core/qr.js';
 import { keepAwake } from '../core/device.js';
@@ -242,13 +242,25 @@ function buildRoomUI(store, id) {
       await A.removePlayer(api, id, d.uid);
     },
 
-    // Hauptseite & Glücksrad
-    spin: async () => {
-      const played = Object.values(S().matches).map((m) => m.gameId);
-      const plan = planSpin(GAMES, played);
-      await A.setView(api, id, 'hub');
-      await A.saveSpin(api, id, plan);
-      setTimeout(() => render(S()), plan.duration + 300);
+    // Hauptseite & Ablauf
+    planMove: (d) => {
+      const plan = planOf(S());
+      const i = Number(d.i), j = i + Number(d.dir);
+      if (j < 0 || j >= plan.length) return;
+      [plan[i], plan[j]] = [plan[j], plan[i]];
+      return A.savePlan(api, id, plan);
+    },
+    planRounds: (d) => {
+      const plan = planOf(S());
+      const e = plan[Number(d.i)];
+      if (!e) return;
+      e.rounds = Math.max(1, Math.min(MAX_ROUNDS, e.rounds + Number(d.delta)));
+      return A.savePlan(api, id, plan);
+    },
+    planRemove: (d) => A.savePlan(api, id, planOf(S()).filter((_, i) => i !== Number(d.i))),
+    planAdd: (d) => {
+      const g = getGame(d.game);
+      return A.savePlan(api, id, [...planOf(S()), { id: d.game, rounds: g?.defaultRounds || 1 }]);
     },
     startGame: async (d) => {
       if (S().game) return toast('Es läuft schon ein Spiel.');
@@ -257,6 +269,22 @@ function buildRoomUI(store, id) {
       toast(`${g.icon} ${g.title} gestartet${src === 'beispiel' ? ' (mit Beispielinhalten)' : ''}!`, 'ok');
       tab = 'control';
       render(S());
+    },
+
+    // Runden des laufenden Spiels
+    gameRounds: (d) => {
+      const ri = roundInfo(S());
+      if (!ri) return;
+      const n = ri.planned + Number(d.delta);
+      if (n < Math.max(1, ri.manual ? ri.current : ri.done)) return toast('So viele Runden sind schon gespielt.');
+      return A.setGameRounds(api, id, n).then(() => {
+        if (Number(d.delta) > 0) toast(`＋ Zusatzrunde – jetzt ${n} ${n === 1 ? 'Runde' : 'Runden'}.`, 'ok');
+      });
+    },
+    liveNextRound: () => {
+      const ri = roundInfo(S());
+      if (!ri || ri.current >= ri.planned) return;
+      return A.nextLiveRound(api, id, ri.current + 1);
     },
 
     // Spielende
@@ -522,45 +550,73 @@ function buildRoomUI(store, id) {
     }).join('')}</div>`;
   }
 
-  /* ---------- Steuerung: Hauptseite ---------- */
+  /* ---------- Steuerung: Hauptseite (Ablauf statt Glücksrad) ---------- */
   function renderHubCtl(s) {
-    const w = s.wheel;
-    const spinning = w && Number(w.startedAt) && api.now() < Number(w.startedAt) + w.duration;
-    const picked = w && !spinning ? getGame(w.gameId) : null;
-    const played = Object.values(s.matches);
+    const plan = planOf(s);
+    const next = nextPlanned(s);
+    const nextDef = next ? getGame(next.id) : null;
+    const n = nextMatchNo(s);
+    const extra = unplannedGames(s);
+    const contentInfo = (g) => {
+      if (g.noContent) return 'Ohne Inhalte – läuft live im Raum';
+      const own = A.contentItems(s, g.id);
+      return own?.length ? `Eigene Inhalte: ${esc(g.contentLabel(own.length))}` : '<span class="warn">Beispielinhalte</span> (eigene unter ⚙️ Raum → Inhalte)';
+    };
+    const rows = plan.map((e, i) => {
+      const g = getGame(e.id);
+      const m = lastMatchOf(s, e.id);
+      const wt = m ? s.teams[m.winnerTeamId] : null;
+      const revealed = !!s.meta?.revealed?.[e.id];
+      const status = m
+        ? `<span class="h-pill ok">✓ Spiel ${m.matchNo}: ${esc(wt?.name || '?')} +${m.points}</span>`
+        : revealed ? '<span class="h-pill">aufgerufen</span>' : '<span class="h-pill">verdeckt</span>';
+      return `
+        <div class="h-plan-row ${m ? 'is-done' : ''} ${next?.id === e.id ? 'is-next' : ''}">
+          <div class="h-plan-pos">${i + 1}</div>
+          <span class="h-game-icon">${esc(g.icon)}</span>
+          <div class="h-game-text">
+            <b>${esc(g.title)}</b> ${status}
+            <div class="muted small">${esc(g.roundUnit || '')} · ${contentInfo(g)}</div>
+          </div>
+          <div class="h-plan-ctrls">
+          <div class="h-plan-rounds" title="Runden">
+            <button class="btn btn-sm btn-dark btn-icon" data-action="planRounds" data-i="${i}" data-delta="-1" ${e.rounds <= 1 ? 'disabled' : ''} aria-label="Eine Runde weniger">−</button>
+            <span class="h-plan-rval"><b>${e.rounds}</b><span class="muted small">${e.rounds === 1 ? 'Runde' : 'Runden'}</span></span>
+            <button class="btn btn-sm btn-icon" data-action="planRounds" data-i="${i}" data-delta="1" aria-label="Eine Runde mehr">+</button>
+          </div>
+          <div class="h-plan-move">
+            <button class="btn btn-sm btn-dark btn-icon" data-action="planMove" data-i="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="Nach oben">▲</button>
+            <button class="btn btn-sm btn-dark btn-icon" data-action="planMove" data-i="${i}" data-dir="1" ${i === plan.length - 1 ? 'disabled' : ''} aria-label="Nach unten">▼</button>
+          </div>
+          <div class="h-plan-acts">
+            <button class="btn btn-sm" data-action="startGame" data-game="${e.id}">▶ Starten</button>
+            ${m ? '' : `<button class="btn btn-sm btn-dark" data-action="planRemove" data-i="${i}" title="Aus dem Ablauf nehmen">✕</button>`}
+          </div>
+          </div>
+        </div>`;
+    }).join('');
     patch($('.ctl-hub', root), `
       <div class="panel h-card">
-        <h2 class="script gold-text h-title">Glücksrad</h2>
-        ${picked ? `
+        <h2 class="script gold-text h-title">Als Nächstes</h2>
+        ${nextDef ? `
           <div class="h-picked">
-            <span class="h-picked-icon">${esc(picked.icon)}</span>
-            <div><div class="label muted">Das Rad sagt</div><div class="h-picked-name">${esc(picked.title)}</div></div>
+            <span class="h-picked-icon">${esc(nextDef.icon)}</span>
+            <div><div class="label muted">Spiel ${n} · ${next.rounds} ${next.rounds === 1 ? 'Runde' : 'Runden'} · Sieg = ${n} ${n === 1 ? 'Punkt' : 'Punkte'}</div>
+              <div class="h-picked-name">${esc(nextDef.title)}</div></div>
           </div>
-          <div class="h-actions">
-            <button class="btn btn-lg btn-green" data-action="startGame" data-game="${picked.id}">▶ ${esc(picked.title)} starten</button>
-            <button class="btn btn-dark" data-action="spin">🎡 Nochmal drehen</button>
-          </div>` : `
-          <button class="btn btn-lg btn-block" data-action="spin" ${spinning ? 'disabled' : ''}>
-            ${spinning ? '🎡 Das Rad dreht sich …' : '🎡 Glücksrad drehen'}</button>`}
-        <p class="muted small">Als Nächstes: Spiel ${nextMatchNo(s)} – der Sieger bekommt ${nextMatchNo(s)} ${nextMatchNo(s) === 1 ? 'Punkt' : 'Punkte'}.</p>
+          <button class="btn btn-lg btn-block btn-green" data-action="startGame" data-game="${next.id}">▶ ${esc(nextDef.title)} aufrufen &amp; starten</button>
+          <p class="muted small">Auf dem TV wird die Kachel erst beim Aufrufen aufgedeckt.</p>` : `
+          <p>🏁 Alle Spiele im Ablauf sind gespielt. Ihr könnt unten ein Spiel nochmal starten – oder zur 🏆 Siegerehrung.</p>`}
       </div>
       <div class="panel h-card">
-        <h2 class="script gold-text h-title">Oder direkt wählen</h2>
-        <div class="h-gamelist">
-          ${GAMES.map((g) => {
-            const own = A.contentItems(s, g.id);
-            const count = played.filter((m) => m.gameId === g.id).length;
-            return `
-              <div class="h-game">
-                <span class="h-game-icon">${esc(g.icon)}</span>
-                <div class="h-game-text">
-                  <b>${esc(g.title)}</b> ${count ? `<span class="h-pill ok">✓ ${count}× gespielt</span>` : ''}
-                  <div class="muted small">${g.noContent ? 'Ohne Inhalte – läuft live im Raum' : own?.length ? `Eigene Inhalte: ${esc(g.contentLabel(own.length))}` : 'Beispielinhalte (eigene unter ⚙️ Raum → Inhalte)'}</div>
-                </div>
-                <button class="btn" data-action="startGame" data-game="${g.id}">Starten</button>
-              </div>`;
-          }).join('')}
-        </div>
+        <h2 class="script gold-text h-title">🗓 Ablauf des Abends</h2>
+        <p class="muted small">Reihenfolge mit ▲▼, Runden mit −/+. Jedes Spiel lässt sich auch außer der Reihe starten.</p>
+        <div class="h-plan">${rows || '<p class="muted">Kein Spiel im Ablauf.</p>'}</div>
+        ${extra.length ? `
+          <div class="h-plan-add">
+            <span class="label muted">Hinzufügen:</span>
+            ${extra.map((g) => `<button class="btn btn-sm btn-dark" data-action="planAdd" data-game="${g.id}">＋ ${esc(g.icon)} ${esc(g.title)}</button>`).join('')}
+          </div>` : ''}
       </div>
       <div class="h-actions">
         <button class="btn btn-dark" data-action="view" data-view="lobby">◀ Zurück zur Lobby</button>
@@ -626,8 +682,24 @@ function buildRoomUI(store, id) {
         <button class="btn btn-lg btn-block" data-action="endGame">🏁 Spiel beenden &amp; werten</button>
         <button class="btn btn-sm btn-dark btn-block" data-action="abortGame">✖ Abbrechen ohne Wertung</button>`;
     }
+    const ri = roundInfo(s);
+    const live = g.phase !== 'result' && !tb;
+    const roundsBox = ri ? `
+        <div class="h-rounds ${ri.finished && !ri.manual && live ? 'is-finished' : ''}">
+          <div class="h-rounds-row">
+            <span class="label muted">Runde</span>
+            <b class="h-rounds-val">${ri.finished && !ri.manual ? ri.planned : ri.current} / ${ri.planned}</b>
+            <button class="btn btn-sm btn-dark btn-icon" data-action="gameRounds" data-delta="-1" ${ri.planned <= 1 || !live ? 'disabled' : ''} aria-label="Eine Runde weniger">−</button>
+            <button class="btn btn-sm" data-action="gameRounds" data-delta="1" ${live ? '' : 'disabled'}>＋ Zusatzrunde</button>
+          </div>
+          ${ri.manual && live && ri.current < ri.planned ? `<button class="btn btn-block btn-green" data-action="liveNextRound">▶ Runde ${ri.current + 1} starten</button>` : ''}
+          ${ri.manual && live && ri.current >= ri.planned ? '<p class="small">Das ist die letzte Runde – danach werten.</p>' : ''}
+          ${!ri.manual && ri.finished && live ? `<p class="h-rounds-done">🏁 ${ri.planned === 1 ? "Die Runde ist" : `Alle ${ri.planned} Runden sind`} gespielt – jetzt werten oder ＋ Zusatzrunde.</p>` : ''}
+        </div>
+        <hr class="divider-gold">` : '';
     patch($('.ctl-game-core', root), `
       <div class="panel h-card">
+        ${roundsBox}
         <h3 class="label gold-text h-h3">Spielstand ${tb ? '<span class="h-pill warn">Tiebreak</span>' : ''}</h3>
         <div class="h-scores">${rows}</div>
         <hr class="divider-gold">
@@ -855,6 +927,4 @@ function buildRoomUI(store, id) {
   }
 
   store.subscribe(render);
-  // Glücksrad-Status regelmäßig auffrischen (Ende der Drehung)
-  setInterval(() => { if (S().meta?.view === 'hub') render(S()); }, 1500);
 }

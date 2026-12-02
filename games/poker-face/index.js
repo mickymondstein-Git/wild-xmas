@@ -44,7 +44,18 @@ export default {
   id: 'poker-face',
   title: 'Poker Face',
   icon: '🃏',
-  wheelLabel: 'Poker Face',
+  defaultRounds: 2,
+  roundUnit: '1 Runde = jedes Team erzählt einmal',
+  /** Runde fertig, wenn jedes spielende Team einmal komplett erzählt hat. */
+  roundsDone: (g, s) => {
+    const told = g.told || {};
+    const roundOver = g.step === 'revealed' && (g.tellerIdx || 0) >= (g.tellers?.length || 0) - 1;
+    const ids = Object.keys(s.teams || {}).filter((id) =>
+      (!g.tiebreakTeams || g.tiebreakTeams[id]) &&
+      Object.values(s.players || {}).some((p) => p.approved && p.teamId === id));
+    if (!ids.length) return 0;
+    return Math.min(...ids.map((id) => (told[id] || 0) - (id === g.tellTeam && !roundOver && g.step !== 'idle' ? 1 : 0)));
+  },
   rules: 'Ein Team erzählt: Jede*r bekommt geheim „Wahrheit“ oder „Lüge“ aufs Handy und erzählt eine Geschichte zur Frage. Die anderen Teams einigen sich – du tippst ihren Tipp ein, dann auflösen. Richtig geraten: +1 fürs ratende Team. Reingelegt: +1 fürs erzählende Team.',
   styles: new URL('./style.css', import.meta.url).href,
   sample: new URL('./beispiel.json', import.meta.url).href,

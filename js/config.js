@@ -78,8 +78,8 @@ export const CEREMONY_MUSIC = {
 };
 
 export const SOUND_FILES = {
-  tick: null,      // Glücksrad-Klicken
-  fanfare: null,   // Ergebnis Glücksrad / Spielsieg
+  tick: null,      // Ticken (z. B. letzte Sekunden)
+  fanfare: null,   // Spielsieg
   buzz: null,      // jemand hat gebuzzert
   correct: null,   // richtige Antwort
   wrong: null,     // falsche Antwort

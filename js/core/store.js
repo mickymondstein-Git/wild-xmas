@@ -13,14 +13,13 @@
      rooms/{roomId}/presence   wer gerade online ist
      rooms/{roomId}/matches    gewonnene Spiele (Gesamtwertung)
      rooms/{roomId}/bonus      manuelle Punktekorrekturen
-     rooms/{roomId}/wheel      letzter Glücksrad-Dreh
      rooms/{roomId}/game       öffentlicher Zustand des laufenden Spiels
      rooms/{roomId}/private/{uid}  nur für diese Person (geheime Begriffe)
      hostOnly/{roomId}         nur Moderation: Lösungen des laufenden Spiels
      library/{gameId}          nur Moderation: Inhalte je Spiel (für JEDEN Abend)
    ===================================================================== */
 
-const PARTS = ['meta', 'teams', 'players', 'photos', 'presence', 'matches', 'bonus', 'wheel', 'game'];
+const PARTS = ['meta', 'teams', 'players', 'photos', 'presence', 'matches', 'bonus', 'game'];
 const OBJECT_PARTS = new Set(['teams', 'players', 'photos', 'presence', 'matches', 'bonus']);
 
 /**
@@ -40,7 +39,6 @@ export function roomStore(api, roomId, { privateUid = null, host = false } = {})
     presence: {},
     matches: {},
     bonus: {},
-    wheel: null,
     game: null,
     priv: null,
     hostOnly: {},

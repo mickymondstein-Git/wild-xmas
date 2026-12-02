@@ -29,7 +29,14 @@ export default {
   id: 'bild-haeppchen',
   title: 'Unwrapped',
   icon: '🎁',
-  wheelLabel: 'Unwrapped',
+  defaultRounds: 10,
+  roundUnit: '1 Runde = 1 Bild',
+  /** Fertig ist ein Bild, sobald es erraten oder aufgelöst ist. */
+  roundsDone: (g) => {
+    const i = Number(g.imgIndex ?? -1);
+    if (i < 0) return 0;
+    return g.step === 'correct' || g.step === 'revealed' ? i + 1 : i;
+  },
   rules: 'Bild starten → alle 4 s fällt einer von 9 Schnipseln weg. Wer buzzert, hält die Uhr an und antwortet. Richtig: +1 fürs Team. Falsch: nur diese Person ist für das Bild gesperrt, es geht weiter.',
   styles: new URL('./style.css', import.meta.url).href,
   sample: new URL('./beispiel.json', import.meta.url).href,
