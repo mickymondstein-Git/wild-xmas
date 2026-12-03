@@ -4,9 +4,11 @@
    1. MP3s auswählen (einzeln, ganzer Ordner oder hineinziehen)
    2. Song öffnen, anhören, zwei Marken setzen:
         🔇 Stumm ab hier   🎶 Refrain (erstes Wort des Refrains)
-   3. Speichern → nur ein Ausschnitt (Anlauf + Lücke + ein paar Sekunden
-      Refrain) wird gespeichert. MP3s werden dabei nicht neu kodiert,
-      sondern bildgenau zerschnitten (volle Qualität, ca. 0,5–1,5 MB).
+   3. Speichern → gespeichert wird der Song vom Anfang bis ein paar
+      Sekunden nach dem Refrain-Einsatz (man soll sich reinhören können).
+      MP3s werden dabei nicht neu kodiert, sondern bildgenau zerschnitten
+      (volle Qualität, meist 1–3 MB). Gibt es den Titel schon, wird er
+      ersetzt (zum Neu-Schneiden einfach die Datei noch mal öffnen).
    Gespeichert: library/refrain/{key} (Marken) + libraryMedia/refrain/{key}
    (Musik) – nur für die Moderation lesbar, gilt für jeden Abend.
    ===================================================================== */
@@ -43,8 +45,8 @@ export default function mount(el, ctx) {
 
   el.innerHTML = `
     <div class="rf-ce">
-      <p class="small">Die Songs gehören zum Spiel und gelten an <b>jedem Abend</b>. Gespeichert wird nur ein kurzer Ausschnitt
-        rund um den Refrain – nur für die Moderation lesbar. So geht’s: MP3 auswählen → anhören →
+      <p class="small">Die Songs gehören zum Spiel und gelten an <b>jedem Abend</b>. Gespeichert wird der Song vom Anfang bis kurz
+        nach dem Refrain-Einsatz – nur für die Moderation lesbar. So geht’s: MP3 auswählen → anhören →
         <b>🔇 Stumm</b> kurz vor dem Refrain setzen (gern am Ende einer Zeile) → <b>🎶 Refrain</b> genau aufs erste Wort → speichern.</p>
       <div class="rf-ce-adds">
         <label class="btn btn-green">🎵 MP3s auswählen<input type="file" class="rf-ce-files" accept="audio/*,.mp3" multiple hidden></label>
@@ -180,7 +182,7 @@ export default function mount(el, ctx) {
       const buffer = await decode(A, bytes.buffer);
       openEditor({ mode: 'new', q, bytes, buffer, titel: cleanTitle(tags.titel) || q.name,
         // Ordner nur dann als Interpret, wenn er wie „Interpret / Album“ aussieht
-        interpret: tags.interpret || (q.folder.includes(' / ') ? q.folder.split(' / ')[0] : ''), stumm: null, refrain: null, lead: 20 });
+        interpret: tags.interpret || (q.folder.includes(' / ') ? q.folder.split(' / ')[0] : ''), stumm: null, refrain: null });
     } catch (err) {
       console.error(err);
       patch($('.rf-ce-editor'), '');
@@ -239,8 +241,6 @@ export default function mount(el, ctx) {
             <button class="btn btn-sm btn-dark" data-ed="nudge" data-m="refrain" data-d="0.05">+0,05</button>
             <button class="btn btn-sm btn-dark" data-ed="from" data-m="refrain">▶ kurz davor</button>
           </div>
-          ${ed.mode === 'new' ? `<label class="rf-ed-lead">Anlauf vor dem Stummschalten: <b class="rf-ed-v-lead">${ed.lead} s</b>
-            <input type="range" class="rf-ed-leadr" min="8" max="40" step="1" value="${ed.lead}"></label>` : ''}
         </div>
         <p class="small muted rf-ed-info"></p>
         <div class="rf-ed-actions">
@@ -250,7 +250,6 @@ export default function mount(el, ctx) {
         </div>
       </div>`;
     ed.peaks = peaks(ed.buffer, 1800, 0, dur);
-    $('.rf-ed-leadr')?.addEventListener('input', (e) => { ed.lead = Number(e.target.value); updateInfo(); });
     for (const cls of ['.rf-ed-wave', '.rf-ed-zoom']) {
       $(cls).addEventListener('pointerdown', (e) => {
         const r = e.target.getBoundingClientRect();
@@ -299,7 +298,7 @@ export default function mount(el, ctx) {
     const X = (t) => ((t - from) / (to - from)) * W;
     // Bereich, der gespeichert wird (nur neue Songs)
     if (ed.mode === 'new' && ed.stumm != null) {
-      const a = Math.max(0, ed.stumm - ed.lead);
+      const a = 0;
       const b = Math.min(ed.buffer.duration, (ed.refrain ?? ed.stumm + 5) + TAIL);
       c.fillStyle = 'rgba(245,192,66,.12)';
       c.fillRect(X(a), 0, X(b) - X(a), H);
@@ -374,16 +373,14 @@ export default function mount(el, ctx) {
     if (!ed) return;
     $('.rf-ed-v-stumm').textContent = fmt(ed.stumm);
     $('.rf-ed-v-refrain').textContent = fmt(ed.refrain);
-    const lv = $('.rf-ed-v-lead');
-    if (lv) lv.textContent = `${ed.lead} s`;
     let info = '';
     if (ed.stumm != null && ed.refrain != null) {
       const gap = ed.refrain - ed.stumm;
       info = gap <= 0.5 ? '⚠️ Der Refrain muss nach dem Stummschalten kommen.'
         : `Lücke: ${gap.toFixed(2).replace('.', ',')} s${gap > 12 ? ' – ziemlich lang, eher 3–8 s.' : ''}`;
       if (ed.mode === 'new') {
-        const len = Math.min(ed.buffer.duration, ed.refrain + TAIL) - Math.max(0, ed.stumm - ed.lead);
-        info += ` · Ausschnitt ca. ${Math.round(len)} s`;
+        const len = Math.min(ed.buffer.duration, ed.refrain + TAIL);
+        info += ` · gespeichert wird ab Songbeginn, ca. ${Math.round(len)} s`;
       }
     } else info = 'Song anhören und beide Marken setzen. Klick in die Wellenform springt an die Stelle.';
     $('.rf-ed-info').textContent = info;
@@ -436,7 +433,7 @@ export default function mount(el, ctx) {
         toast(`„${titel}“ gespeichert.`, 'ok');
         return closeEditor();
       }
-      const from = Math.max(0, ed.stumm - ed.lead);
+      const from = 0;                     // immer ab Songbeginn
       const to = Math.min(ed.buffer.duration, ed.refrain + TAIL);
       let bytes, type, start;
       const frames = mp3Frames(ed.bytes);
@@ -452,18 +449,20 @@ export default function mount(el, ctx) {
         type = 'audio/wav';
       }
       const url = await toDataUrl(bytes, type);
-      if (url.length > MAX_URL) throw new Error('Der Ausschnitt ist zu groß – bitte den Anlauf kürzer stellen.');
+      if (url.length > MAX_URL) throw new Error('Der Ausschnitt ist zu groß – kommt der Refrain sehr spät? Bitte den ersten Refrain nehmen.');
       const clip = await decode(audioCtx(), url);
       const r2 = (x) => Math.round(x * 1000) / 1000;
-      const key = ctx.api.newKey(base);
-      const n = Math.max(0, ...saved().map((s) => Number(s.n) || 0)) + 1;
+      // gleicher Titel schon gespeichert → ersetzen statt doppelt anlegen
+      const old = saved().find((s) => (s.titel || '').trim().toLowerCase() === titel.toLowerCase());
+      const key = old?.key || ctx.api.newKey(base);
+      const n = old?.n || Math.max(0, ...saved().map((s) => Number(s.n) || 0)) + 1;
       await ctx.api.set(`${mediaBase}/${key}`, url);
       await ctx.api.set(`${base}/${key}`, {
         titel, interpret, n,
         stumm: r2(ed.stumm - start), refrain: r2(ed.refrain - start), dauer: r2(clip.duration),
       });
       queue = queue.filter((q) => q !== ed.q);
-      toast(`„${titel}“ gespeichert (${(url.length / 1.37 / 1e6).toFixed(1).replace('.', ',')} MB).`, 'ok');
+      toast(`„${titel}“ ${old ? 'ersetzt' : 'gespeichert'} (${(url.length / 1.37 / 1e6).toFixed(1).replace('.', ',')} MB).`, 'ok');
       closeEditor();
       renderQueue();
     } catch (err) {

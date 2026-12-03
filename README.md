@@ -275,7 +275,7 @@ Gleiche Nummer = Gleichstand (zählt im Duell gleich hoch). Was in Klammern steh
 1. **🎵 MP3s auswählen** (oder einen Ordner bzw. die Dateien ins Fenster ziehen). Bei vielen Dateien hilft die Suche.
 2. Song **✂️ Öffnen**: Titel und Interpret kommen aus der MP3. Anhören, in die Wellenform klicken zum Springen.
 3. **🔇 Stumm ab hier** kurz vor dem Refrain setzen (am besten am Ende einer Zeile, 3–8 s vorher), **🎶 Refrain** genau aufs erste Wort. Feinjustieren mit −/+ und der Lupe.
-4. **🎧 Probehören wie im Spiel**, dann **💾 Speichern**. Gespeichert wird nur ein Ausschnitt (Anlauf + Lücke + 12 s Refrain), ohne Neukodierung, meist 0,5–1,5 MB.
+4. **🎧 Probehören wie im Spiel**, dann **💾 Speichern**. Gespeichert wird der Song ab Beginn bis 12 s nach dem Refrain-Einsatz (zum Reinhören), ohne Neukodierung, meist 1–3 MB. Gleicher Titel noch mal gespeichert = ersetzt.
 5. Unter „Gespeicherte Songs“ kannst du die Marken später nachjustieren oder Songs löschen.
 
 Ohne eigene Songs spielt die App sechs synthetische Testlieder.

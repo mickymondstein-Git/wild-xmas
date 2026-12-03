@@ -188,7 +188,5 @@
 .rf-ed-mark > span { min-width: 12em; font-size: 1.1rem; }
 .rf-ed-mark.is-mute { background: rgba(255, 90, 106, .14); box-shadow: inset 4px 0 0 #ff5a6a; }
 .rf-ed-mark.is-ref { background: rgba(63, 217, 138, .12); box-shadow: inset 4px 0 0 #3fd98a; }
-.rf-ed-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.rf-ed-lead input { flex: 1; min-width: 160px; }
 .rf-ed-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 @media (max-width: 640px) { .rf-ed-fields, .rf-h-choices { grid-template-columns: 1fr; } }
