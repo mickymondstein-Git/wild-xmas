@@ -363,7 +363,7 @@ function buildRoomUI(store, id) {
       toast(`${g?.title || 'Spiel'}: Inhalte gelöscht.`, 'ok');
     },
     clearPhotos: async () => {
-      if (!(await confirmDialog('Alle Selfies löschen?', 'Die Comic-Selfies aller Spieler werden aus der Datenbank gelöscht. Es bleiben Ersatz-Symbole.', 'Löschen', 'btn-red'))) return;
+      if (!(await confirmDialog('Alle Selfies löschen?', 'Die Selfies aller Spieler werden aus der Datenbank gelöscht. Es bleiben Ersatz-Symbole.', 'Löschen', 'btn-red'))) return;
       await A.clearPhotos(api, id);
       toast('Alle Selfies gelöscht.', 'ok');
     },

@@ -140,7 +140,7 @@ export function showDemoBanner() {
 }
 
 /**
- * Avatar einer Person: Comic-Selfie (falls vorhanden), sonst Emoji.
+ * Avatar einer Person: Selfie (falls vorhanden), sonst Emoji.
  * cls: zusätzliche CSS-Klasse für die Größe (z. B. 'face-sm').
  */
 export function face(photo, emoji, cls = '') {

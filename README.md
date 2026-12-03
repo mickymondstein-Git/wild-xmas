@@ -189,8 +189,8 @@ Mit **Firebase** (nach Schritt 2–6):
 ## 8. Der Spieleabend – Ablauf
 
 1. **Abend anlegen** (Tablet). Er wird automatisch der aktive Raum.
-2. **Lobby** (TV zeigt das Startbild). Gäste scannen den QR-Code im Startbild, geben einen Namen ein, machen ein **Comic-Selfie** und warten. **Das Team teilst du zu:** In der Lobby-Steuerung stehen alle Gäste ohne Team unter „🧭 Noch ohne Team“ – Team antippen, fertig. Dazu läuft die Hintergrundmusik (am TV einmal „🔊 Ton an“ klicken, mit „🎵 Musik aus“ stummschalten).
-   - **Comic-Selfie:** „📸 Selfie“ öffnet direkt die Frontkamera, „🖼️ Foto“ die Galerie. Man rückt das Gesicht ins Oval, ein sanfter Filter (40 %) direkt im Handy macht daraus einen Comic. Gespeichert wird nur dieses kleine Bild (ca. 15 KB) im Raum, ganz ohne Fremddienst. Es erscheint in der Lobby, am Tablet und groß auf dem TV, wenn die Person buzzert.
+2. **Lobby** (TV zeigt das Startbild). Gäste scannen den QR-Code im Startbild, geben einen Namen ein, machen ein **Selfie** (oder nehmen ein Foto aus der Galerie) und warten. **Das Team teilst du zu:** In der Lobby-Steuerung stehen alle Gäste ohne Team unter „🧭 Noch ohne Team“ – Team antippen, fertig. Dazu läuft die Hintergrundmusik (am TV einmal „🔊 Ton an“ klicken, mit „🎵 Musik aus“ stummschalten).
+   - **Selfie:** „📸 Selfie“ öffnet direkt die Frontkamera, „🖼️ Foto“ die Galerie. Man rückt das Gesicht in die Mitte und zoomt – kein Filter, keine Deko. Gespeichert wird nur ein kleines quadratisches Foto (240 px, ca. 20–35 KB) im Raum, ganz ohne Fremddienst. Es erscheint in der Lobby, am Tablet und groß auf dem TV, wenn die Person buzzert.
    - **Nach dem Abend:** Unter ⚙️ **Raum → Alle Selfies löschen** entfernst du alle Fotos mit einem Klick.
    - Unter 👥 **Teams** kannst du Teams umbenennen (🎲 = schräger Vorschlag), die Farbe ändern (Farbpunkt antippen), Spieler verschieben (Auswahlfeld) und **zufällig verteilen**. Gäste können ihr Team selbst nicht wählen oder ändern.
    - Mit **🔒 Lobby schließen** müssen Nachzügler danach von dir freigegeben werden (Hinweis am Reiter 👥 Teams).
@@ -367,7 +367,7 @@ rooms/{id}/
   hosts/{uid}              Geräte mit Moderations-Link
   teams/{teamId}           Name, Farbe, Reihenfolge
   players/{uid}            Name, Emoji, Team, freigegeben
-  photos/{uid}             Comic-Selfie als kleines JPEG (Data-URL, < 60 KB)
+  photos/{uid}             Selfie als kleines JPEG (Data-URL, < 60 KB)
   presence/{uid}           online ja/nein (für die Moderation)
   matches/{key}            gewertete Spiele: Spielnummer, Sieger, Punkte
   bonus/{key}              manuelle Korrekturen

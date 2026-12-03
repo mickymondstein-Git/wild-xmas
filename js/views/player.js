@@ -80,7 +80,7 @@ onAction(app, {
 app.addEventListener('input', (e) => {
   if (e.target.id === 'pName') draft.name = e.target.value;
 });
-// Selfie aufnehmen/auswählen → Comic-Editor
+// Selfie aufnehmen/Foto auswählen → Ausschnitt wählen
 app.addEventListener('change', async (e) => {
   if (!e.target.classList.contains('selfie-input')) return;
   const file = e.target.files?.[0];

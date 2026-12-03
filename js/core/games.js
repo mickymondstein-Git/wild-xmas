@@ -91,7 +91,7 @@ export function makeCtx({ api, store, roomId, role, moderator = null }) {
     player: (uid) => S().players?.[uid] || null,
     players: (teamId) => playerList(S().players, teamId).filter((p) => p.approved),
     teamColor: (id) => teamColor(S().teams?.[id]),
-    /** Comic-Selfie einer Person (Data-URL) oder null */
+    /** Selfie einer Person (Data-URL) oder null */
     photo: (uid) => S().photos?.[uid] || null,
     /** fertiges Avatar-HTML: Selfie oder Emoji */
     face: (uid, emoji, cls) => face(S().photos?.[uid], emoji ?? S().players?.[uid]?.emoji, cls),

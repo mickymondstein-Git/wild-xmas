@@ -116,7 +116,7 @@ export const approvePlayer = (api, roomId, uid) =>
 export const removePlayer = (api, roomId, uid) =>
   api.update(room(roomId), { [`players/${uid}`]: null, [`presence/${uid}`]: null, [`photos/${uid}`]: null });
 
-/** Alle Comic-Selfies des Raums löschen (z. B. nach dem Abend). */
+/** Alle Selfies des Raums löschen (z. B. nach dem Abend). */
 export const clearPhotos = (api, roomId) => api.remove(`${room(roomId)}/photos`);
 
 export function shuffleTeams(api, state) {

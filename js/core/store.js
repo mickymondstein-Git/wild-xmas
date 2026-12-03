@@ -9,7 +9,7 @@
      rooms/{roomId}/meta       Name, Lobby offen?, aktuelle Ansicht …
      rooms/{roomId}/teams      Teams
      rooms/{roomId}/players    Spieler
-     rooms/{roomId}/photos     Comic-Selfies der Spieler (kleine JPEGs)
+     rooms/{roomId}/photos     Selfies der Spieler (kleine JPEGs)
      rooms/{roomId}/presence   wer gerade online ist
      rooms/{roomId}/matches    gewonnene Spiele (Gesamtwertung)
      rooms/{roomId}/bonus      manuelle Punktekorrekturen
