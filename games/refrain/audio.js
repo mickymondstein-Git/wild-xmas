@@ -82,14 +82,27 @@ export function readTags(bytes) {
       return new TextDecoder('utf-8').decode(d);
     } catch { return ''; }
   };
-  while (p + 10 < end) {
+  // ID3v2.2 (ältere iTunes-Dateien): 3-Zeichen-Kennungen, 6 Byte Kopf
+  const v22 = v === 2;
+  if (v22) {
+    while (p + 6 < end) {
+      const id = String.fromCharCode(bytes[p], bytes[p + 1], bytes[p + 2]);
+      if (!/^[A-Z0-9]{3}$/.test(id)) break;
+      const size = (bytes[p + 3] << 16) | (bytes[p + 4] << 8) | bytes[p + 5];
+      if (id === 'TT2') out.titel = txt(p + 6, p + 6 + size);
+      if (id === 'TP1') out.interpret = txt(p + 6, p + 6 + size);
+      p += 6 + size;
+    }
+  }
+  while (!v22 && v >= 3 && p + 10 < end) {
     const id = String.fromCharCode(bytes[p], bytes[p + 1], bytes[p + 2], bytes[p + 3]);
-    if (!/^[A-Z0-9]{4}$/.test(id)) break;
+    // manche Programme schreiben 2.2-Kennungen mit Null aufgefüllt („TT2\0“)
+    if (!/^[A-Z0-9]{3}[A-Z0-9\0]$/.test(id)) break;
     const size = v >= 4
       ? ((bytes[p + 4] & 0x7f) << 21) | ((bytes[p + 5] & 0x7f) << 14) | ((bytes[p + 6] & 0x7f) << 7) | (bytes[p + 7] & 0x7f)
       : (bytes[p + 4] << 24) | (bytes[p + 5] << 16) | (bytes[p + 6] << 8) | bytes[p + 7];
-    if (id === 'TIT2') out.titel = txt(p + 10, p + 10 + size);
-    if (id === 'TPE1') out.interpret = txt(p + 10, p + 10 + size);
+    if (id === 'TIT2' || id === 'TT2\0') out.titel = txt(p + 10, p + 10 + size);
+    if (id === 'TPE1' || id === 'TP1\0') out.interpret = txt(p + 10, p + 10 + size);
     p += 10 + size;
   }
   for (const k of Object.keys(out)) out[k] = out[k].replace(/\0/g, '').trim();

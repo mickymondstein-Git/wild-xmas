@@ -24,7 +24,12 @@ const fmt = (t) => {
   return `${m}:${s}`;
 };
 const isAudio = (f) => /^audio\//.test(f.type) || /\.(mp3|m4a|aac|wav|ogg|flac)$/i.test(f.name);
-const guessName = (f) => f.name.replace(/\.[^.]+$/, '').replace(/^\s*\d+\s*[-_.)]?\s*/, '').replace(/_+/g, ' ').trim();
+/** Zusätze wie „(Remastered 2011)“, „(2020 Remaster)“, „(Original Version)“, „[Explicit]“ weglassen – auf dem Handy stört das. */
+const cleanTitle = (t) => String(t || '')
+  .replace(/\s*[([][^)\]]*\b(remaster(ed)?|original version|explicit|digitally|mono|stereo|single version|radio edit)\b[^)\]]*[)\]]/gi, '')
+  .replace(/\s*-\s*\d{4}\s*-?\s*remaster(ed)?\b.*$/i, '')
+  .replace(/\s{2,}/g, ' ').trim();
+const guessName = (f) => cleanTitle(f.name.replace(/\.[^.]+$/, '').replace(/^\s*(\d+-)?\d+\s*[-_.)]?\s*/, '').replace(/_+/g, ' ').trim());
 
 export default function mount(el, ctx) {
   const { esc, patch, toast, confirmDialog } = ctx.ui;
@@ -173,7 +178,9 @@ export default function mount(el, ctx) {
       const bytes = new Uint8Array(await q.file.arrayBuffer());
       const tags = readTags(bytes);
       const buffer = await decode(A, bytes.buffer);
-      openEditor({ mode: 'new', q, bytes, buffer, titel: tags.titel || q.name, interpret: tags.interpret || q.folder.split(' / ')[0] || '', stumm: null, refrain: null, lead: 20 });
+      openEditor({ mode: 'new', q, bytes, buffer, titel: cleanTitle(tags.titel) || q.name,
+        // Ordner nur dann als Interpret, wenn er wie „Interpret / Album“ aussieht
+        interpret: tags.interpret || (q.folder.includes(' / ') ? q.folder.split(' / ')[0] : ''), stumm: null, refrain: null, lead: 20 });
     } catch (err) {
       console.error(err);
       patch($('.rf-ce-editor'), '');
