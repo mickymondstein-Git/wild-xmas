@@ -307,4 +307,5 @@ export async function uploadContent(api, raw, games) {
   return report;
 }
 
-export const clearContent = (api, gameId) => api.remove(`library/${gameId}`);
+/** Eigene Inhalte eines Spiels löschen – samt Musik/Medien (libraryMedia, z. B. Mind the Gap). */
+export const clearContent = (api, gameId) => api.update('', { [`library/${gameId}`]: null, [`libraryMedia/${gameId}`]: null });

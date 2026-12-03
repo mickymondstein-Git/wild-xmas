@@ -353,8 +353,14 @@ function buildRoomUI(store, id) {
       });
     },
     clearContent: async (d) => {
-      if (!(await confirmDialog('Inhalte löschen?', 'Die eigenen Inhalte dieses Spiels werden entfernt – für alle Abende. Dann gelten wieder die Beispielinhalte.', 'Löschen', 'btn-red'))) return;
+      const g = getGame(d.game);
+      const n = A.contentItems(S(), d.game)?.length || 0;
+      const what = g?.contentLabel ? g.contentLabel(n) : `${n} Einträge`;
+      if (!(await confirmDialog(`${g?.icon || ''} ${g?.title || 'Spiel'}: ${n === 1 ? '' : 'alle '}${what} löschen?`,
+        `Alle eigenen Inhalte von „${g?.title || d.game}“ werden endgültig gelöscht – für alle Abende. Das lässt sich nicht rückgängig machen. Danach gelten wieder die Beispielinhalte.`,
+        `🗑 ${what} löschen`, 'btn-red'))) return;
       await A.clearContent(api, d.game);
+      toast(`${g?.title || 'Spiel'}: Inhalte gelöscht.`, 'ok');
     },
     clearPhotos: async () => {
       if (!(await confirmDialog('Alle Selfies löschen?', 'Die Comic-Selfies aller Spieler werden aus der Datenbank gelöscht. Es bleiben Ersatz-Symbole.', 'Löschen', 'btn-red'))) return;
@@ -893,7 +899,7 @@ function buildRoomUI(store, id) {
                   <div class="muted small">Schlüssel in der JSON: <code>"${esc(g.id)}"</code> · <a href="${esc(g.sample)}" target="_blank" rel="noopener">Vorlage ansehen</a></div>
                 </div>
                 ${g.views.content ? `<button class="btn btn-sm" data-action="editContent" data-game="${g.id}">${esc(g.contentEditLabel || '✏️ Bearbeiten')}</button>` : ''}
-                ${own?.length ? `<button class="btn btn-sm btn-dark" data-action="clearContent" data-game="${g.id}">Löschen</button>` : ''}
+                ${own?.length ? `<button class="btn btn-sm btn-dark" data-action="clearContent" data-game="${g.id}" title="Alle eigenen Inhalte dieses Spiels löschen">🗑 Löschen</button>` : ''}
               </div>`;
           }).join('')}
         </div>
