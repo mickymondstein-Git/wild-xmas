@@ -178,7 +178,7 @@ Jeder weitere Push wird automatisch veröffentlicht. Das dauert jeweils etwa ein
 Mit **Firebase** (nach Schritt 2–6):
 
 1. **Tablet bzw. erster Browser:** `…/wild-xmas/host.html` → Master-Passwort → **Abend anlegen**.
-2. **TV:** Unter ⚙️ **Raum → TV-Link** auf „Öffnen“ tippen oder den QR-Code mit dem TV-Gerät scannen. Am TV erst **⛶ Vollbild** (Taste F11), dann **🎬 Los geht’s!** auf dem geschlossenen Vorhang klicken: Der Ton geht an, die Musik startet, der Vorhang hebt sich und ein Gameshow-Opener (ca. 20 s) begrüßt alle und zeigt die Spiele des Abends – danach kommt das Startbild mit QR-Code. Ein Klick während des Openers überspringt ihn. Läuft der Abend schon (TV neu geladen), gibt es keinen Vorhang, nur den Knopf **🔊 Ton an**.
+2. **TV:** Unter ⚙️ **Raum → TV-Link** auf „Öffnen“ tippen oder den QR-Code mit dem TV-Gerät scannen. Am TV erst **⛶ Vollbild** (Taste F11), dann **🎬 Los geht’s!** auf dem geschlossenen Vorhang klicken: Der Ton geht an, die Musik startet, der Vorhang hebt sich und ein Gameshow-Opener (ca. 20 s) begrüßt alle und zeigt die Spiele des Abends – danach kommt das Startbild mit QR-Code. Ein Klick während des Openers überspringt ihn. Läuft der Abend schon (TV neu geladen), hebt sich nur der Vorhang – ohne Opener. Zum Ausprobieren spielt `tv.html?opener` den Opener immer.
 3. **Spieler:** `https://mickymondstein-git.github.io/wild-xmas/` öffnen.
    - Am Rechner reichen **Inkognito-Fenster** oder **verschiedene Browser** (Chrome, Edge, Firefox). Jedes Fenster ist eine eigene Person.
    - Alternativ geht `…/wild-xmas/?testspieler=1`, `?testspieler=2` … in normalen Tabs.

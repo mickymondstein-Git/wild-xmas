@@ -11,10 +11,11 @@
 
    createIntro(stage, { games, onStart, onDone })
      games   [{ icon, title }] oder Funktion, die sie liefert – fliegen im Opener ein
+     full    Funktion → true = ganzer Opener, false = nur Vorhang auf
+             (Abend läuft schon, TV wurde neu geladen)
      onStart Klick auf „Los geht's!“ (Ton freischalten)
      onDone  Opener fertig oder übersprungen
-   Rückgabe: { skip() }  – Vorhang ohne Opener entfernen (z. B. wenn
-   der Abend schon läuft und der TV nur neu geladen wurde)
+   Rückgabe: { skip() }  – Vorhang sofort entfernen (ohne Opener)
    ===================================================================== */
 
 import { esc } from './ui.js';
@@ -23,7 +24,7 @@ import { play } from './sound.js';
 const MOD_IMG = 'Media/Pictures/Moderator/moderator-winken.png';
 const CONFETTI = ['#ffd968', '#ff5a6a', '#3fbf7a', '#5ab4ff', '#ff8ad8', '#fff0c2', '#ff9b3d'];
 
-export function createIntro(stage, { games = [], onStart, onDone } = {}) {
+export function createIntro(stage, { games = [], full = null, onStart, onDone } = {}) {
   const el = document.createElement('div');
   el.className = 'intro';
   el.innerHTML = `
@@ -87,6 +88,11 @@ export function createIntro(stage, { games = [], onStart, onDone } = {}) {
     el.querySelector('.in-games').innerHTML = list.map((g, i) => `
       <div class="in-game" style="--i:${i}"><span class="in-game-icon">${esc(g.icon)}</span><span class="label">${esc(g.title)}</span></div>`).join('');
     el.classList.add('is-open');                          // Vorhang hebt sich
+    if (full && !full()) {                                // Abend läuft schon: nur Vorhang auf
+      el.querySelector('.in-show').style.background = 'none';
+      at(2900, finish);
+      return;
+    }
     // Ablauf (ms nach dem Klick)
     const step = (n) => () => { el.dataset.step = n; };
     at(1600, step(1));                                     // Meine Damen und Herren …
