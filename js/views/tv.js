@@ -24,6 +24,7 @@ import { keepAwake } from '../core/device.js';
 import { bulbifyAll } from '../core/bulbs.js';
 import { startSnow } from '../core/snow.js';
 import { createModerator } from '../core/moderator.js';
+import { createIntro } from '../core/intro.js';
 
 const stage = $('#stage');
 
@@ -91,6 +92,22 @@ const wake = () => {
 addEventListener('mousemove', wake);
 wake();
 
+/* ---------- Vorhang & Opener ----------
+   Beim Öffnen ist der Vorhang zu. „Los geht's!“ schaltet den Ton frei
+   (Musik startet), der Vorhang hebt sich, der Opener läuft. Läuft der
+   Abend schon (Hauptseite/Spiel) – etwa nach einem Neuladen –, fällt
+   der Vorhang weg und es bleibt beim „🔊 Ton an“-Knopf. */
+let firstView = true;
+const intro = createIntro(stage, {
+  games: () => {
+    let st = null;
+    try { st = store?.state; } catch { /* Verbindung steht noch nicht */ }
+    return (st?.meta ? planOf(st) : GAMES.map((g) => ({ id: g.id })))
+      .map((e) => getGame(e.id)).filter(Boolean).map((g) => ({ icon: g.icon, title: g.title }));
+  },
+  onStart: () => { unlockAudio(); setTimeout(updateSoundBtn, 100); },
+});
+
 /* ---------- Start ---------- */
 if (isDemo) showDemoBanner();
 startSnow(document.getElementById('snow'));
@@ -149,6 +166,10 @@ function render(s) {
     return;
   }
   const view = s.meta.view || 'lobby';
+  if (firstView) {
+    firstView = false;
+    if (view !== 'lobby') intro.skip();      // Abend läuft schon → kein Vorhang
+  }
   // „Tataaa“, sobald die Moderation ein Spiel aufruft (Kachel wird aufgedeckt)
   const revealed = Object.keys(s.meta.revealed || {});
   if (knownRevealed && revealed.some((id) => !knownRevealed.has(id))) play('tusch');
