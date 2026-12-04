@@ -107,7 +107,7 @@ const intro = createIntro(stage, {
   games: () => {
     const st = roomState();
     return (st?.meta ? planOf(st) : GAMES.map((g) => ({ id: g.id })))
-      .map((e) => getGame(e.id)).filter(Boolean).map((g) => ({ icon: g.icon, title: g.title }));
+      .map((e) => getGame(e.id)).filter(Boolean).map((g) => ({ id: g.id, icon: g.icon, title: g.title }));
   },
   full: () => {
     const st = roomState();

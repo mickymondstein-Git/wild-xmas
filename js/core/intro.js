@@ -3,10 +3,11 @@
    ---------------------------------------------------------------------
    Beim Öffnen des TV ist der Vorhang zu, in der Mitte „Los geht's!“.
    Klick → Ton wird freigeschaltet, die Musik startet, der Vorhang hebt
-   sich und ein bunter Opener (ca. 18 s) begrüßt alle:
-     Scheinwerfer · „Meine Damen und Herren …“ · Logo mit Tusch ·
-     Moderator winkt · die Spiele des Abends fliegen ein ·
-     „Viel Vergnügen!“ mit Konfetti → danach das normale Startbild.
+   sich und ein bunter Opener (ca. 50 s) begrüßt alle:
+     Scheinwerfer · „Meine Damen und Herren …“ · Logo mit Konfetti ·
+     Moderator winkt · „Heute dabei …“: jedes Spiel einzeln mit frechem
+     Einzeiler · „Viel Vergnügen!“ → danach das normale Startbild.
+     Eigene Sounds gibt es keine – nur der Song läuft.
    Klick/Taste während des Openers überspringt ihn.
 
    createIntro(stage, { games, onStart, onDone })
@@ -19,9 +20,21 @@
    ===================================================================== */
 
 import { esc } from './ui.js';
-import { play } from './sound.js';
 
 const MOD_IMG = 'Media/Pictures/Moderator/moderator-winken.png';
+/** Freche Einzeiler pro Spiel (Schlüssel = Spiel-ID). Fehlt eins, steht nur der Titel da. */
+const TAGLINES = {
+  'bild-haeppchen': 'Promis werden Stück für Stück ausgepackt. Wer’s zuerst erkennt, buzzert – wer falsch rät, schämt sich.',
+  doppelpack: 'Zwei Leute, zwei Hände, eine Schleife. Der Beziehungstest, vor dem euch eure Therapeutin gewarnt hat.',
+  'poker-face': 'Wahrheit oder dreiste Lüge? Heute lernt ihr eure Liebsten von ihrer unehrlichsten Seite kennen.',
+  luftbruecke: 'Schoko-Linsen, Strohhalm, zwei Minuten. Wer schluckt, verliert – wer lacht, auch.',
+  'gleich-gedacht': 'Denkt euer Team wie ihr? Gleich wissen wir’s. Und es wird peinlich.',
+  'ranking-duell': 'Platz 1 erraten, Punkte klauen, Freundschaften kündigen. Die Hitparade kennt keine Gnade.',
+  refrain: 'Der Song verstummt – ihr trefft den Refrain. Mitsummen erlaubt, Mitschummeln nicht.',
+  pantomime: 'Erst ohne Worte, dann mit Korken im Mund. Ab hier ist jede Würde offiziell abgegeben.',
+};
+const GAME_MS = 3600;   // so lange steht jedes Spiel auf der Bühne
+
 const CONFETTI = ['#ffd968', '#ff5a6a', '#3fbf7a', '#5ab4ff', '#ff8ad8', '#fff0c2', '#ff9b3d'];
 
 export function createIntro(stage, { games = [], full = null, onStart, onDone } = {}) {
@@ -33,21 +46,19 @@ export function createIntro(stage, { games = [], full = null, onStart, onDone } 
       <div class="in-spot in-spot-l"></div>
       <div class="in-spot in-spot-r"></div>
       <canvas class="in-confetti" width="1920" height="1080"></canvas>
-      <div class="in-card in-c1"><span>Meine Damen</span><span>und Herren …</span></div>
-      <div class="in-card in-c2"><span class="label">Herzlich willkommen zu</span></div>
+      <div class="in-card in-c1"><span>Meine Damen und Herren,</span><span>liebe Glühwein-Profis …</span></div>
+      <div class="in-card in-c2"><span class="label">Handys raus, Würde ab!</span><span class="in-sub">Willkommen zur schrägsten Show seit Erfindung des Lamettas</span></div>
       <div class="in-card in-c3">
         <div class="in-logo"><span class="script gold-text">Wilde</span><span class="script gold-text">Weihnachten</span></div>
         <div class="in-ribbon label">Der schräge Spieleabend</div>
       </div>
       <div class="in-card in-c4">
         <img class="in-mod" src="${MOD_IMG}" alt="">
-        <div class="in-bubble">Schön, dass <b>ihr alle</b> da seid! 🎉</div>
+        <div class="in-bubble">Schön, dass <b>ihr alle</b> da seid! 🎉<small>Die Plätzchen sind übrigens gezählt. Ich hab euch im Blick. 👀</small></div>
       </div>
-      <div class="in-card in-c5">
-        <div class="label in-games-head">Heute im Programm</div>
-        <div class="in-games"></div>
-      </div>
-      <div class="in-card in-c6"><span class="script gold-text">Viel Vergnügen!</span><span class="label">Und möge das beste Team gewinnen 🏆</span></div>
+      <div class="in-card in-c5"><div class="in-today label">Heute dabei …</div></div>
+      <div class="in-card in-c7"><div class="in-slide"></div></div>
+      <div class="in-card in-c6"><span class="script gold-text">Viel Vergnügen!</span><span class="label">Möge das beste Team gewinnen – der Rest kriegt Glühwein 🍷</span></div>
     </div>
     <div class="in-curtain">
       <div class="in-half in-left"></div>
@@ -84,10 +95,8 @@ export function createIntro(stage, { games = [], full = null, onStart, onDone } 
     state = 'running';
     const isFull = !full || full();
     onStart?.(isFull);
-    // Spiele erst jetzt eintragen – dann steht der Ablauf des Abends fest
+    // Spiele erst jetzt holen – dann steht der Ablauf des Abends fest
     const list = (typeof games === 'function' ? games() : games) || [];
-    el.querySelector('.in-games').innerHTML = list.map((g, i) => `
-      <div class="in-game" style="--i:${i}"><span class="in-game-icon">${esc(g.icon)}</span><span class="label">${esc(g.title)}</span></div>`).join('');
     el.classList.add('is-open');                          // Vorhang hebt sich
     if (!isFull) {                                        // Abend läuft schon: nur Vorhang auf
       el.querySelector('.in-show').style.background = 'none';
@@ -96,13 +105,31 @@ export function createIntro(stage, { games = [], full = null, onStart, onDone } 
     }
     // Ablauf (ms nach dem Klick)
     const step = (n) => () => { el.dataset.step = n; };
+    // (keine eigenen Sounds – nur der Song läuft)
     at(1600, step(1));                                     // Meine Damen und Herren …
-    at(4200, step(2));                                     // Herzlich willkommen zu
-    at(6000, () => { step(3)(); play('tusch'); burst(260); }); // Logo
-    at(9600, step(4));                                     // Moderator winkt
-    at(12600, step(5));                                    // Spiele fliegen ein
-    at(16200, () => { step(6)(); burst(420); rain(); });   // Viel Vergnügen!
-    at(20500, finish);
+    at(4800, step(2));                                     // Handys raus, Würde ab!
+    at(8400, () => { step(3)(); burst(260); });            // Logo
+    at(12000, step(4));                                    // Moderator winkt
+    at(16000, step(5));                                    // Heute dabei …
+    let t = 17800;
+    const slide = el.querySelector('.in-slide');
+    list.forEach((g, i) => {                               // jedes Spiel einzeln
+      at(t, () => {
+        step(7)();
+        slide.innerHTML = `
+          <div class="in-game-no label">Spiel ${i + 1} von ${list.length}</div>
+          <div class="in-game-icon">${esc(g.icon)}</div>
+          <div class="in-game-title script gold-text">${esc(g.title)}</div>
+          ${TAGLINES[g.id] ? `<div class="in-game-tag">${esc(TAGLINES[g.id])}</div>` : ''}`;
+        slide.classList.remove('is-in');
+        void slide.offsetWidth;                            // Animation neu starten
+        slide.classList.add('is-in');
+        burst(70, i % 2 ? 1500 : 420);
+      });
+      t += GAME_MS;
+    });
+    at(t, () => { step(6)(); burst(420); rain(); });       // Viel Vergnügen!
+    at(t + 5200, finish);
   }
 
   el.querySelector('.in-go').addEventListener('click', (e) => { e.stopPropagation(); start(); });
@@ -118,11 +145,11 @@ export function createIntro(stage, { games = [], full = null, onStart, onDone } 
   const cv = el.querySelector('.in-confetti');
   const c2 = cv.getContext('2d');
   let bits = [];
-  function burst(n) {
+  function burst(n, x0 = 960) {
     for (let i = 0; i < n; i++) {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
       const v = 14 + Math.random() * 20;
-      bits.push({ x: 960, y: 640, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.4,
+      bits.push({ x: x0, y: 640, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.4,
         w: 10 + Math.random() * 12, h: 6 + Math.random() * 8, c: CONFETTI[i % CONFETTI.length], life: 1 });
     }
     loop();
