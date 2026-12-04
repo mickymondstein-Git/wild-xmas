@@ -2,7 +2,7 @@
    Wild Xmas – Vorhang & Gameshow-Opener (nur TV)
    ---------------------------------------------------------------------
    Beim Öffnen des TV ist der Vorhang zu, in der Mitte „Los geht's!“.
-   Klick → Ton wird freigeschaltet, die Musik startet, der Vorhang hebt
+   Klick → Vollbild an, Ton wird freigeschaltet, die Musik startet, der Vorhang hebt
    sich und ein bunter Opener (ca. 1 min) begrüßt alle:
      „Meine Damen und Herren …“ · „Handys raus …“ · „Zwei Teams. Acht
      Spiele. Ein Pokal.“ · Logo · „Heute dabei …“: jedes Spiel einzeln
@@ -81,7 +81,7 @@ export function createIntro(stage, { games = [], teams = 2, full = null, onStart
       <div class="in-door">
         <div class="script gold-text in-door-title">Vorhang auf!</div>
         <button class="btn btn-lg in-go">🎬 Los geht’s!</button>
-        <div class="label in-door-hint">Ton an – die Show beginnt</div>
+        <div class="label in-door-hint">Ton an, Vollbild an – die Show beginnt</div>
       </div>
     </div>`;
   stage.append(el);
@@ -107,6 +107,8 @@ export function createIntro(stage, { games = [], teams = 2, full = null, onStart
   function start() {
     if (state !== 'closed') return;
     state = 'running';
+    // Jetzt geht's richtig los → gleich auf Vollbild (geht nur direkt nach Klick/Taste)
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
     const isFull = !full || full();
     onStart?.(isFull);
     // Spiele/Teams erst jetzt holen – dann steht der Ablauf des Abends fest
