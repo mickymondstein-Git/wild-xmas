@@ -13,7 +13,7 @@
      games   [{ icon, title }] oder Funktion, die sie liefert – fliegen im Opener ein
      full    Funktion → true = ganzer Opener, false = nur Vorhang auf
              (Abend läuft schon, TV wurde neu geladen)
-     onStart Klick auf „Los geht's!“ (Ton freischalten)
+     onStart(full) Klick auf „Los geht's!“ (Ton freischalten; full = Opener läuft)
      onDone  Opener fertig oder übersprungen
    Rückgabe: { skip() }  – Vorhang sofort entfernen (ohne Opener)
    ===================================================================== */
@@ -82,13 +82,14 @@ export function createIntro(stage, { games = [], full = null, onStart, onDone } 
   function start() {
     if (state !== 'closed') return;
     state = 'running';
-    onStart?.();
+    const isFull = !full || full();
+    onStart?.(isFull);
     // Spiele erst jetzt eintragen – dann steht der Ablauf des Abends fest
     const list = (typeof games === 'function' ? games() : games) || [];
     el.querySelector('.in-games').innerHTML = list.map((g, i) => `
       <div class="in-game" style="--i:${i}"><span class="in-game-icon">${esc(g.icon)}</span><span class="label">${esc(g.title)}</span></div>`).join('');
     el.classList.add('is-open');                          // Vorhang hebt sich
-    if (full && !full()) {                                // Abend läuft schon: nur Vorhang auf
+    if (!isFull) {                                        // Abend läuft schon: nur Vorhang auf
       el.querySelector('.in-show').style.background = 'none';
       at(2900, finish);
       return;

@@ -57,9 +57,12 @@ const overlay = $('.overlay', stage);
 // auf der Hauptseite steht er neben den Kacheln, im Spiel rechts neben dem Geschehen.
 const mod = createModerator(stage);
 
+let layerNow = 'wait';
+let introMusic = false;      // während des Openers läuft die Musik immer
 function showLayer(name) {
+  layerNow = name;
   for (const [k, el] of Object.entries(L)) el.classList.toggle('is-active', k === name);
-  lobbyMusic(name === 'lobby' || name === 'wait' || name === 'end');
+  lobbyMusic(introMusic || name === 'lobby' || name === 'wait' || name === 'end');
   mod.setMode(name === 'hub' ? 'stand' : name === 'game' || name === 'end' ? 'side' : 'off');
 }
 
@@ -110,7 +113,12 @@ const intro = createIntro(stage, {
     const st = roomState();
     return forceOpener || !st?.meta || (st.meta.view || 'lobby') === 'lobby';
   },
-  onStart: () => { unlockAudio(); setTimeout(updateSoundBtn, 100); },
+  onStart: (full) => {
+    unlockAudio();
+    setTimeout(updateSoundBtn, 100);
+    if (full) { introMusic = true; lobbyMusic(true); }
+  },
+  onDone: () => { introMusic = false; showLayer(layerNow); },
 });
 
 /* ---------- Start ---------- */
