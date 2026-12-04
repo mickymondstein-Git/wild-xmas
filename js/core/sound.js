@@ -111,7 +111,7 @@ function applyMusic() {
     music.volume = 0;
   }
   if (musicWanted && !musicMuted && !anthem) {
-    if (music.paused) music.play().catch(() => {});   // klappt erst nach „Ton an“
+    if (music.paused) { music.loop = true; music.play().catch(() => {}); }   // klappt erst nach „Ton an“
     fadeTo(LOBBY_MUSIC.volume ?? 0.5, 1500);
   } else if (!music.paused) {
     fadeTo(0, 1800, () => music.pause());
@@ -148,6 +148,17 @@ export function stopAnthem() {
     if (k >= 1) { clearInterval(iv); a.pause(); }
   }, 50);
   applyMusic();
+}
+
+/**
+ * Den laufenden Song bis zu seinem Ende spielen (ohne Schleife) und
+ * danach `done` aufrufen – z. B. nach dem Opener, wenn der TV nicht auf
+ * der Startseite steht. Läuft gerade keine Musik, kommt `done` sofort.
+ */
+export function playMusicToEnd(done) {
+  if (!music || music.paused) { done?.(); return; }
+  music.loop = false;
+  music.addEventListener('ended', () => { music.loop = true; done?.(); }, { once: true });
 }
 
 /** Startseiten-Musik an/aus (z. B. je nach sichtbarer Ebene). */

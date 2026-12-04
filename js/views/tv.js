@@ -20,6 +20,8 @@ import { GAMES, getGame } from '../../games/registry.js';
 import { planOf, nextPlanned, lastMatchOf, roundInfo } from '../core/plan.js';
 import { makeCtx, mountGameView, ensureStyles } from '../core/games.js';
 import { unlockAudio, audioReady, play, lobbyMusic, toggleMusicMute, hasMusic, playAnthem, stopAnthem } from '../core/sound.js';
+// als Namensraum: fehlt die Funktion in einer noch zwischengespeicherten sound.js, bricht nichts
+import * as soundExtra from '../core/sound.js';
 import { keepAwake } from '../core/device.js';
 import { bulbifyAll } from '../core/bulbs.js';
 import { startSnow } from '../core/snow.js';
@@ -58,8 +60,11 @@ const overlay = $('.overlay', stage);
 const mod = createModerator(stage);
 
 let layerNow = 'wait';
-let introMusic = false;      // während des Openers läuft die Musik immer
+let introMusic = false;      // während des Openers (und danach bis Songende) läuft die Musik immer
+let introDone = false;
 function showLayer(name) {
+  // wechselt die Ansicht, endet die Opener-Musik (z. B. Spiel startet)
+  if (introMusic && introDone && name !== layerNow) introMusic = false;
   layerNow = name;
   for (const [k, el] of Object.entries(L)) el.classList.toggle('is-active', k === name);
   lobbyMusic(introMusic || name === 'lobby' || name === 'wait' || name === 'end');
@@ -118,7 +123,19 @@ const intro = createIntro(stage, {
     setTimeout(updateSoundBtn, 100);
     if (full) { introMusic = true; lobbyMusic(true); }
   },
-  onDone: () => { introMusic = false; showLayer(layerNow); },
+  teams: () => {
+    const st = roomState();
+    return st?.teams ? Object.keys(st.teams).length : 2;
+  },
+  // Musik läuft bis zum Ende des Songs weiter; auf der Startseite (Lobby)
+  // spielt sie ohnehin in Schleife weiter.
+  onDone: () => {
+    introDone = true;
+    if (!introMusic) return;
+    if (['lobby', 'wait', 'end'].includes(layerNow)) { introMusic = false; return; }
+    const done = () => { introMusic = false; showLayer(layerNow); };
+    if (soundExtra.playMusicToEnd) soundExtra.playMusicToEnd(done); else done();
+  },
 });
 
 /* ---------- Start ---------- */

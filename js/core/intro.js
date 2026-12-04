@@ -3,15 +3,18 @@
    ---------------------------------------------------------------------
    Beim Öffnen des TV ist der Vorhang zu, in der Mitte „Los geht's!“.
    Klick → Ton wird freigeschaltet, die Musik startet, der Vorhang hebt
-   sich und ein bunter Opener (ca. 50 s) begrüßt alle:
-     Scheinwerfer · „Meine Damen und Herren …“ · Logo mit Konfetti ·
-     Moderator winkt · „Heute dabei …“: jedes Spiel einzeln mit frechem
-     Einzeiler · „Viel Vergnügen!“ → danach das normale Startbild.
-     Eigene Sounds gibt es keine – nur der Song läuft.
+   sich und ein bunter Opener (ca. 1 min) begrüßt alle:
+     „Meine Damen und Herren …“ · „Handys raus …“ · „Zwei Teams. Acht
+     Spiele. Ein Pokal.“ · Logo · „Heute dabei …“: jedes Spiel einzeln
+     mit vager Andeutung · Ansage des Gastgebers (HOST_NAME) ·
+     „Viel Vergnügen!“ → danach das normale Startbild.
+   Bewusst ohne Weihnachts-Anspielungen (wird auch an Silvester genutzt)
+   und ohne eigene Sounds – nur der Song läuft.
    Klick/Taste während des Openers überspringt ihn.
 
-   createIntro(stage, { games, onStart, onDone })
-     games   [{ icon, title }] oder Funktion, die sie liefert – fliegen im Opener ein
+   createIntro(stage, { games, teams, full, onStart, onDone })
+     games   [{ id, icon, title }] oder Funktion, die sie liefert
+     teams   Anzahl Teams oder Funktion, die sie liefert
      full    Funktion → true = ganzer Opener, false = nur Vorhang auf
              (Abend läuft schon, TV wurde neu geladen)
      onStart(full) Klick auf „Los geht's!“ (Ton freischalten; full = Opener läuft)
@@ -21,23 +24,28 @@
 
 import { esc } from './ui.js';
 
+const HOST_NAME = 'Micky Mondstein';
 const MOD_IMG = 'Media/Pictures/Moderator/moderator-winken.png';
-/** Freche Einzeiler pro Spiel (Schlüssel = Spiel-ID). Fehlt eins, steht nur der Titel da. */
+
+/** Vage Andeutungen pro Spiel (Schlüssel = Spiel-ID) – nichts verraten! */
 const TAGLINES = {
-  'bild-haeppchen': 'Promis werden Stück für Stück ausgepackt. Wer’s zuerst erkennt, buzzert – wer falsch rät, schämt sich.',
-  doppelpack: 'Zwei Leute, zwei Hände, eine Schleife. Der Beziehungstest, vor dem euch eure Therapeutin gewarnt hat.',
-  'poker-face': 'Wahrheit oder dreiste Lüge? Heute lernt ihr eure Liebsten von ihrer unehrlichsten Seite kennen.',
-  luftbruecke: 'Schoko-Linsen, Strohhalm, zwei Minuten. Wer schluckt, verliert – wer lacht, auch.',
-  'gleich-gedacht': 'Denkt euer Team wie ihr? Gleich wissen wir’s. Und es wird peinlich.',
-  'ranking-duell': 'Platz 1 erraten, Punkte klauen, Freundschaften kündigen. Die Hitparade kennt keine Gnade.',
-  refrain: 'Der Song verstummt – ihr trefft den Refrain. Mitsummen erlaubt, Mitschummeln nicht.',
-  pantomime: 'Erst ohne Worte, dann mit Korken im Mund. Ab hier ist jede Würde offiziell abgegeben.',
+  'bild-haeppchen': 'Hier wird ausgepackt. Aber anders, als ihr denkt.',
+  doppelpack: 'Teamwork auf engstem Raum. Fingerspitzengefühl dringend empfohlen.',
+  'poker-face': 'Ab jetzt glaubt ihr niemandem mehr. Nicht mal euch selbst.',
+  luftbruecke: 'Kleine Teile, große Puste. Mehr verraten wir nicht.',
+  'gleich-gedacht': 'Wie gut kennt ihr euer Team wirklich? Gleich wissen wir’s.',
+  'ranking-duell': 'Ganz oben ist die Luft dünn – und die Punkte sind dick.',
+  refrain: 'Gute Ohren, gutes Timing. Und bloß nicht zu früh.',
+  pantomime: 'Ab hier wird’s still. Und sehr, sehr albern.',
 };
 const GAME_MS = 3600;   // so lange steht jedes Spiel auf der Bühne
+const WORDS = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'];
+const word = (n) => WORDS[n] || String(n);
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const CONFETTI = ['#ffd968', '#ff5a6a', '#3fbf7a', '#5ab4ff', '#ff8ad8', '#fff0c2', '#ff9b3d'];
 
-export function createIntro(stage, { games = [], full = null, onStart, onDone } = {}) {
+export function createIntro(stage, { games = [], teams = 2, full = null, onStart, onDone } = {}) {
   const el = document.createElement('div');
   el.className = 'intro';
   el.innerHTML = `
@@ -46,28 +54,34 @@ export function createIntro(stage, { games = [], full = null, onStart, onDone } 
       <div class="in-spot in-spot-l"></div>
       <div class="in-spot in-spot-r"></div>
       <canvas class="in-confetti" width="1920" height="1080"></canvas>
-      <div class="in-card in-c1"><span>Meine Damen und Herren,</span><span>liebe Glühwein-Profis …</span></div>
-      <div class="in-card in-c2"><span class="label">Handys raus, Würde ab!</span><span class="in-sub">Willkommen zur schrägsten Show seit Erfindung des Lamettas</span></div>
+      <div class="in-card in-c1"><span>Meine Damen und Herren,</span><span>liebe Spielwütige …</span></div>
+      <div class="in-card in-c2"><span class="label">Handys raus –</span><span class="label">Würde an der Garderobe abgeben!</span></div>
+      <div class="in-card in-c8"></div>
       <div class="in-card in-c3">
-        <div class="in-logo"><span class="script gold-text">Wilde</span><span class="script gold-text">Weihnachten</span></div>
-        <div class="in-ribbon label">Der schräge Spieleabend</div>
-      </div>
-      <div class="in-card in-c4">
-        <img class="in-mod" src="${MOD_IMG}" alt="">
-        <div class="in-bubble">Schön, dass <b>ihr alle</b> da seid! 🎉<small>Die Plätzchen sind übrigens gezählt. Ich hab euch im Blick. 👀</small></div>
+        <div class="in-logo"><span class="script gold-text">Der schräge</span><span class="script gold-text">Spieleabend</span></div>
+        <div class="in-ribbon label">Live · ungeprobt · gnadenlos</div>
       </div>
       <div class="in-card in-c5"><div class="in-today label">Heute dabei …</div></div>
       <div class="in-card in-c7"><div class="in-slide"></div></div>
-      <div class="in-card in-c6"><span class="script gold-text">Viel Vergnügen!</span><span class="label">Möge das beste Team gewinnen – der Rest kriegt Glühwein 🍷</span></div>
+      <div class="in-card in-c9"><span class="label">Und jetzt begrüßt mit mir</span><span class="label">euren Gastgeber …</span></div>
+      <div class="in-card in-c4">
+        <img class="in-mod" src="${MOD_IMG}" alt="">
+        <div class="in-host">
+          <div class="label in-host-pre">The one and only</div>
+          <div class="script gold-text in-host-name">${esc(HOST_NAME)}!</div>
+          <div class="in-bubble">Schön, dass <b>ihr alle</b> da seid! 🎉</div>
+        </div>
+      </div>
+      <div class="in-card in-c6"><span class="script gold-text">Viel Vergnügen!</span><span class="label">Möge das beste Team gewinnen – der Rest kriegt Applaus 👏</span></div>
     </div>
     <div class="in-curtain">
       <div class="in-half in-left"></div>
       <div class="in-half in-right"></div>
       <div class="in-valance"></div>
       <div class="in-door">
-        <div class="script gold-text in-door-title">Wild Xmas</div>
+        <div class="script gold-text in-door-title">Vorhang auf!</div>
         <button class="btn btn-lg in-go">🎬 Los geht’s!</button>
-        <div class="label in-door-hint">Ton an – und Vorhang auf!</div>
+        <div class="label in-door-hint">Ton an – die Show beginnt</div>
       </div>
     </div>`;
   stage.append(el);
@@ -95,23 +109,27 @@ export function createIntro(stage, { games = [], full = null, onStart, onDone } 
     state = 'running';
     const isFull = !full || full();
     onStart?.(isFull);
-    // Spiele erst jetzt holen – dann steht der Ablauf des Abends fest
+    // Spiele/Teams erst jetzt holen – dann steht der Ablauf des Abends fest
     const list = (typeof games === 'function' ? games() : games) || [];
+    const nTeams = Math.max(2, Number(typeof teams === 'function' ? teams() : teams) || 2);
+    el.querySelector('.in-c8').innerHTML = `
+      <span>${cap(word(nTeams))} Teams.</span>
+      <span>${cap(word(list.length || 8))} Spiele.</span>
+      <span class="gold-text">Ein Pokal. 🏆</span>`;
     el.classList.add('is-open');                          // Vorhang hebt sich
     if (!isFull) {                                        // Abend läuft schon: nur Vorhang auf
       el.querySelector('.in-show').style.background = 'none';
       at(2900, finish);
       return;
     }
-    // Ablauf (ms nach dem Klick)
+    // Ablauf (ms nach dem Klick) – keine eigenen Sounds, nur der Song läuft
     const step = (n) => () => { el.dataset.step = n; };
-    // (keine eigenen Sounds – nur der Song läuft)
     at(1600, step(1));                                     // Meine Damen und Herren …
-    at(4800, step(2));                                     // Handys raus, Würde ab!
-    at(8400, () => { step(3)(); burst(260); });            // Logo
-    at(12000, step(4));                                    // Moderator winkt
-    at(16000, step(5));                                    // Heute dabei …
-    let t = 17800;
+    at(5000, step(2));                                     // Handys raus …
+    at(8800, step(8));                                     // Zwei Teams. Acht Spiele. Ein Pokal.
+    at(13000, () => { step(3)(); burst(260); });           // Logo
+    at(16600, step(5));                                    // Heute dabei …
+    let t = 18400;
     const slide = el.querySelector('.in-slide');
     list.forEach((g, i) => {                               // jedes Spiel einzeln
       at(t, () => {
@@ -128,8 +146,10 @@ export function createIntro(stage, { games = [], full = null, onStart, onDone } 
       });
       t += GAME_MS;
     });
-    at(t, () => { step(6)(); burst(420); rain(); });       // Viel Vergnügen!
-    at(t + 5200, finish);
+    at(t, step(9));                                        // Und jetzt begrüßt mit mir …
+    at(t + 3400, () => { step(4)(); burst(320, 1300); });  // The one and only …
+    at(t + 10000, () => { step(6)(); burst(420); rain(); }); // Viel Vergnügen!
+    at(t + 15500, finish);
   }
 
   el.querySelector('.in-go').addEventListener('click', (e) => { e.stopPropagation(); start(); });

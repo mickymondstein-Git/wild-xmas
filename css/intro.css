@@ -84,7 +84,7 @@ body.intro-on .tv-controls { opacity: 0; pointer-events: none; }
   z-index: -1;
   pointer-events: none;
 }
-.in-door-title { font-size: 190px; animation: in-glow 2.6s ease-in-out infinite; }
+.in-door-title { font-size: 190px; white-space: nowrap; animation: in-glow 2.6s ease-in-out infinite; }
 @keyframes in-glow { 50% { filter: drop-shadow(0 2px 0 #5a3a0a) drop-shadow(0 0 40px rgba(255, 200, 80, .7)); } }
 .in-go {
   font-size: 64px;
@@ -153,7 +153,9 @@ body.intro-on .tv-controls { opacity: 0; pointer-events: none; }
 .intro[data-step="3"] .in-c3,
 .intro[data-step="4"] .in-c4,
 .intro[data-step="5"] .in-c5,
-.intro[data-step="6"] .in-c6 { display: flex; }
+.intro[data-step="6"] .in-c6,
+.intro[data-step="8"] .in-c8,
+.intro[data-step="9"] .in-c9 { display: flex; }
 
 /* 1 – Meine Damen und Herren … */
 .in-c1 span {
@@ -167,6 +169,7 @@ body.intro-on .tv-controls { opacity: 0; pointer-events: none; }
 @keyframes in-slam { from { transform: scale(3.2); opacity: 0; filter: blur(12px); } }
 
 /* 2 – Herzlich willkommen zu */
+.in-c2 .label + .label { animation-delay: .9s; font-size: 104px; color: var(--gold-100); }
 .in-c2 .label {
   font-size: 150px;
   color: #fff;
@@ -182,10 +185,30 @@ body.intro-on .tv-controls { opacity: 0; pointer-events: none; }
 }
 @keyframes in-spread { from { letter-spacing: -.12em; opacity: 0; } 40% { opacity: 1; } to { letter-spacing: .14em; } }
 
+/* 8 – Zwei Teams. Acht Spiele. Ein Pokal. */
+.in-c8 span {
+  font: 400 160px/1.08 var(--font-label);
+  letter-spacing: .04em;
+  color: #fff;
+  text-shadow: 0 0 30px rgba(255, 220, 140, .7), 0 8px 0 #7a1020, 0 16px 30px #000;
+  animation: in-slam .6s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.in-c8 span:nth-child(2) { animation-delay: 1s; }
+.in-c8 span:nth-child(3) { animation-delay: 2s; font-size: 190px; text-shadow: none; color: transparent; }
+
+/* 9 – Ansage des Gastgebers */
+.in-c9 .label {
+  font-size: 120px;
+  color: #fff;
+  text-shadow: 0 0 24px #5ab4ff, 0 0 60px #5ab4ff, 0 6px 20px #000;
+  animation: in-spread 1.4s ease-out both;
+}
+.in-c9 .label + .label { animation-delay: .8s; color: var(--gold-100); }
+
 /* 3 – Logo */
 .in-logo { display: grid; justify-items: center; animation: in-logo 1.1s cubic-bezier(.2, 1.5, .4, 1) both; }
-.in-logo .script { font-size: 250px; line-height: .95; }
-.in-logo .script + .script { font-size: 290px; margin-top: -10px; }
+.in-logo .script { font-size: 200px; line-height: 1; }
+.in-logo .script + .script { font-size: 260px; margin-top: -6px; }
 .in-c3 .in-logo { animation: in-logo 1.1s cubic-bezier(.2, 1.5, .4, 1) both, in-glowlogo 1.4s 1.1s ease-in-out infinite; }
 @keyframes in-logo { from { transform: scale(.1) rotate(-25deg); opacity: 0; } }
 @keyframes in-glowlogo { 50% { filter: drop-shadow(0 0 50px rgba(255, 200, 80, .65)); } }
@@ -201,8 +224,16 @@ body.intro-on .tv-controls { opacity: 0; pointer-events: none; }
 }
 @keyframes in-up { from { transform: translateY(200px); opacity: 0; } }
 
-/* 4 – Moderator winkt */
-.in-c4 { flex-direction: row; gap: 40px; }
+/* 4 – The one and only … (Moderator) */
+.in-c4 { flex-direction: row; gap: 30px; }
+.in-host { display: grid; justify-items: center; gap: 26px; flex: 0 0 980px; }
+.in-host-pre {
+  font-size: 84px;
+  color: #fff;
+  text-shadow: 0 0 24px #ff5a6a, 0 6px 20px #000;
+  animation: in-spread 1.2s ease-out both;
+}
+.in-host-name { font-size: 150px; line-height: 1; text-align: center; animation: in-logo 1s .7s cubic-bezier(.2, 1.5, .4, 1) both, in-glowlogo 1.4s 1.7s ease-in-out infinite; }
 .in-mod {
   height: 900px;
   margin-top: 180px;
@@ -213,21 +244,20 @@ body.intro-on .tv-controls { opacity: 0; pointer-events: none; }
 @keyframes in-from-left { from { transform: translateX(-900px) rotate(-12deg); } }
 @keyframes in-wiggle { 50% { transform: rotate(2deg); } }
 .in-bubble {
-  flex: 0 0 820px;
-  width: 820px;
-  font: 900 78px/1.15 var(--font-body);
+  max-width: 820px;
+  font: 900 64px/1.15 var(--font-body);
   color: #2a0409;
   background: #fff8ec;
   padding: 44px 56px;
   border-radius: 60px;
   box-shadow: 0 0 0 8px var(--gold-300), 0 24px 50px rgba(0,0,0,.6);
   position: relative;
-  animation: in-pop .6s .8s cubic-bezier(.2, 1.6, .4, 1) both;
+  animation: in-pop .6s 2.2s cubic-bezier(.2, 1.6, .4, 1) both;
 }
 .in-bubble::before {
   content: '';
   position: absolute;
-  left: -54px; top: 58%;
+  left: -54px; top: 30%;
   border: 34px solid transparent;
   border-right: 50px solid #fff8ec;
 }
@@ -269,6 +299,6 @@ body.intro-on .tv-controls { opacity: 0; pointer-events: none; }
 @keyframes in-spin { from { transform: scale(0) rotate(-200deg); opacity: 0; } }
 
 /* 6 – Viel Vergnügen! */
-.in-c6 .script { font-size: 260px; animation: in-logo 1s cubic-bezier(.2, 1.6, .4, 1) both, in-bounce 1.1s 1s ease-in-out infinite; }
+.in-c6 .script { font-size: 220px; animation: in-logo 1s cubic-bezier(.2, 1.6, .4, 1) both, in-bounce 1.1s 1s ease-in-out infinite; }
 .in-c6 .label { margin-top: 40px; font-size: 62px; color: #fff; text-shadow: 0 4px 14px #000; animation: in-up .7s .8s both; }
 @keyframes in-bounce { 50% { transform: translateY(-24px) scale(1.03); } }
