@@ -60,13 +60,12 @@ const overlay = $('.overlay', stage);
 const mod = createModerator(stage);
 
 let layerNow = 'wait';
-let introMusic = false;      // während des Openers (und danach bis Songende) läuft die Musik immer
-let introDone = false;
+let introMusic = false;      // nach dem Opener läuft die Hintergrundmusik weiter, bis die Ansicht wechselt
 let openerOn = false;        // eigener Opener-Song läuft
 soundExtra.prepareOpener?.();
 function showLayer(name) {
-  // wechselt die Ansicht, endet die Opener-Musik (z. B. Spiel startet)
-  if (introMusic && introDone && name !== layerNow) introMusic = false;
+  // wechselt die Ansicht (z. B. Spiel startet), endet die Musik nach dem Opener
+  if (introMusic && name !== layerNow) introMusic = false;
   layerNow = name;
   for (const [k, el] of Object.entries(L)) el.classList.toggle('is-active', k === name);
   lobbyMusic(introMusic || name === 'lobby' || name === 'wait' || name === 'end');
@@ -103,44 +102,44 @@ addEventListener('mousemove', wake);
 wake();
 
 /* ---------- Vorhang & Opener ----------
-   Beim Öffnen ist der Vorhang zu. „Los geht's!“ schaltet den Ton frei
-   (Musik startet), der Vorhang hebt sich. Steht der Abend auf dem
-   Startbild (Lobby), läuft danach der Opener. Läuft der Abend schon
-   (Hauptseite/Spiel) – etwa nach einem Neuladen –, hebt sich nur der
-   Vorhang. tv.html?opener spielt den Opener immer (zum Ausprobieren). */
+   Beim Öffnen ist der Vorhang zu. „Los geht's!“ schaltet Vollbild und
+   Ton ein, der Vorhang hebt sich → Anmeldebild mit Hintergrundmusik.
+   Drückt die Moderation „🎬 Show starten!“ (meta.showAt), fällt der
+   Vorhang, und der Opener läuft mit eigenem Song – inklusive aller Teams
+   und Spieler als Wackelkopf-Figuren. Danach: Hauptseite, die
+   Hintergrundmusik läuft dort weiter, bis die Ansicht wechselt.
+   tv.html?opener spielt den Opener schon beim ersten Klick (zum Ausprobieren). */
 const forceOpener = params().has('opener');
+let seenShowAt;              // zuletzt gesehener Show-Start (undefined = Raum noch nicht geladen)
+let holdLobby = false;       // Vorhang fällt gerade → solange noch das Anmeldebild zeigen
 const roomState = () => { try { return store?.state; } catch { return null; } };  // vor dem Verbinden noch nicht da
 const intro = createIntro(stage, {
-  games: () => {
+  data: () => {
     const st = roomState();
-    return (st?.meta ? planOf(st) : GAMES.map((g) => ({ id: g.id })))
+    const games = (st?.meta ? planOf(st) : GAMES.map((g) => ({ id: g.id })))
       .map((e) => getGame(e.id)).filter(Boolean).map((g) => ({ id: g.id, icon: g.icon, title: g.title }));
+    const teams = sortedTeams(st?.teams).map((t) => ({
+      name: t.name,
+      color: teamColor(t),
+      players: playerList(st.players, t.id).filter((p) => p.approved)
+        .map((p) => ({ name: p.name, emoji: p.emoji, photo: st.photos?.[p.uid] || null })),
+    }));
+    return { games, teams };
   },
-  full: () => {
-    const st = roomState();
-    return forceOpener || !st?.meta || (st.meta.view || 'lobby') === 'lobby';
-  },
-  onStart: (full) => {
-    unlockAudio();
-    setTimeout(updateSoundBtn, 100);
-    if (!full) return;
+  forceShow: () => forceOpener,
+  onUnlock: () => { unlockAudio(); setTimeout(updateSoundBtn, 100); },
+  onCovered: () => { holdLobby = false; const st = roomState(); if (st?.loaded) render(st); },
+  onShow: () => {
     if (soundExtra.playOpener?.()) openerOn = true;     // eigener, auf den Opener abgestimmter Song
-    else { introMusic = true; lobbyMusic(true); }      // Notlösung: Startseiten-Song
+    else { introMusic = true; lobbyMusic(true); }      // Notlösung: Hintergrundmusik
   },
-  teams: () => {
-    const st = roomState();
-    return st?.teams ? Object.keys(st.teams).length : 2;
-  },
-  // Der Opener-Song endet mit dem Opener (beim Überspringen wird er
-  // ausgeblendet); danach übernimmt die Startseiten-Musik.
-  // Notlösung ohne Opener-Song: Musik läuft bis zum Ende des Songs weiter.
-  onDone: () => {
-    introDone = true;
-    if (openerOn) { openerOn = false; soundExtra.stopOpener?.(); return; }
-    if (!introMusic) return;
-    if (['lobby', 'wait', 'end'].includes(layerNow)) { introMusic = false; return; }
-    const done = () => { introMusic = false; showLayer(layerNow); };
-    if (soundExtra.playMusicToEnd) soundExtra.playMusicToEnd(done); else done();
+  // Opener-Song endet mit dem Opener (beim Überspringen wird er ausgeblendet);
+  // danach läuft die Hintergrundmusik weiter, bis die Ansicht wechselt.
+  onDone: (wasShow) => {
+    if (!wasShow) return;
+    if (openerOn) { openerOn = false; soundExtra.stopOpener?.(); }
+    introMusic = true;
+    showLayer(layerNow);
   },
 });
 
@@ -169,6 +168,7 @@ function openRoom(id) {
   teardownGame();
   resetHub();
   knownRevealed = null;
+  seenShowAt = undefined;
   currentRoom = id;
   if (!id) {
     L.wait.innerHTML = waitHtml('Gleich geht’s los!', 'Noch ist kein Spieleabend aktiv. Die Moderation legt ihn gerade an …');
@@ -202,6 +202,10 @@ function render(s) {
     return;
   }
   const view = s.meta.view || 'lobby';
+  // „Show starten“ in der Moderation → Vorhang fällt, Opener läuft
+  const showAt = s.meta.showAt || 0;
+  if (seenShowAt === undefined) seenShowAt = showAt;
+  else if (showAt !== seenShowAt) { seenShowAt = showAt; if (showAt && intro.show()) holdLobby = true; }
   // „Tataaa“, sobald die Moderation ein Spiel aufruft (Kachel wird aufgedeckt)
   const revealed = Object.keys(s.meta.revealed || {});
   if (knownRevealed && revealed.some((id) => !knownRevealed.has(id))) play('tusch');
@@ -217,7 +221,7 @@ function render(s) {
   renderLobby(s);
   renderHub(s);
   renderGame(s);
-  showLayer(view === 'game' && s.game ? 'game' : view === 'hub' ? 'hub' : 'lobby');
+  showLayer(holdLobby ? 'lobby' : view === 'game' && s.game ? 'game' : view === 'hub' ? 'hub' : 'lobby');
   renderOverlay(s, view);
 }
 

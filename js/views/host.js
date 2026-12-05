@@ -203,6 +203,14 @@ function buildRoomUI(store, id) {
   /* ---------------- Aktionen ---------------- */
   onAction(root, {
     tab: (d) => { tab = d.tab; localStorage.setItem('wx-host-tab', tab); render(S()); },
+    startShow: async () => {
+      const s = S();
+      const loose = playerList(s.players).filter((p) => p.approved && !s.teams?.[p.teamId]).length;
+      if (loose && !(await confirmDialog('Show trotzdem starten?',
+        `${loose} Spieler ${loose === 1 ? 'hat' : 'haben'} noch kein Team und ${loose === 1 ? 'kommt' : 'kommen'} im Opener nicht vor.`, 'Show starten'))) return;
+      await A.startShow(api, id);
+      toast('🎬 Vorhang fällt – die Show beginnt auf dem TV!', 'ok');
+    },
     view: async (d) => {
       if (d.view === 'game' && !S().game) return toast('Es läuft gerade kein Spiel.');
       await A.setView(api, id, d.view);
@@ -521,7 +529,9 @@ function buildRoomUI(store, id) {
         <hr class="divider-gold">
         ${teamOverview(s)}
         <hr class="divider-gold">
-        <button class="btn btn-lg btn-block btn-green" data-action="view" data-view="hub">Weiter zur Hauptseite ▶</button>
+        <button class="btn btn-lg btn-block btn-green" data-action="startShow">🎬 Show starten!</button>
+        <p class="muted small">Auf dem TV fällt der Vorhang, dann läuft der Opener mit allen Teams und Spielern (1:25) – danach kommt die Hauptseite.
+          Ohne Opener weiter: oben „Hauptseite“.</p>
       </div>`);
   }
 
