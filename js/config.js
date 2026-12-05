@@ -63,7 +63,7 @@ export const TEAM_LIMITS = { min: 2, max: 4, default: 2 };
  * volume: 0 … 1.  file: null = keine Musik.
  */
 export const LOBBY_MUSIC = {
-  file: 'Media/Music/Wild Xmas Song.mp3',
+  file: 'Media/Music/Wild Xmas Song Instrumental.mp3',   // instrumental – stört nicht beim Reden
   volume: 0.55,
 };
 

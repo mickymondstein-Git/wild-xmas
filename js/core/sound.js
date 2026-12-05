@@ -173,7 +173,7 @@ export function playOpener() {
   a.volume = openerCfg().volume ?? 0.55;
   opener = a;
   applyMusic();
-  const done = () => { if (opener === a) { opener = null; applyMusic(); } };
+  const done = () => { if (opener === a) { opener = null; if (music?.paused) music.currentTime = 0; applyMusic(); } };
   a.addEventListener('ended', done, { once: true });
   a.addEventListener('error', done, { once: true });
   a.play().catch(done);
@@ -192,6 +192,7 @@ export function stopOpener() {
     a.volume = v0 * (1 - k);
     if (k >= 1) { clearInterval(iv); a.pause(); }
   }, 50);
+  if (music?.paused) music.currentTime = 0;   // Hintergrund-Song von vorn einblenden
   applyMusic();
 }
 
