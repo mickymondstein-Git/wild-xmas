@@ -62,6 +62,8 @@ const mod = createModerator(stage);
 let layerNow = 'wait';
 let introMusic = false;      // während des Openers (und danach bis Songende) läuft die Musik immer
 let introDone = false;
+let openerOn = false;        // eigener Opener-Song läuft
+soundExtra.prepareOpener?.();
 function showLayer(name) {
   // wechselt die Ansicht, endet die Opener-Musik (z. B. Spiel startet)
   if (introMusic && introDone && name !== layerNow) introMusic = false;
@@ -121,16 +123,20 @@ const intro = createIntro(stage, {
   onStart: (full) => {
     unlockAudio();
     setTimeout(updateSoundBtn, 100);
-    if (full) { introMusic = true; lobbyMusic(true); }
+    if (!full) return;
+    if (soundExtra.playOpener?.()) openerOn = true;     // eigener, auf den Opener abgestimmter Song
+    else { introMusic = true; lobbyMusic(true); }      // Notlösung: Startseiten-Song
   },
   teams: () => {
     const st = roomState();
     return st?.teams ? Object.keys(st.teams).length : 2;
   },
-  // Musik läuft bis zum Ende des Songs weiter; auf der Startseite (Lobby)
-  // spielt sie ohnehin in Schleife weiter.
+  // Der Opener-Song endet mit dem Opener (beim Überspringen wird er
+  // ausgeblendet); danach übernimmt die Startseiten-Musik.
+  // Notlösung ohne Opener-Song: Musik läuft bis zum Ende des Songs weiter.
   onDone: () => {
     introDone = true;
+    if (openerOn) { openerOn = false; soundExtra.stopOpener?.(); return; }
     if (!introMusic) return;
     if (['lobby', 'wait', 'end'].includes(layerNow)) { introMusic = false; return; }
     const done = () => { introMusic = false; showLayer(layerNow); };

@@ -3,13 +3,14 @@
    ---------------------------------------------------------------------
    Beim Öffnen des TV ist der Vorhang zu, in der Mitte „Los geht's!“.
    Klick → Vollbild an, Ton wird freigeschaltet, die Musik startet, der Vorhang hebt
-   sich und ein bunter Opener (ca. 1 min) begrüßt alle:
+   sich und ein bunter Opener (1:25, so lang wie OPENER_MUSIC) begrüßt alle:
      „Meine Damen und Herren …“ · „Handys raus …“ · „Zwei Teams. Acht
      Spiele. Ein Pokal.“ · Logo · „Heute dabei …“: jedes Spiel einzeln
      mit vager Andeutung · Ansage des Gastgebers (HOST_NAME) ·
      „Viel Vergnügen!“ → danach das normale Startbild.
    Bewusst ohne Weihnachts-Anspielungen (wird auch an Silvester genutzt)
-   und ohne eigene Sounds – nur der Song läuft.
+   und ohne eigene Sounds – nur der Opener-Song läuft (OPENER_MUSIC in
+   js/config.js); Opener und Song enden zusammen.
    Klick/Taste während des Openers überspringt ihn.
 
    createIntro(stage, { games, teams, full, onStart, onDone })
@@ -38,7 +39,10 @@ const TAGLINES = {
   refrain: 'Gute Ohren, gutes Timing. Und bloß nicht zu früh.',
   pantomime: 'Ab hier wird’s still. Und sehr, sehr albern.',
 };
-const GAME_MS = 3600;   // so lange steht jedes Spiel auf der Bühne
+// Zeitplan, abgestimmt auf den Opener-Song (1:25, blendet ab ca. 1:19 aus):
+// Bei 8 Spielen endet der Opener nach 84,5 s – zusammen mit dem Song.
+const GAMES_FROM = 24000, GAMES_UNTIL = 64000;   // Block „Heute dabei“ (ms nach dem Klick)
+const GAME_MIN = 3600, GAME_MAX = 6000;          // so lange steht ein Spiel auf der Bühne
 const WORDS = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'];
 const word = (n) => WORDS[n] || String(n);
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -126,12 +130,13 @@ export function createIntro(stage, { games = [], teams = 2, full = null, onStart
     }
     // Ablauf (ms nach dem Klick) – keine eigenen Sounds, nur der Song läuft
     const step = (n) => () => { el.dataset.step = n; };
-    at(1600, step(1));                                     // Meine Damen und Herren …
-    at(5000, step(2));                                     // Handys raus …
-    at(8800, step(8));                                     // Zwei Teams. Acht Spiele. Ein Pokal.
-    at(13000, () => { step(3)(); burst(260); });           // Logo
-    at(16600, step(5));                                    // Heute dabei …
-    let t = 18400;
+    at(1800, step(1));                                     // Meine Damen und Herren …
+    at(6500, step(2));                                     // Handys raus …
+    at(11500, step(8));                                    // Zwei Teams. Acht Spiele. Ein Pokal.
+    at(16500, () => { step(3)(); burst(260); });           // Logo
+    at(21500, step(5));                                    // Heute dabei …
+    const GAME_MS = Math.max(GAME_MIN, Math.min(GAME_MAX, (GAMES_UNTIL - GAMES_FROM) / (list.length || 1)));
+    let t = GAMES_FROM;
     const slide = el.querySelector('.in-slide');
     list.forEach((g, i) => {                               // jedes Spiel einzeln
       at(t, () => {
@@ -149,9 +154,9 @@ export function createIntro(stage, { games = [], teams = 2, full = null, onStart
       t += GAME_MS;
     });
     at(t, step(9));                                        // Und jetzt begrüßt mit mir …
-    at(t + 3400, () => { step(4)(); burst(320, 1300); });  // The one and only …
-    at(t + 10000, () => { step(6)(); burst(420); rain(); }); // Viel Vergnügen!
-    at(t + 15500, finish);
+    at(t + 4000, () => { step(4)(); burst(320, 1300); });  // The one and only …
+    at(t + 12500, () => { step(6)(); burst(420); rain(); }); // Viel Vergnügen!
+    at(t + 20500, finish);                                 // = Songende
   }
 
   el.querySelector('.in-go').addEventListener('click', (e) => { e.stopPropagation(); start(); });

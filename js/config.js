@@ -68,6 +68,16 @@ export const LOBBY_MUSIC = {
 };
 
 /**
+ * OPENER-SONG (TV, Gameshow-Opener nach „Los geht's!“). Läuft einmal;
+ * der Opener ist auf seine Länge abgestimmt (1:25 – Zeiten in
+ * js/core/intro.js). Danach übernimmt wieder LOBBY_MUSIC.
+ */
+export const OPENER_MUSIC = {
+  file: 'Media/Music/Wild Xmas Song Opener.mp3',
+  volume: 0.55,
+};
+
+/**
  * SIEGERHYMNE der Siegerehrung (TV, nach „🏆 Siegerehrung“). Läuft
  * einmal bis zum Ende; die Startseiten-Musik pausiert solange.
  * Fehlt die Datei oder blockiert der Browser, kommt die Fanfare.

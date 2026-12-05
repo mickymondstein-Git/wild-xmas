@@ -11,6 +11,7 @@
    ===================================================================== */
 
 import { SOUND_FILES, LOBBY_MUSIC, CEREMONY_MUSIC } from '../config.js';
+import * as CFG from '../config.js';   // Namensraum: neue Einträge brechen alte, gecachte config.js nicht
 
 let ctx = null;
 const files = {};          // name → { cfg, el (HTML-Audio, Notlösung), data (Bytes), buf (dekodiert) }
@@ -110,7 +111,7 @@ function applyMusic() {
     music.preload = 'auto';
     music.volume = 0;
   }
-  if (musicWanted && !musicMuted && !anthem) {
+  if (musicWanted && !musicMuted && !anthem && !opener) {
     if (music.paused) { music.loop = true; music.play().catch(() => {}); }   // klappt erst nach „Ton an“
     fadeTo(LOBBY_MUSIC.volume ?? 0.5, 1500);
   } else if (!music.paused) {
@@ -140,6 +141,50 @@ export function stopAnthem() {
   const a = anthem;
   if (!a) return;
   anthem = null;
+  const v0 = a.volume;
+  const t0 = performance.now();
+  const iv = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / 1200);
+    a.volume = v0 * (1 - k);
+    if (k >= 1) { clearInterval(iv); a.pause(); }
+  }, 50);
+  applyMusic();
+}
+
+/* ---------- Opener-Song (TV, nach „Los geht's!“) ---------- */
+let opener = null;
+let openerAudio = null;
+const openerCfg = () => CFG.OPENER_MUSIC;
+
+/** Opener-Song vorab laden, damit er beim Klick sofort startet. */
+export function prepareOpener() {
+  if (!openerAudio && openerCfg()?.file) {
+    openerAudio = new Audio(encodeURI(openerCfg().file));
+    openerAudio.preload = 'auto';
+  }
+}
+
+/** Opener-Song einmal abspielen (Startseiten-Musik pausiert). false = keiner da. */
+export function playOpener() {
+  if (!openerCfg()?.file || musicMuted) return false;
+  prepareOpener();
+  const a = openerAudio;
+  a.currentTime = 0;
+  a.volume = openerCfg().volume ?? 0.55;
+  opener = a;
+  applyMusic();
+  const done = () => { if (opener === a) { opener = null; applyMusic(); } };
+  a.addEventListener('ended', done, { once: true });
+  a.addEventListener('error', done, { once: true });
+  a.play().catch(done);
+  return true;
+}
+
+/** Opener-Song sanft beenden (Opener übersprungen oder fertig). */
+export function stopOpener() {
+  const a = opener;
+  if (!a) return;
+  opener = null;
   const v0 = a.volume;
   const t0 = performance.now();
   const iv = setInterval(() => {
