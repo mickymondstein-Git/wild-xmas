@@ -6,16 +6,19 @@
    2. Moderation drückt „🎬 Show starten!“ → der Vorhang fällt, hebt sich
       wieder und der Opener läuft (1:25, so lang wie OPENER_MUSIC):
         „Meine Damen und Herren …“ · „Handys raus …“ · „Zwei Teams. Acht
-        Spiele. Ein Pokal.“ · Logo · die Teams laufen ein (jeder Spieler
-        als Wackelkopf-Figur mit seinem Selfie) · „Heute dabei …“ (alle
-        Spiele auf einer Tafel, mit vager Andeutung) · Ansage des
-        Gastgebers (HOST_NAME) · „Viel Vergnügen!“ → Hauptseite.
+        spektakuläre Spiele. Ein Pokal.“ · Logo · die Teams laufen ein:
+        jeder Spieler als Wackelkopf-Figur mit seinem Selfie, abwechselnd
+        Team 1 von links, Team 2 von rechts · Ansage des Gastgebers
+        (HOST_NAME): Micky erscheint in der Mitte, alle jubeln ·
+        „Viel Vergnügen!“ → Hauptseite.
+   Spielnamen werden bewusst NICHT verraten – die lüften wir erst im
+   Laufe des Abends.
    Bewusst ohne Weihnachts-Anspielungen (wird auch an Silvester genutzt)
    und ohne eigene Sounds – nur der Opener-Song läuft; Opener und Song
    enden zusammen. Klick/Taste während des Openers überspringt ihn.
 
    createIntro(stage, { data, forceShow, onUnlock, onShow, onCovered, onDone })
-     data()      → { games: [{ id, icon, title }],
+     data()      → { games: [{ id, icon, title }],   (nur die Anzahl zählt)
                      teams: [{ name, color, players: [{ name, photo, emoji }] }] }
      forceShow() → true = schon beim ersten Klick den Opener spielen (tv.html?opener)
      onUnlock()  Klick auf „Los geht's!“ (Ton freischalten)
@@ -28,28 +31,18 @@
 import { esc } from './ui.js';
 
 const HOST_NAME = 'Micky Mondstein';
-const MOD_IMG = 'Media/Pictures/Moderator/moderator-winken.png';
-
-/** Vage Andeutungen pro Spiel (Schlüssel = Spiel-ID) – nichts verraten! */
-const TAGLINES = {
-  'bild-haeppchen': 'Hier wird ausgepackt. Aber anders, als ihr denkt.',
-  doppelpack: 'Teamwork auf engstem Raum.',
-  'poker-face': 'Ab jetzt glaubt ihr niemandem mehr.',
-  luftbruecke: 'Kleine Teile, große Puste.',
-  'gleich-gedacht': 'Wie gut kennt ihr euer Team wirklich?',
-  'ranking-duell': 'Ganz oben ist die Luft dünn.',
-  refrain: 'Gute Ohren. Und bloß nicht zu früh.',
-  pantomime: 'Ab hier wird’s still. Und albern.',
-};
+const MOD_IMG = 'Media/Pictures/Moderator/moderator-jubel.png';
 
 // Zeitplan (ms nach dem Hochziehen des Vorhangs), abgestimmt auf den
 // Opener-Song (1:25, blendet ab ca. 1:19 aus) – endet bei 84,5 s mit ihm.
 const T_TEAMS = 19500;     // Teams laufen ein …
-const T_GAMES = 50000;     // … „Heute dabei“-Tafel …
-const T_HOST = 64000;      // … Ansage des Gastgebers …
+const T_WALK = 22000;      // … erster Spieler …
+const T_WALK_END = 58000;  // … spätestens hier kommt der letzte …
+const T_HOST = 64000;      // … Ansage des Gastgebers, dann Micky …
 const T_FUN = 76500;       // … „Viel Vergnügen!“ …
 const T_END = 84500;       // … Ende (= Songende)
 const DROP_MS = 2000;      // so lange fällt der Vorhang
+const WALK_MS = 2200;      // so lange läuft eine Figur ein (= css .wk.is-in)
 
 const WORDS = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'];
 const word = (n) => WORDS[n] || String(n);
@@ -97,17 +90,12 @@ export function createIntro(stage, { data, forceShow, onUnlock, onShow, onCovere
           <div class="in-ribbon label">Live · ungeprobt · gnadenlos</div>
         </div>
         <div class="in-card in-cT"></div>
-        <div class="in-card in-c5"></div>
-        <div class="in-card in-c9"><span class="label">Und jetzt begrüßt mit mir</span><span class="label">euren Gastgeber …</span></div>
-        <div class="in-card in-c4">
-          <img class="in-mod" src="${MOD_IMG}" alt="">
-          <div class="in-host">
-            <div class="label in-host-pre">The one and only</div>
-            <div class="script gold-text in-host-name">${esc(HOST_NAME)}!</div>
-            <div class="in-bubble">Schön, dass <b>ihr alle</b> da seid! 🎉</div>
-          </div>
+        <div class="in-top in-t9"><span class="label">Und jetzt begrüßt mit mir</span><span class="label">euren Gastgeber …</span></div>
+        <div class="in-top in-t4">
+          <div class="label in-host-pre">The one and only</div>
+          <div class="script gold-text in-host-name">${esc(HOST_NAME)}!</div>
         </div>
-        <div class="in-card in-c6"><span class="script gold-text">Viel Vergnügen!</span><span class="label">Möge das beste Team gewinnen – der Rest kriegt Applaus 👏</span></div>
+        <div class="in-top in-t6"><span class="script gold-text">Viel Vergnügen!</span><span class="label">Möge das beste Team gewinnen – der Rest kriegt Applaus 👏</span></div>
         <canvas class="in-confetti" width="1920" height="1080"></canvas>
       </div>
       <div class="in-curtain">
@@ -144,15 +132,44 @@ export function createIntro(stage, { data, forceShow, onUnlock, onShow, onCovere
     onDone?.(ws);
   }
 
+  /**
+   * Vorhang hochziehen – erst, wenn der Bildschirm ruhig ist (das Umschalten
+   * auf Vollbild ruckelt sonst die Bewegung weg), und `then` erst, wenn er
+   * wirklich oben ist (nicht nach fester Zeit).
+   */
+  function lift(then, waitFs) {
+    const cur = el;
+    let started = false;
+    const go = () => {
+      if (started || cur !== el) return;
+      started = true;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (cur !== el) return;
+        el.classList.add('is-open');
+        if (!then) return;
+        let fired = false;
+        const end = () => { if (!fired && cur === el) { fired = true; then(); } };
+        el.querySelector('.in-curtain').addEventListener('transitionend', (e) => {
+          if (e.propertyName === 'transform' && e.target.classList.contains('in-curtain')) end();
+        });
+        at(3400, end);                                     // Notbremse
+      }));
+    };
+    if (!waitFs) { go(); return; }
+    if (document.fullscreenElement || !document.fullscreenEnabled) { at(250, go); return; }
+    addEventListener('fullscreenchange', () => at(250, go), { once: true });
+    at(700, go);                                           // Vollbild abgelehnt / dauert → trotzdem los
+  }
+
   /** „Los geht's!“: Vollbild, Ton – dann Vorhang auf (Anmeldebild) oder gleich die Show. */
   function openDoor() {
     if (state !== 'closed') return;
     if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
     onUnlock?.();
-    if (pending || forceShow?.()) { pending = false; runShow(); return; }
+    if (pending || forceShow?.()) { pending = false; runShow(true); return; }
     state = 'open';
-    el.classList.add('is-open', 'is-bare');                // Vorhang hebt sich, dahinter das Anmeldebild
-    at(2900, () => { state = 'running'; finish(); });
+    el.classList.add('is-leaving', 'is-bare');             // Knopf weg, dahinter das Anmeldebild
+    lift(() => { state = 'running'; finish(); }, true);    // Vorhang hebt sich
   }
 
   /** Moderation hat „Show starten“ gedrückt. */
@@ -179,98 +196,98 @@ export function createIntro(stage, { data, forceShow, onUnlock, onShow, onCovere
   }
 
   /* ---------------- Der Opener ---------------- */
-  function runShow() {
+  function runShow(fromDoor) {
     state = 'running';
     wasShow = true;
     timers.forEach(clearTimeout);
     timers = [];
     onShow?.();
     const d = data?.() || {};
-    const games = d.games || [];
-    const teams = (d.teams || []).filter((t) => t.players?.length);
+    const nGames = d.games?.length || 8;
+    const teams = (d.teams || []).slice(0, 2);
     const nTeams = Math.max(2, d.teams?.length || 2);
     el.querySelector('.in-c8').innerHTML = `
       <span>${cap(word(nTeams))} Teams.</span>
-      <span>${cap(word(games.length || 8))} Spiele.</span>
+      <span>${cap(word(nGames))} spektakuläre Spiele.</span>
       <span class="gold-text">Ein Pokal. 🏆</span>`;
-    void el.offsetWidth;
-    el.classList.add('is-open');                           // Vorhang hebt sich
+    el.classList.add('is-leaving');
+    lift(null, fromDoor);                                  // Vorhang hebt sich
     const step = (n) => () => { el.dataset.step = n; };
     at(1800, step(1));                                     // Meine Damen und Herren …
     at(6000, step(2));                                     // Handys raus …
-    at(10500, step(8));                                    // Zwei Teams. Acht Spiele. Ein Pokal.
+    at(10500, step(8));                                    // Zwei Teams. Acht spektakuläre Spiele. Ein Pokal.
     at(15000, () => { step(3)(); burst(260); });           // Logo
-    if (teams.length) teamsBlock(teams, T_TEAMS, T_GAMES, step);
-    gamesBlock(games, teams.length ? T_GAMES : T_TEAMS, T_HOST, step);
-    at(T_HOST, step(9));                                   // Und jetzt begrüßt mit mir …
-    at(T_HOST + 4000, () => { step(4)(); burst(320, 1300); }); // The one and only …
+    stageBlock(teams, step);                               // Teams laufen ein, dann Micky
     at(T_FUN, () => { step(6)(); burst(420); rain(); });   // Viel Vergnügen!
     at(T_END, finish);                                     // = Songende
   }
 
-  /** Die Teams laufen ein – jeder Spieler als Wackelkopf-Figur. */
-  function teamsBlock(teams, from, until, step) {
-    const card = el.querySelector('.in-cT');
-    const span = (until - from) / teams.length;
-    teams.forEach((t, ti) => {
-      const t0 = from + ti * span;
-      const n = t.players.length;
-      const per = Math.min(4500, (span - 3000) / n);       // Auftritt pro Spieler
-      at(t0, () => {
-        step('T')();
-        const w = Math.min(300, Math.floor(1700 / n) - 20);
-        card.innerHTML = `
-          <div class="in-team" style="--team:${esc(t.color || '#f5c042')};--wk:${w}px">
-            <div class="in-team-head">
-              <div class="label in-team-no">Team ${ti + 1}</div>
-              <div class="script in-team-name">${esc(t.name)}</div>
-            </div>
-            <div class="in-team-floor">
-              ${t.players.map((p, i) => `
-                <div class="wk" style="--i:${i};--d:${(i * 0.37) % 1.1}s">
-                  <div class="wk-fig">
-                    ${BODY_SVG.replace('<text class="wk-no" x="100" y="160" text-anchor="middle"></text>', `<text class="wk-no" x="100" y="160" text-anchor="middle">${i + 1}</text>`)}
-                    <div class="wk-head">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span>${esc(p.emoji || '😎')}</span>`}</div>
-                  </div>
-                  <div class="wk-name">${esc(p.name)}</div>
-                </div>`).join('')}
-            </div>
-          </div>`;
-        burst(90, 960);
-      });
-      t.players.forEach((p, i) => at(t0 + 1800 + i * per, () => {
-        const figs = card.querySelectorAll('.wk');
-        figs.forEach((f) => f.classList.remove('is-star'));
-        figs[i]?.classList.add('is-in', 'is-star');
-        burst(40, 260 + (i + 0.5) * (1400 / n));
-      }));
-      at(t0 + 1800 + n * per, () => {                     // alle zusammen: Jubel
-        card.querySelectorAll('.wk').forEach((f) => f.classList.remove('is-star'));
-        card.querySelector('.in-team')?.classList.add('is-all');
-        burst(160, 960);
-      });
-    });
-  }
+  const figure = (p, i) => `
+    <div class="wk" style="--d:${((i * 0.37) % 1.1).toFixed(2)}s">
+      <div class="wk-fig">
+        ${BODY_SVG.replace('></text>', `>${i + 1}</text>`)}
+        <div class="wk-head">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span>${esc(p.emoji || '😎')}</span>`}</div>
+      </div>
+      <div class="wk-name">${esc(p.name)}</div>
+    </div>`;
 
-  /** „Heute dabei …“: alle Spiele nacheinander auf einer Tafel. */
-  function gamesBlock(games, from, until, step) {
-    const card = el.querySelector('.in-c5');
+  /**
+   * Die Bühne: Team 1 links, Team 2 rechts. Die Spieler laufen abwechselnd
+   * ein (links von links, rechts von rechts), jeder als Wackelkopf-Figur.
+   * Zum Schluss erscheint Micky in der Mitte – und alle jubeln.
+   */
+  function stageBlock(teams, step) {
+    const card = el.querySelector('.in-cT');
+    const most = Math.max(1, ...teams.map((t) => t.players?.length || 0));
+    const w = Math.min(240, Math.floor(740 / most) - 18);
+    const side = (t, ti) => t ? `
+      <div class="in-side in-side-${ti ? 'r' : 'l'}" style="--team:${esc(t.color || '#f5c042')}">
+        <div class="in-team-head">
+          <div class="label in-team-no">Team ${ti + 1}</div>
+          <div class="script in-team-name">${esc(t.name)}</div>
+        </div>
+        <div class="in-floor">${(t.players || []).map(figure).join('')}</div>
+      </div>` : '';
     card.innerHTML = `
-      <div class="in-today label">Heute dabei …</div>
-      <div class="in-board" style="--cols:${Math.min(4, Math.max(1, Math.ceil(games.length / 2)))}">
-        ${games.map((g) => `
-          <div class="in-tile">
-            <div class="in-tile-icon">${esc(g.icon)}</div>
-            <div class="in-tile-title script gold-text">${esc(g.title)}</div>
-            ${TAGLINES[g.id] ? `<div class="in-tile-tag">${esc(TAGLINES[g.id])}</div>` : ''}
-          </div>`).join('')}
+      <div class="in-stage" style="--wk:${w}px">
+        ${side(teams[0], 0)}
+        <div class="in-mid"><div class="in-vs label">VS</div><img class="in-micky" src="${MOD_IMG}" alt=""></div>
+        ${side(teams[1], 1)}
       </div>`;
-    at(from, step(5));
-    const per = Math.min(2500, (until - from - 2500) / Math.max(1, games.length));
-    games.forEach((g, i) => at(from + 1200 + i * per, () => {
-      card.querySelectorAll('.in-tile')[i]?.classList.add('is-in');
-      burst(30, 330 + (i % 4) * 420);
+    const stage = card.firstElementChild;
+    at(T_TEAMS, () => { step('T')(); stage.classList.add('is-l'); burst(80, 420); });
+    at(T_TEAMS + 1200, () => { stage.classList.add('is-r'); burst(80, 1500); });
+
+    // Reihenfolge: links 1, rechts 1, links 2, rechts 2, …
+    const figs = [0, 1].map((ti) => [...card.querySelectorAll(`.in-side-${ti ? 'r' : 'l'} .wk`)]);
+    const order = [];
+    for (let i = 0; i < Math.max(figs[0].length, figs[1].length); i++) {
+      if (figs[0][i]) order.push([figs[0][i], 0]);
+      if (figs[1][i]) order.push([figs[1][i], 1]);
+    }
+    const per = order.length ? Math.min(6000, (T_WALK_END - T_WALK) / order.length) : 0;
+    order.forEach(([f, ti], k) => at(T_WALK + k * per, () => {
+      card.querySelectorAll('.wk.is-star').forEach((x) => x.classList.remove('is-star'));
+      f.classList.add('is-in', 'is-star');
+      at(WALK_MS - 200, () => burst(36, ti ? 1200 + Math.random() * 400 : 300 + Math.random() * 400));
     }));
+    const lastIn = T_WALK + Math.max(0, order.length - 1) * per + WALK_MS;
+    if (order.length) {
+      at(lastIn + 600, () => {                             // alle da: kurzer Jubel
+        card.querySelectorAll('.wk.is-star').forEach((x) => x.classList.remove('is-star'));
+        stage.classList.add('is-cheer');
+        burst(140, 960);
+      });
+      at(Math.min(lastIn + 4000, T_HOST), () => stage.classList.remove('is-cheer'));
+    }
+    at(T_HOST, () => { step(9)(); stage.classList.add('is-host'); });   // Und jetzt begrüßt mit mir …
+    at(T_HOST + 4000, () => {                              // The one and only … Micky!
+      step(4)();
+      stage.classList.add('is-micky', 'is-cheer');
+      burst(320, 960);
+      at(900, () => { burst(140, 420); burst(140, 1500); });
+    });
+    at(T_HOST + 4000 + 2200, () => { burst(140, 420); burst(140, 1500); });
   }
 
   /* ---------------- Tasten ---------------- */
