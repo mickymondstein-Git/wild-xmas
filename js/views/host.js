@@ -466,8 +466,17 @@ function buildRoomUI(store, id) {
     mountedKey = key;
     if (!g) return;
     const ctx = makeCtx({ api, store, roomId: id, role: 'host' });
-    mountGameView('host', $('.ctl-game-module', root), ctx, g.id).then((un) => {
+    const el = $('.ctl-game-module', root);
+    mountGameView('host', el, ctx, g.id).then((un) => {
       if (mountedKey === key) unmount = un; else un();
+    }).catch((err) => {
+      // Sichtbar machen statt leerer Fläche – meist hilft Neuladen (alte Dateien im Browser-Speicher)
+      console.error(err);
+      if (mountedKey !== key) return;
+      el.innerHTML = `<div class="panel h-card">
+        <p><b>⚠️ Die Spielsteuerung konnte nicht geladen werden.</b></p>
+        <p class="muted small">${esc(err?.message || String(err))}</p>
+        <button class="btn btn-lg btn-block" onclick="location.reload()">🔄 Seite neu laden</button></div>`;
     });
   }
 
