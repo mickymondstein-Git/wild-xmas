@@ -1,8 +1,9 @@
 /* =====================================================================
    Funkstille – TV
    Modus der Runde (🍾 Korken / 🤫 Pantomime), welches Team ist dran, Themengebiet, große Uhr (2:00 abwärts),
-   erratene Begriffe als Chips. Beim Personenwechsel: „Nächste Person!“
-   (Korken nach 3 Begriffen, Pantomime nach jedem Treffer).
+   erratene Begriffe als Chips. Zu Beginn jeder Runde groß „Runde 1: Pantomime“ …
+   Beim Personenwechsel: Korken → große Einblendung „Spielerwechsel!“ (nach 3 Begriffen),
+   Pantomime → kleines „Spielerwechsel!“ im ✓-Blitz (nach jedem Treffer).
    Der aktuelle Begriff erscheint NIE auf dem TV.
    ===================================================================== */
 
@@ -19,6 +20,8 @@ export default function mount(el, ctx) {
       <div class="pm-clock" hidden></div>
       <div class="pm-chips"></div>
       <div class="pm-flash"></div>
+      <div class="pm-switch"></div>
+      <div class="pm-round"></div>
     </div>`;
   const $ = (s) => el.querySelector(s);
   const clock = $('.pm-clock');
@@ -26,6 +29,29 @@ export default function mount(el, ctx) {
   let prev = null;
   let lastSec = null;
   let flashTimer = 0;
+  let switchTimer = 0;
+  let roundTimer = 0;
+  let roundShown = null;        // für welche Runde die Einblendung schon lief
+
+  const showSwitch = () => {
+    clearTimeout(switchTimer);
+    $('.pm-switch').innerHTML = '<div class="pm-switch-card">🔄 Spielerwechsel!<small>Korken an die nächste Person</small></div>';
+    switchTimer = setTimeout(() => { $('.pm-switch').innerHTML = ''; }, 3000);
+  };
+  const showRound = (round) => {
+    const m = modus(round);
+    roundShown = round;
+    clearTimeout(roundTimer);
+    $('.pm-round').innerHTML = `<div class="pm-round-card">
+      <div class="pm-round-kicker">Runde ${round + 1}</div>
+      <div class="pm-round-title">${m.icon} ${m.id === 'korken' ? 'Korken' : 'Pantomime'}</div>
+      <div class="pm-round-rule">${m.id === 'korken'
+        ? 'Korken in den Mund – nur Worte, keine Gesten! Nach 3 Begriffen: Spielerwechsel.'
+        : 'Kein Wort, kein Geräusch – nur darstellen! Nach jedem Treffer: die nächste Person.'}</div>
+    </div>`;
+    play('fanfare');
+    roundTimer = setTimeout(() => { $('.pm-round').innerHTML = ''; }, 5000);
+  };
 
   const showFlash = (html, cls) => {
     clearTimeout(flashTimer);
@@ -62,24 +88,34 @@ export default function mount(el, ctx) {
     if (prev) {
       if (g.step === 'ready' && (prev.step !== 'ready' || prev.turn !== g.turn)) { mod?.release(); mod?.react('ansage', 2600); }
       if (g.step === 'play' && g.timer?.running && !prev.running) { play('reveal'); mod?.hold('spannung'); }
-      if (g.hit && g.hit.at !== prev.hitAt) { play('correct'); mod?.react('richtig', 1800); showFlash(`✓ +1${g.hit.next ? '<small>Nächste Person!</small>' : ''}`, 'is-hit'); }
-      if (g.skip && g.skip.at !== prev.skipAt) { play('pop'); showFlash(`⏭${g.skip.next ? '<small>Nächste Person!</small>' : ''}`, 'is-skip'); }
+      const bigSwitch = (modus(g.round).perPerson || 1) > 1;
+      if (g.hit && g.hit.at !== prev.hitAt) {
+        play('correct'); mod?.react('richtig', 1800);
+        showFlash(`✓ +1${g.hit.next && !bigSwitch ? '<small>Spielerwechsel!</small>' : ''}`, 'is-hit');
+        if (g.hit.next && bigSwitch) setTimeout(showSwitch, 700);
+      }
+      if (g.skip && g.skip.at !== prev.skipAt) {
+        play('pop');
+        showFlash(`⏭${g.skip.next && !bigSwitch ? '<small>Spielerwechsel!</small>' : ''}`, 'is-skip');
+        if (g.skip.next && bigSwitch) setTimeout(showSwitch, 700);
+      }
+      if (g.step === 'ready' && prev.step !== 'ready' && roundShown !== (g.round || 0)) showRound(g.round || 0);
       if (g.step === 'over' && prev.step === 'play') { mod?.release(); play('zeit'); mod?.react('jubel', 3000); }
     }
     prev = { step: g.step, turn: g.turn, running: !!g.timer?.running, hitAt: g.hit?.at, skipAt: g.skip?.at };
 
     const tbTeams = ctx.teams().filter((t) => (!g.tiebreakTeams || g.tiebreakTeams[t.id]) && ctx.players(t.id).length);
-    const total = (g.rounds || 2) * tbTeams.length;
+    const total = (g.rounds || 3) * tbTeams.length;
     const m = modus(g.round);
     patch($('.pm-top'), g.step === 'idle' ? '' : `${m.icon} ${m.label} · Zug ${(g.turn || 0) + 1} / ${total}`);
 
     let stage;
     if (g.step === 'idle') {
-      stage = '<div class="pm-idle">🤫🍾</div><div class="pm-idle-text">Runde 1 ohne Worte. Runde 2 mit Korken – jede Person 3 Begriffe.</div>';
+      stage = '<div class="pm-idle">🤫🍾</div><div class="pm-idle-text">Runde 1: Pantomime – ohne Worte. Runde 2 und 3: Korken – jede Person 3 Begriffe.</div>';
     } else {
       const per = m.perPerson || 1;
-      const label = g.step === 'ready' ? `macht sich bereit … ${m.id === 'korken' ? 'Korken rein!' : 'Psst!'}`
-        : g.step === 'play' ? `ist dran – ${m.tv}${per > 1 ? ` · Begriff ${(g.personCount || 0) + 1} von ${per}` : ''}` : `${(g.guessed || []).length} erraten`;
+      const label = g.step === 'ready' ? `gleich am Zug … ${m.id === 'korken' ? 'Korken rein!' : 'Psst!'}`
+        : g.step === 'play' ? `am Zug – ${m.tv}${per > 1 ? ` · Begriff ${(g.personCount || 0) + 1} von ${per}` : ''}` : `${(g.guessed || []).length} erraten`;
       stage = `<div class="pm-actor" style="--team:${color}" key="${g.turn}">
         <span class="pm-face">${m.icon}</span>
         <div><div class="pm-name">${esc(team?.name || '')}</div>
@@ -93,5 +129,5 @@ export default function mount(el, ctx) {
     tick();
   });
   const iv = setInterval(tick, 100);
-  return () => { unsub(); clearInterval(iv); clearTimeout(flashTimer); ctx.moderator?.release(); };
+  return () => { unsub(); clearInterval(iv); clearTimeout(flashTimer); clearTimeout(switchTimer); clearTimeout(roundTimer); ctx.moderator?.release(); };
 }

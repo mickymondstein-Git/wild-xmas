@@ -131,7 +131,7 @@ export default function mount(el, ctx) {
 
     const teamPicker = () => `
       ${sug ? `<button class="btn btn-lg btn-block btn-green" data-action="start" data-team="${sug.id}" ${dis || (qLeft ? '' : 'disabled')}>
-        ▶ ${esc(sug.name)} erzählt</button>` : '<p class="muted">Keine Teams mit Mitspielern.</p>'}
+        ▶ Erzählrunde: ${esc(sug.name)}</button>` : '<p class="muted">Keine Teams mit Mitspielern.</p>'}
       <div class="pf-h-others">
         <span class="muted small">Oder ein anderes Team:</span>
         ${activeTeams().filter((t) => t.id !== sug?.id && ctx.players(t.id).length).map((t) => `
@@ -198,7 +198,7 @@ export default function mount(el, ctx) {
 
       main = `
         <div class="pf-h-q">
-          <div class="label muted">Runde ${g.round} · <span style="color:${ctx.teamColor(g.tellTeam)}">${esc(team?.name || '')}</span> erzählt</div>
+          <div class="label muted">Runde ${g.round} · Erzählrunde: <span style="color:${ctx.teamColor(g.tellTeam)}">${esc(team?.name || '')}</span></div>
           <div class="pf-h-qtext">${esc(g.question || '')}</div>
         </div>
         <ol class="pf-h-order">${order}</ol>

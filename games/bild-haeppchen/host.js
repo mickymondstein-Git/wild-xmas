@@ -115,6 +115,7 @@ export default function mount(el, ctx) {
     const next = its[(g.imgIndex ?? -1) + 1];
     const done = g.phase === 'result';
     const n = total(g);
+    const planned = g.rounds ? Math.min(g.rounds, its.length) : its.length;
     const open = revealedCount(g, now());
     const locked = Object.keys(g.lockedPlayers || {}).map((uid) => ctx.player(uid)).filter(Boolean);
     const buzzTeam = g.buzz ? ctx.team(g.buzz.teamId) : null;
@@ -125,7 +126,7 @@ export default function mount(el, ctx) {
       picEl.hidden = true;
       patch(headEl, '');
       patch(restEl, `
-        <p class="bh-h-intro">${its.length} ${its.length === 1 ? 'Bild' : 'Bilder'} bereit. ${g.contentSource === 'beispiel' ? '(Beispielbilder – eigene unter ⚙️ Raum → Inhalte)' : ''}</p>
+        <p class="bh-h-intro">${planned} von ${its.length} Bildern zufällig gezogen. ${g.contentSource === 'beispiel' ? '(Beispielbilder – eigene unter ⚙️ Raum → Inhalte)' : ''}</p>
         <button class="btn btn-lg btn-block btn-green" data-action="next" ${done ? 'disabled' : ''}>▶ Erstes Bild starten</button>`);
       return;
     }
@@ -133,7 +134,7 @@ export default function mount(el, ctx) {
     const t = msToNext(g, now());
     patch(headEl, `
       <div class="bh-h-top">
-        <span class="label muted">Bild ${g.imgIndex + 1} von ${its.length}</span>
+        <span class="label muted">Bild ${g.imgIndex + 1} von ${Math.max(planned, g.imgIndex + 1)}</span>
         <span class="label bh-h-count">${open} / ${n} offen${t != null && open < n ? ` · nächstes in ${Math.ceil(t / 1000)} s` : ''}</span>
       </div>`);
 

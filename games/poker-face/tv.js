@@ -44,7 +44,7 @@ export default function mount(el, ctx) {
     // ---- Kopf ----
     const team = ctx.team(g.tellTeam);
     patch($('.pf-teamline'), team && g.step !== 'idle'
-      ? `<span class="pf-dot" style="--team:${ctx.teamColor(g.tellTeam)}"></span>${esc(team.name)} erzählt` : '');
+      ? `<span class="pf-dot" style="--team:${ctx.teamColor(g.tellTeam)}"></span>Erzählrunde: ${esc(team.name)}` : '');
     patch($('.pf-progress'), g.tellers?.length && g.step !== 'idle'
       ? `Geschichte ${Math.min(g.tellerIdx + 1, g.tellers.length)} / ${g.tellers.length}` : '');
 

@@ -119,15 +119,15 @@ export default function mount(el, ctx) {
     } else if (g.step === 'play') {
       const uid = g.order?.length ? g.order[(g.turn || 0) % g.order.length] : null;
       status = `<div class="td-who" style="--team:${ctx.teamColor(g.control)}">${uid ? face(uid) : ''}
-          <div><b>${esc(name(uid))}</b><span class="label">${esc(teamName(g.control))} spielt</span></div>
+          <div><b>${esc(name(uid))}</b><span class="label">am Zug: ${esc(teamName(g.control))}</span></div>
           <span class="td-strikes">${[0, 1, 2].map((n) => `<span class="${n < (g.strikes || 0) ? 'is-on' : ''}">✖</span>`).join('')}</span></div>`;
     } else if (g.step === 'steal') {
       const thief = g.control === A ? B : A;
       status = `<div class="td-who td-steal" style="--team:${ctx.teamColor(thief)}">🦊
-          <div><b>${esc(teamName(thief))}</b><span class="label">darf klauen – eine Antwort für ${bankOf(shown) + 1} Punkte!</span></div></div>`;
+          <div><b>${esc(teamName(thief))}</b><span class="label">Klau-Chance – eine Antwort für ${bankOf(shown) + 1} Punkte!</span></div></div>`;
     } else if (g.step === 'end') {
       status = `<div class="td-who td-win" style="--team:${ctx.teamColor(g.winner)}">🏆
-          <div><b>${esc(teamName(g.winner))}</b><span class="label">gewinnt die Runde</span></div>
+          <div><b>${esc(teamName(g.winner))}</b><span class="label">Rundensieg!</span></div>
           <span class="td-plus">+${g.bank || 0}</span></div>`;
     }
     patch($('.td-status'), status);

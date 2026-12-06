@@ -24,6 +24,7 @@ export default function mount(el, ctx) {
         <div class="rf-line-marks"></div>
       </div>
       <div class="rf-table"></div>
+      <div class="rf-point" hidden></div>
       <div class="rf-sound" hidden>🔈 Der Ton ist noch aus – bitte einmal auf den Fernseher klicken.</div>
     </div>`;
   const $ = (s) => el.querySelector(s);
@@ -38,6 +39,8 @@ export default function mount(el, ctx) {
   let revealedAt = null;
   let line = null;                // Zeitleiste { from, until, start, marks }
   let prev = null;
+  let pointShown = null;          // „Dieser Punkt geht an …“ – schon gezeigt für Runde …
+  let pointTimers = [];
   const buffers = new Map();      // i → Promise<AudioBuffer>
 
   /* ---------------- Audio ---------------- */
@@ -187,6 +190,26 @@ export default function mount(el, ctx) {
     startReveal();
   });
 
+  /** Große Einblendung: Wer bekommt den Punkt dieses Duells? */
+  function showPoint(teamIds) {
+    pointTimers.forEach(clearTimeout);
+    const box = $('.rf-point');
+    const both = teamIds.length > 1;
+    const color = both ? '#f5c042' : ctx.teamColor(teamIds[0]);
+    pointTimers = [
+      setTimeout(() => {
+        box.innerHTML = `<div class="rf-point-card" style="--team:${color}">
+          <div class="label rf-point-kicker">Dieser Punkt geht an …</div>
+          <div class="script rf-point-name">${both ? 'beide Teams!' : `${esc(ctx.team(teamIds[0])?.name || '')}!`}</div>
+          <div class="label rf-point-plus">+1 Punkt</div></div>`;
+        box.hidden = false;
+        play('fanfare');
+        ctx.moderator?.react('jubel', 3500);
+      }, 4800),                                    // erst die Zeitleiste der Auflösung zu Ende laufen lassen
+      setTimeout(() => { box.hidden = true; }, 4800 + 5000),
+    ];
+  }
+
   function render() {
     const mod = ctx.moderator;
     const turnP = g.turn ? ctx.player(g.turn.uid) : null;
@@ -204,6 +227,15 @@ export default function mount(el, ctx) {
         setTimeout(() => ctx.moderator?.react(d != null && Math.abs(d) < 400 ? 'richtig' : 'falsch', 3500), 1500);
       }
     }
+    // ---- Duell entschieden: „Dieser Punkt geht an …“ (nach der Zeitleiste) ----
+    const wonBy = Object.keys(g.roundWin?.[g.round] || {});
+    const winKey = wonBy.length ? `${g.round}:${wonBy.join(',')}` : null;
+    if (winKey && winKey !== pointShown) {
+      const fresh = prev && g.step === 'revealed';   // nicht nach dem Neuladen wiederholen
+      pointShown = winKey;
+      if (fresh) showPoint(wonBy);
+    }
+    if (!winKey && g.step !== 'revealed') { pointTimers.forEach(clearTimeout); $('.rf-point').hidden = true; }
     prev = { step: g.step, playId: g.playId, tapped, revealAt: g.reveal?.at };
     if (g.step !== 'playing' && g.step !== 'revealed') { stop(); line = null; }
     if (g.step !== 'revealed') $('.rf-line').hidden = true;
@@ -266,6 +298,7 @@ export default function mount(el, ctx) {
   const stateTimer = setInterval(() => { if (g?.step === 'playing') render(); }, 250);
 
   return () => {
+    pointTimers.forEach(clearTimeout);
     unsub();
     offMedia();
     stop();

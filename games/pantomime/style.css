@@ -186,3 +186,57 @@
 }
 .pm-ce-text::placeholder { color: var(--ink-3); }
 .pm-ce-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+/* Spielerwechsel – Moderation (groß, 4 s) */
+.pm-h-switch {
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  text-align: center;
+  font: 900 2rem/1.1 var(--font-body);
+  color: #1a0205;
+  background: linear-gradient(180deg, #fff8e0, #f0c95c);
+  box-shadow: 0 0 0 4px #4ade80, 0 0 30px rgba(74,222,128,.5);
+  animation: pm-pop .45s cubic-bezier(.2, 1.6, .4, 1);
+}
+.pm-h-switch small { display: block; font: 700 1.05rem/1.3 var(--font-body); margin-top: 4px; }
+
+/* TV: Rundenstart-Einblendung & Spielerwechsel */
+.pm-round, .pm-switch {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 5;
+}
+.pm-round:empty, .pm-switch:empty { display: none; }
+.pm-round-card {
+  display: grid; justify-items: center; gap: 14px;
+  padding: 50px 110px 56px;
+  border-radius: 48px;
+  background: radial-gradient(ellipse at 50% 0%, #6d1420, #1a0205 75%);
+  box-shadow: inset 0 0 0 8px var(--gold-300, #f0c95c), 0 30px 80px rgba(0,0,0,.8), 0 0 120px rgba(245,192,66,.35);
+  animation: pm-round-in 5s ease-out forwards;
+}
+.pm-round-kicker { font: 900 64px/1 var(--font-body); color: var(--gold-200); letter-spacing: .06em; text-transform: uppercase; }
+.pm-round-title { font: 900 150px/1 var(--font-body); color: #fff; text-shadow: 0 8px 24px #000; }
+.pm-round-rule { font: 800 44px/1.25 var(--font-body); color: var(--gold-100); max-width: 1300px; text-align: center; }
+@keyframes pm-round-in {
+  0% { opacity: 0; transform: scale(.5) rotate(-4deg); }
+  10% { opacity: 1; transform: scale(1.06) rotate(1deg); }
+  16% { transform: scale(1) rotate(0); }
+  88% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.08); }
+}
+.pm-switch-card {
+  padding: 34px 90px 40px;
+  border-radius: 999px;
+  text-align: center;
+  font: 900 140px/1 var(--font-body);
+  color: #1a0205;
+  background: linear-gradient(180deg, #fff8e0, #f0c95c);
+  box-shadow: 0 0 0 10px #4ade80, 0 0 120px rgba(74,222,128,.7), 0 30px 60px rgba(0,0,0,.7);
+  animation: pm-round-in 3s ease-out forwards;
+}
+.pm-switch-card small { display: block; margin-top: 12px; font: 800 52px/1.1 var(--font-body); color: #6d1420; }

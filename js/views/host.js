@@ -203,6 +203,10 @@ function buildRoomUI(store, id) {
   /* ---------------- Aktionen ---------------- */
   onAction(root, {
     tab: (d) => { tab = d.tab; localStorage.setItem('wx-host-tab', tab); render(S()); },
+    openEvening: async () => {
+      await A.openEvening(api, id);
+      toast('🎭 Vorhang auf – das Anmeldebild läuft auf dem TV!', 'ok');
+    },
     startShow: async () => {
       const s = S();
       const loose = playerList(s.players).filter((p) => p.approved && !s.teams?.[p.teamId]).length;
@@ -435,7 +439,7 @@ function buildRoomUI(store, id) {
       const t = s.teams[leaders[0]];
       const ok = await modal({
         title: 'Spiel werten?',
-        html: `<p class="h-big"><span class="team-swatch" style="--team:${teamColor(t)}"></span> <b>${esc(t.name)}</b> gewinnt mit ${best} im Spiel.</p>
+        html: `<p class="h-big"><span class="team-swatch" style="--team:${teamColor(t)}"></span> Sieger: <b>${esc(t.name)}</b> mit ${best} im Spiel.</p>
                <p>Das ist Spiel ${n} → <b>+${n} ${n === 1 ? 'Punkt' : 'Punkte'}</b> für die Gesamtwertung.</p>`,
         buttons: [{ label: 'Weiterspielen', value: false, cls: 'btn-dark' }, { label: '🏆 Werten', value: true, cls: 'btn-green' }],
       });
@@ -466,17 +470,8 @@ function buildRoomUI(store, id) {
     mountedKey = key;
     if (!g) return;
     const ctx = makeCtx({ api, store, roomId: id, role: 'host' });
-    const el = $('.ctl-game-module', root);
-    mountGameView('host', el, ctx, g.id).then((un) => {
+    mountGameView('host', $('.ctl-game-module', root), ctx, g.id).then((un) => {
       if (mountedKey === key) unmount = un; else un();
-    }).catch((err) => {
-      // Sichtbar machen statt leerer Fläche – meist hilft Neuladen (alte Dateien im Browser-Speicher)
-      console.error(err);
-      if (mountedKey !== key) return;
-      el.innerHTML = `<div class="panel h-card">
-        <p><b>⚠️ Die Spielsteuerung konnte nicht geladen werden.</b></p>
-        <p class="muted small">${esc(err?.message || String(err))}</p>
-        <button class="btn btn-lg btn-block" onclick="location.reload()">🔄 Seite neu laden</button></div>`;
     });
   }
 
@@ -538,9 +533,13 @@ function buildRoomUI(store, id) {
         <hr class="divider-gold">
         ${teamOverview(s)}
         <hr class="divider-gold">
+        ${s.meta.openAt || s.meta.showAt ? `
         <button class="btn btn-lg btn-block btn-green" data-action="startShow">🎬 Show starten!</button>
         <p class="muted small">Auf dem TV fällt der Vorhang, dann läuft der Opener mit allen Teams und Spielern (1:25) – danach kommt die Hauptseite.
-          Ohne Opener weiter: oben „Hauptseite“.</p>
+          Ohne Opener weiter: oben „Hauptseite“.</p>` : `
+        <button class="btn btn-lg btn-block btn-green" data-action="openEvening">🎭 Abend starten – Vorhang auf!</button>
+        <p class="muted small">Auf dem TV steht noch „Gleich geht’s los …“. Mit dem Knopf hebt sich der Vorhang, und das Anmeldebild mit QR-Code und Musik erscheint.
+          Danach: Gäste anmelden lassen, Teams verteilen, dann „🎬 Show starten!“.</p>`}
       </div>`);
   }
 
@@ -700,7 +699,7 @@ function buildRoomUI(store, id) {
     if (g.phase === 'result') {
       const w = s.teams[g.winnerTeamId];
       foot = `
-        <div class="h-winner" style="--team:${teamColor(w)}">🏆 <b>${esc(w?.name)}</b> gewinnt · +${g.points}</div>
+        <div class="h-winner" style="--team:${teamColor(w)}">🏆 Sieger: <b>${esc(w?.name)}</b> · +${g.points}</div>
         <button class="btn btn-lg btn-block btn-green" data-action="closeGame">Zurück zur Hauptseite ▶</button>`;
     } else {
       foot = `

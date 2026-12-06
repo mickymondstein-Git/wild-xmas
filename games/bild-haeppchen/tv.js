@@ -148,7 +148,8 @@ export default function mount(el, ctx) {
     prev = { buzzUid: g.buzz?.uid, correctAt: g.lastCorrect?.at, wrongAt: g.lastWrong?.at, step: g.step, imgIndex: g.imgIndex };
 
     // ---- Kopf ----
-    patch($('.bh-progress'), g.imgIndex >= 0 ? `Bild ${g.imgIndex + 1} / ${g.imgTotal}` : `${g.imgTotal} Bilder warten`);
+    const planned = g.rounds ? Math.min(g.rounds, g.imgTotal) : g.imgTotal;   // gespielt werden so viele, wie Runden eingestellt sind
+    patch($('.bh-progress'), g.imgIndex >= 0 ? `Bild ${g.imgIndex + 1} / ${Math.max(planned, g.imgIndex + 1)}` : `${planned} Bilder warten`);
 
     // ---- Bildschirm ----
     const idle = g.step === 'idle' || g.imgIndex < 0;

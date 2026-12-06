@@ -79,12 +79,15 @@ export const OPENER_MUSIC = {
 
 /**
  * SIEGERHYMNE der Siegerehrung (TV, nach „🏆 Siegerehrung“). Läuft
- * einmal bis zum Ende; die Startseiten-Musik pausiert solange.
+ * einmal bis zum Ende, danach nahtlos `after` (der Song in voller Länge).
+ * Die Startseiten-Musik pausiert solange.
  * Fehlt die Datei oder blockiert der Browser, kommt die Fanfare.
  */
 export const CEREMONY_MUSIC = {
   file: 'Media/Music/Champions Anthem.mp3',
   volume: 0.9,
+  after: 'Media/Music/Wild Xmas Song.mp3',
+  afterVolume: 0.75,
 };
 
 // Soundeffekte (alle CC0 von freesound.org, Quellen: Media/Sounds/QUELLEN.md).

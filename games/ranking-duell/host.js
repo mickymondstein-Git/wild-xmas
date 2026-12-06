@@ -313,15 +313,15 @@ export default function mount(el, ctx) {
       }
     } else if (g.step === 'play') {
       const uid = g.order?.length ? g.order[(g.turn || 0) % g.order.length] : null;
-      status = `${chip(g.control)} spielt · ❌ ${g.strikes || 0}/3
+      status = `Am Zug: ${chip(g.control)} · ❌ ${g.strikes || 0}/3
         <div class="td-h-now">Jetzt: ${uid ? `${ctx.face(uid, null, 'face-sm')} <b>${esc(name(uid))}</b>` : '–'}</div>`;
       extra = `<div class="h-actions"><button class="btn btn-sm btn-dark" data-action="skipPlayer" ${dis}>⏭ ${esc(name(uid))} überspringen</button></div>`;
     } else if (g.step === 'steal') {
-      status = `🦊 ${chip(otherTeam(g, g.control))} darf <b>klauen</b> – eine Antwort, nach Absprache.
-        <div class="small muted">Richtig → alle ${bankOf(shown) + 1} Punkte. Falsch → ${esc(teamName(g.control))} bekommt ${bankOf(shown)}.</div>`;
+      status = `🦊 <b>Klau-Chance</b> für ${chip(otherTeam(g, g.control))} – eine Antwort, nach Absprache.
+        <div class="small muted">Richtig → alle ${bankOf(shown) + 1} Punkte. Falsch → ${bankOf(shown)} für ${esc(teamName(g.control))}.</div>`;
     } else if (g.step === 'end') {
       const missing = list.filter((_, i) => !shown[i]).length;
-      status = `🏆 ${chip(g.winner)} gewinnt die Runde: <b>+${g.bank || 0}</b>`;
+      status = `🏆 Rundensieg: ${chip(g.winner)} <b>+${g.bank || 0}</b>`;
       extra = `
         ${missing ? `<button class="btn btn-lg btn-block" data-action="reveal" ${dis}>👁 Nächste fehlende Antwort aufdecken (${missing})</button>` : ''}
         ${picker}

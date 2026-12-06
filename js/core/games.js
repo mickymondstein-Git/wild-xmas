@@ -105,19 +105,41 @@ export function makeCtx({ api, store, roomId, role, moderator = null }) {
 /**
  * Montiert die passende Ansicht des laufenden Spiels in el.
  * Liefert eine Funktion zum Abbauen.
+ *
+ * Jede Montage bekommt einen EIGENEN Behälter (display: contents, stört
+ * das Layout nicht) und räumt beim Abbau nur diesen weg. Sonst kann eine
+ * veraltete Montage, die später fertig lädt als die gültige, beim Abbau die
+ * gültige Ansicht mit löschen (passiert beim Spielstart: der Server-
+ * Zeitstempel startedAt kommt zweimal an → zwei Montagen kurz nacheinander).
+ * Lädt die Ansicht nicht, steht statt einer leeren Fläche eine Meldung da.
  */
 export async function mountGameView(role, el, ctx, gameId) {
+  const box = document.createElement('div');
+  box.style.display = 'contents';
+  el.append(box);
+  const remove = () => box.remove();
   const game = getGame(gameId);
   if (!game) {
-    el.innerHTML = `<div class="panel" style="margin:auto">Unbekanntes Spiel „${esc(gameId)}“.</div>`;
-    return () => {};
+    box.innerHTML = `<div class="panel" style="margin:auto">Unbekanntes Spiel „${esc(gameId)}“.</div>`;
+    return remove;
   }
-  ensureStyles(game);
-  const mod = await game.views[role]();
-  const cleanup = mod.default(el, ctx);
+  let cleanup;
+  try {
+    ensureStyles(game);
+    const mod = await game.views[role]();
+    if (!box.isConnected) return remove;        // schon wieder abgebaut, während geladen wurde
+    cleanup = mod.default(box, ctx);
+  } catch (err) {
+    console.error(err);
+    box.innerHTML = `<div class="panel" style="margin:auto;max-width:640px;padding:24px">
+      <p><b>⚠️ Dieser Teil des Spiels konnte nicht geladen werden.</b></p>
+      <p class="muted small">${esc(err?.message || String(err))}</p>
+      <button class="btn btn-lg btn-block" onclick="location.reload()">🔄 Seite neu laden</button></div>`;
+    return remove;
+  }
   return () => {
     try { cleanup && cleanup(); } catch (e) { console.error(e); }
-    el.innerHTML = '';
+    remove();
   };
 }
 

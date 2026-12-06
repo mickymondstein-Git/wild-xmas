@@ -1,8 +1,11 @@
 /* =====================================================================
    Wild Xmas – Vorhang & Gameshow-Opener (nur TV)
    ---------------------------------------------------------------------
-   1. TV öffnen: Der Vorhang ist zu, in der Mitte „Los geht's!“. Klick →
-      Vollbild, Ton frei, der Vorhang hebt sich → Anmeldebild mit Musik.
+   1. TV öffnen: Der Vorhang ist zu, darauf „Gleich geht's los …“ – kein
+      Knopf. Die Moderation drückt „🎭 Abend starten“ → der Vorhang hebt
+      sich → Anmeldebild mit Musik. (Ton und Vollbild ohne Klick am TV gibt
+      es nur über die TV-Verknüpfung im Kiosk-Modus, siehe README; zur Not
+      reicht ein Klick/Enter auf den Vorhang.)
    2. Moderation drückt „🎬 Show starten!“ → der Vorhang fällt, hebt sich
       wieder und der Opener läuft (1:25, so lang wie OPENER_MUSIC):
         „Meine Damen und Herren …“ · „Handys raus …“ · „Zwei Teams. Acht
@@ -21,11 +24,12 @@
      data()      → { games: [{ id, icon, title }],   (nur die Anzahl zählt)
                      teams: [{ name, color, players: [{ name, photo, emoji }] }] }
      forceShow() → true = schon beim ersten Klick den Opener spielen (tv.html?opener)
-     onUnlock()  Klick auf „Los geht's!“ (Ton freischalten)
+     onUnlock()  Vorhang geht auf (Ton freischalten)
      onShow()    Opener beginnt (Song starten)
      onCovered() Vorhang ist ganz gefallen (TV darf darunter umschalten)
      onDone(wasShow) Vorhang weg / Opener fertig oder übersprungen
-   Rückgabe: { show() → true, wenn der Vorhang jetzt fällt; skip(); state }
+   Rückgabe: { open() Vorhang auf (Moderation); show() → true, wenn der
+               Vorhang jetzt fällt; skip(); state }
    ===================================================================== */
 
 import { esc } from './ui.js';
@@ -63,10 +67,23 @@ const BODY_SVG = `
     <text class="wk-no" x="100" y="160" text-anchor="middle"></text>
   </svg>`;
 
+/** Jubel-Körper für die Siegerehrung: beide Arme hoch, rechts ein Pokal (gleiche Klassen wie BODY_SVG). */
+export const CHAMP_SVG = `
+  <svg class="wk-body" viewBox="0 0 200 300" aria-hidden="true">
+    <g class="wk-leg wk-leg-l"><rect class="wk-pants" x="66" y="176" width="30" height="96" rx="14"/><ellipse class="wk-shoe" cx="74" cy="278" rx="28" ry="14"/></g>
+    <g class="wk-leg wk-leg-r"><rect class="wk-pants" x="104" y="176" width="30" height="96" rx="14"/><ellipse class="wk-shoe" cx="126" cy="278" rx="28" ry="14"/></g>
+    <g class="wk-arm wk-arm-l"><path class="wk-sleeve" d="M56 84 Q8 66 -2 0"/><circle class="wk-hand" cx="-2" cy="-6" r="15"/></g>
+    <g class="wk-arm wk-arm-r"><path class="wk-sleeve" d="M144 84 Q192 66 202 0"/>
+      <text class="wk-cup" x="204" y="-14" text-anchor="middle">🏆</text><circle class="wk-hand" cx="202" cy="-6" r="15"/></g>
+    <path class="wk-torso" d="M52 70 Q100 50 148 70 L158 194 Q100 212 42 194 Z"/>
+    <path class="wk-shine" d="M62 80 Q72 140 60 188" />
+    <path class="wk-collar" d="M78 62 Q100 84 122 62"/>
+    <text class="wk-no" x="100" y="160" text-anchor="middle">1</text>
+  </svg>`;
+
 export function createIntro(stage, { data, forceShow, onUnlock, onShow, onCovered, onDone } = {}) {
   let el = null;
   let state = 'closed';        // closed (Tür) → open (Anmeldung) → running (Opener) → done
-  let pending = false;         // Show wurde gestartet, während die Tür noch zu war
   let wasShow = false;
   let timers = [];
   let raf = 0;
@@ -104,15 +121,15 @@ export function createIntro(stage, { data, forceShow, onUnlock, onShow, onCovere
         <div class="in-valance"></div>
         ${withDoor ? `
         <div class="in-door">
-          <div class="script gold-text in-door-title">Vorhang auf!</div>
-          <button class="btn btn-lg in-go">🎬 Los geht’s!</button>
-          <div class="label in-door-hint">Ton an, Vollbild an – die Show beginnt</div>
+          <div class="script gold-text in-door-title">Gleich geht’s los …</div>
         </div>` : ''}
       </div>`;
     stage.append(el);
     document.body.classList.add('intro-on');
-    el.querySelector('.in-go')?.addEventListener('click', (e) => { e.stopPropagation(); openDoor(); });
-    el.addEventListener('click', () => { if (state === 'running') finish(); });
+    el.addEventListener('click', () => {
+      if (state === 'closed') openDoor();                  // Notlösung: Klick auf den Vorhang
+      else if (state === 'running') finish();
+    });
     bits = [];
   }
 
@@ -162,23 +179,26 @@ export function createIntro(stage, { data, forceShow, onUnlock, onShow, onCovere
     at(700, go);                                           // Vollbild abgelehnt / dauert → trotzdem los
   }
 
-  /** „Los geht's!“: Vollbild, Ton – dann Vorhang auf (Anmeldebild) oder gleich die Show. */
-  function openDoor() {
+  /**
+   * Vorhang auf: per „🎭 Abend starten“ (remote) oder zur Not per Klick am TV.
+   * Ein Klick schaltet zusätzlich Vollbild ein (geht nur mit Klick).
+   */
+  function openDoor(remote = false) {
     if (state !== 'closed') return;
-    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    const click = !remote;
+    if (click && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
     onUnlock?.();
-    if (pending || forceShow?.()) { pending = false; runShow(true); return; }
+    if (forceShow?.()) { runShow(click); return; }
     state = 'open';
-    el.classList.add('is-leaving', 'is-bare');             // Knopf weg, dahinter das Anmeldebild
-    lift(() => { state = 'running'; finish(); }, true);    // Vorhang hebt sich
+    el.classList.add('is-leaving', 'is-bare');             // Schrift weg, dahinter das Anmeldebild
+    lift(() => { state = 'running'; finish(); }, click);   // Vorhang hebt sich
   }
 
   /** Moderation hat „Show starten“ gedrückt. */
   function show() {
-    if (state === 'closed') {                              // Tür noch zu (kein Ton) → Show beim Klick
-      pending = true;
-      const hint = el.querySelector('.in-door-hint');
-      if (hint) hint.textContent = 'Die Show wartet – einmal klicken!';
+    if (state === 'closed') {                              // Vorhang noch zu → er hebt sich direkt zum Opener
+      onUnlock?.();
+      runShow(false);
       return false;
     }
     if (state === 'running' || state === 'open') return false;
@@ -343,6 +363,7 @@ export function createIntro(stage, { data, forceShow, onUnlock, onShow, onCovere
   build(true);
 
   return {
+    open: () => openDoor(true),
     show,
     /** Vorhang sofort entfernen (ohne Opener). */
     skip() {

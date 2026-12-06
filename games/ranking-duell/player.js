@@ -35,7 +35,7 @@ export default function mount(el, ctx) {
         return { status: '💪 Dein Team spielt', hint: `${name(uid)} ist dran. ${'❌'.repeat(g.strikes || 0)}` };
       }
       if (g.step === 'steal') {
-        if (g.control === my) return { status: '😬 Jetzt wird geklaut …', hint: `${teamName((g.teams || []).find((t) => t !== my))} darf eine Antwort nennen.` };
+        if (g.control === my) return { status: '😬 Jetzt wird geklaut …', hint: `Klau-Chance für ${teamName((g.teams || []).find((t) => t !== my))}: eine Antwort.` };
         return { status: '🦊 Klauen!', hint: 'Beratet euch – eine richtige Antwort reicht, dann gehören alle Punkte euch.' };
       }
       if (g.step === 'end') {

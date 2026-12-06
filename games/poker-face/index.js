@@ -44,7 +44,7 @@ export default {
   id: 'poker-face',
   title: 'Poker Face',
   icon: '🃏',
-  defaultRounds: 2,
+  defaultRounds: 1,
   roundUnit: '1 Runde = jedes Team erzählt einmal',
   /** Runde fertig, wenn jedes spielende Team einmal komplett erzählt hat. */
   roundsDone: (g, s) => {

@@ -76,6 +76,8 @@ export const setActiveRoom = (api, roomId) => api.set('activeRoom', roomId);
 export const setView = (api, roomId, view) => api.update(`${room(roomId)}/meta`, { view });
 /** Show starten: TV lässt den Vorhang fallen, spielt den Opener, danach die Hauptseite. */
 export const startShow = (api, roomId) => api.update(`${room(roomId)}/meta`, { view: 'hub', showAt: api.TS });
+/** Abend starten: Vorhang am TV hebt sich → Anmeldebild. Lobby wird dabei geöffnet. */
+export const openEvening = (api, roomId) => api.update(`${room(roomId)}/meta`, { openAt: api.TS, lobbyOpen: true, view: 'lobby' });
 
 export const setLobbyOpen = (api, roomId, open) => api.update(`${room(roomId)}/meta`, { lobbyOpen: !!open });
 

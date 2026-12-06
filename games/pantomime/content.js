@@ -1,6 +1,6 @@
 /* =====================================================================
    Funkstille – Begriffe bearbeiten (Moderation, ⚙️ Raum → Inhalte)
-   Vier Felder, eins pro Themengebiet, ein Begriff pro Zeile.
+   Neun Felder, eins pro Themengebiet (4 Korken, 5 Pantomime), ein Begriff pro Zeile.
    Gespeichert in library/pantomime als [{ begriff, kategorie }] – gilt
    für jeden Abend, nur für die Moderation lesbar.
    ===================================================================== */
@@ -12,6 +12,11 @@ const PLACEHOLDER = {
   promi: 'Albert Einstein',
   spruch: 'Mit dem Kopf durch die Wand',
   song: 'Atemlos durch die Nacht',
+  taetig: 'Einen Reifen wechseln',
+  beruf: 'Bademeister',
+  sport: 'Kugelstoßen',
+  tier: 'Robbe',
+  ding: 'Scheibenwischer',
 };
 
 export default function mount(el, ctx) {
@@ -21,7 +26,7 @@ export default function mount(el, ctx) {
   const loose = list.filter((b) => !KATEGORIEN.some((k) => k.id === b.kategorie));
   el.innerHTML = `
     <div class="pm-ce">
-      <p class="small">Ein Begriff pro Zeile, sortiert nach Themengebiet. Im Spiel wird über alle Gebiete gemischt gezogen;
+      <p class="small">Ein Begriff pro Zeile, sortiert nach Themengebiet. Die 🤫 Pantomime-Runde zieht nur aus Tätigkeiten, Berufe, Sport, Tiere, Dinge – die 🍾 Korken-Runden aus Filmtitel, Prominente, Sprüche, Songtitel (jeweils gemischt);
         das Gebiet steht groß auf dem TV, der Begriff nur auf deinem Tablet.</p>
       ${KATEGORIEN.map((k) => `
         <label class="pm-ce-kat">

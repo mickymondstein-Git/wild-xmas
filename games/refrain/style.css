@@ -190,3 +190,23 @@
 .rf-ed-mark.is-ref { background: rgba(63, 217, 138, .12); box-shadow: inset 4px 0 0 #3fd98a; }
 .rf-ed-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 @media (max-width: 640px) { .rf-ed-fields, .rf-h-choices { grid-template-columns: 1fr; } }
+
+/* „Dieser Punkt geht an …“ – nach jedem entschiedenen Duell */
+.rf-point { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(10, 0, 4, .55); }
+.rf-point[hidden] { display: none; }
+.rf-point-card {
+  display: grid; justify-items: center; gap: 14px; padding: 50px 90px; border-radius: 40px;
+  background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--team) 45%, #2a0409), #14020a 80%);
+  box-shadow: 0 0 0 6px var(--team), 0 0 0 12px var(--gold-300), 0 0 120px color-mix(in srgb, var(--team) 70%, transparent), 0 40px 80px rgba(0,0,0,.7);
+  animation: rf-point-in .8s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+.rf-point-kicker { font-size: 64px; color: #fff; text-shadow: 0 4px 14px #000; animation: rf-point-fade .6s both; }
+.rf-point-name {
+  font-size: 150px; line-height: 1.05; color: #fff; text-align: center; max-width: 1500px; text-wrap: balance;
+  text-shadow: 0 0 30px var(--team), 0 0 70px var(--team), 0 8px 20px #000;
+  animation: rf-point-in .9s .7s cubic-bezier(.2, 1.6, .4, 1) both, rf-point-pulse 1.2s 1.6s ease-in-out infinite;
+}
+.rf-point-plus { font-size: 70px; color: var(--gold-200); text-shadow: 0 4px 14px #000; animation: rf-point-in .6s 1.4s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes rf-point-in { from { transform: scale(.2); opacity: 0; } }
+@keyframes rf-point-fade { from { opacity: 0; transform: translateY(-30px); } }
+@keyframes rf-point-pulse { 50% { transform: scale(1.05); } }

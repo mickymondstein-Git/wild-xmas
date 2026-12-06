@@ -27,7 +27,7 @@ export default function mount(el, ctx) {
     if (!ts.length) return null;
     return { round: Math.floor(n / ts.length), team: ts[n % ts.length].id };
   }
-  const totalTurns = (g) => (g.rounds || 2) * teams().length;
+  const totalTurns = (g) => (g.rounds || 3) * teams().length;
   const left = (t) => (t?.limit || TURN_MS) - elapsed(t, ctx.api.now());
 
   async function once(fn) {
@@ -36,13 +36,24 @@ export default function mount(el, ctx) {
     try { await fn(); } catch (e) { console.error(e); toast(e.message || 'Das ging schief.', 'bad'); } finally { busy = false; }
   }
 
+  /** Topf für die Runde: Pantomime-Runde → Pantomime-Topf, sonst Korken-Topf.
+   *  Ist der passende Topf leer/aufgebraucht, hilft der andere aus. */
+  function pool(round) {
+    const h = hg();
+    const pm = { list: h.pmTerms || [], key: 'pmIdx', idx: h.pmIdx ?? -1 };
+    const ko = { list: h.terms || [], key: 'termIdx', idx: h.termIdx ?? -1 };
+    const [first, second] = modus(round).id === 'pantomime' ? [pm, ko] : [ko, pm];
+    return first.idx + 1 < first.list.length || second.idx + 1 >= second.list.length ? first : second;
+  }
+  const termsLeftFor = (round) => { const p = pool(round); return Math.max(0, p.list.length - (p.idx + 1)); };
+
   /** Nächsten Begriff ziehen (nur in hostOnly). */
-  async function nextTerm() {
-    const terms = hg().terms || [];
-    const termIdx = (hg().termIdx ?? -1) + 1;
-    const raw = terms[termIdx] ?? null;
+  async function nextTerm(round = ctx.game().round) {
+    const p = pool(round);
+    const idx = p.idx + 1;
+    const raw = p.list[idx] ?? null;
     const current = raw && typeof raw === 'object' ? raw : raw ? { begriff: String(raw), kategorie: '' } : null;
-    await ctx.updateHostGame({ termIdx: Math.min(termIdx, terms.length), current });
+    await ctx.updateHostGame({ [p.key]: Math.min(idx, p.list.length), current });
     await ctx.updateGame({ kategorie: current?.kategorie || null });
     if (!current) toast('Keine Begriffe mehr übrig!', 'bad');
     return current;
@@ -69,7 +80,7 @@ export default function mount(el, ctx) {
       const p = plan(g.step === 'idle' ? 0 : (g.turn || 0) + 1);
       if (!p) return toast('Keine Teams mit Mitspielern.', 'bad');
       lastUndo = null;
-      await nextTerm();
+      await nextTerm(p.round);
       await ctx.updateGame({
         step: 'ready', turn: g.step === 'idle' ? 0 : (g.turn || 0) + 1,
         team: p.team, round: p.round,
@@ -145,7 +156,8 @@ export default function mount(el, ctx) {
     if (!g.id) return;
     const dis = g.phase === 'result' ? 'disabled' : '';
     const total = totalTurns(g);
-    const termsLeft = (hg().terms || []).length - ((hg().termIdx ?? -1) + 1);
+    const nextRound = g.step === 'idle' ? 0 : (plan((g.turn || 0) + 1)?.round ?? g.round);
+    const termsLeft = termsLeftFor(nextRound);
     const t = g.timer || {};
     const team = ctx.team(g.team);
     const color = ctx.teamColor(g.team);
@@ -158,9 +170,11 @@ export default function mount(el, ctx) {
     const pc = g.personCount || 0;
     const lastOfPerson = pc + 1 >= per;
     const whoLine = per > 1
-      ? (pc === 0 && ((g.guessed || []).length || g.skipped) ? `Nächste Person – Korken rein! Begriff 1 von ${per}` : `Begriff ${pc + 1} von ${per} für diese Person`)
-      : (g.guessed || []).length ? `${(g.guessed || []).length} erraten – jetzt die nächste Person` : 'Erste Person holt sich den Begriff';
+      ? (pc === 0 && ((g.guessed || []).length || g.skipped) ? `🔄 Spielerwechsel – Korken rein! Begriff 1 von ${per}` : `Begriff ${pc + 1} von ${per} für diese Person`)
+      : (g.guessed || []).length ? `🔄 ${(g.guessed || []).length} erraten – Spielerwechsel!` : 'Erste Person holt sich den Begriff';
 
+    // Großer Hinweis „Spielerwechsel!“ – 4 s nach dem Treffer/Überspringen, das den Wechsel auslöst
+    const switchNow = g.step === 'play' && [g.hit, g.skip].some((x) => x?.next && typeof x.at === 'number' && ctx.api.now() - x.at < 4000);
     const termCard = (hint) => `
       ${k ? `<div class="pm-h-kat">${k.icon} ${esc(k.label)} <span class="muted small">(steht auf dem TV)</span></div>` : ''}
       <div class="pm-term ${isOpen ? 'is-open' : ''}" role="button" aria-label="Gedrückt halten zum Anzeigen">
@@ -183,7 +197,7 @@ export default function mount(el, ctx) {
             ${guessedList}
             ${current && (g.guessed || []).slice(-1)[0] !== current ? `<button class="btn btn-sm btn-green" data-action="hit" ${dis}>✓ „${esc(current)}“ doch noch erraten</button>` : ''}
             ${lastUndo ? '<button class="btn btn-sm btn-dark" data-action="undoHit">↩ Letztes Erraten zurück</button>' : ''}
-          </div>` : `<p class="pm-h-intro">Jedes Team ist ${g.rounds || 2}× dran, jeweils 2 Minuten. Die Runden wechseln ab: 🤫 Pantomime (nach jedem Treffer die nächste Person), dann 🍾 Korken (nur Worte, jede Person 3 Begriffe am Stück). Die Begriffe siehst nur du.</p>`}
+          </div>` : `<p class="pm-h-intro">Jedes Team ist ${g.rounds || 3}× dran, jeweils 2 Minuten. Runde 1: 🤫 Pantomime (nach jedem Treffer die nächste Person). Ab Runde 2: 🍾 Korken (nur Worte, jede Person 3 Begriffe am Stück, dann Spielerwechsel). Die Begriffe siehst nur du.</p>`}
         ${doneAll ? `
           <p class="pm-h-done">🏁 Alle Runden gespielt. Jetzt „Spiel beenden &amp; werten“ – oder „＋ Zusatzrunde“.</p>` : `
           <div class="label muted">Als Nächstes · Zug ${nextN + 1} von ${total} · Runde ${p.round + 1}</div>
@@ -191,7 +205,7 @@ export default function mount(el, ctx) {
             <span class="pm-dot"></span>${esc(ctx.team(p.team)?.name || '')}
           </div>
           <div class="pm-h-mode"><b>${modus(p.round).icon} ${esc(modus(p.round).label)}</b> – ${esc(modus(p.round).rule)}</div>
-          <button class="btn btn-lg btn-block btn-green" data-action="ready" ${dis}>▶ ${esc(ctx.team(p.team)?.name || '')} ist dran</button>
+          <button class="btn btn-lg btn-block btn-green" data-action="ready" ${dis}>▶ Am Zug: ${esc(ctx.team(p.team)?.name || '')}</button>
           <p class="muted small">Noch ${termsLeft} ${termsLeft === 1 ? 'Begriff' : 'Begriffe'}${g.contentSource === 'beispiel' ? ' (Beispielbegriffe)' : ''}.</p>`}
       </div>`);
       return;
@@ -206,6 +220,7 @@ export default function mount(el, ctx) {
           <div class="small muted pm-h-person">${esc(g.step === 'ready' && per > 1 ? `Erste Person – Korken rein! Sie erklärt ${per} Begriffe am Stück.` : whoLine)}</div></div>
         <span class="pm-h-clock ${t.running ? 'is-running' : ''} ${ms <= 10000 ? 'is-last' : ''}">${fmt(ms)}</span>
       </div>
+      ${switchNow ? `<div class="pm-h-switch">🔄 Spielerwechsel!${per > 1 ? '<small>Korken an die nächste Person</small>' : '<small>Die nächste Person stellt dar</small>'}</div>` : ''}
       ${g.step === 'ready' ? `
         ${termCard('Gedrückt halten – Begriff der ersten Person zeigen')}
         <button class="btn btn-lg btn-block btn-green" data-action="start" ${dis}>▶ 2:00 starten</button>` : `

@@ -26,7 +26,7 @@ import { keepAwake } from '../core/device.js';
 import { bulbifyAll } from '../core/bulbs.js';
 import { startSnow } from '../core/snow.js';
 import { createModerator } from '../core/moderator.js';
-import { createIntro } from '../core/intro.js';
+import { createIntro, CHAMP_SVG } from '../core/intro.js';
 
 const stage = $('#stage');
 
@@ -68,6 +68,7 @@ function showLayer(name) {
   if (introMusic && name !== layerNow) introMusic = false;
   layerNow = name;
   for (const [k, el] of Object.entries(L)) el.classList.toggle('is-active', k === name);
+  stage.classList.toggle('is-ending', name === 'end');    // Siegerehrung: Moderator links
   lobbyMusic(introMusic || name === 'lobby' || name === 'wait' || name === 'end');
   mod.setMode(name === 'hub' ? 'stand' : name === 'game' || name === 'end' ? 'side' : 'off');
 }
@@ -111,6 +112,7 @@ wake();
    tv.html?opener spielt den Opener schon beim ersten Klick (zum Ausprobieren). */
 const forceOpener = params().has('opener');
 let seenShowAt;              // zuletzt gesehener Show-Start (undefined = Raum noch nicht geladen)
+let seenOpenAt;              // zuletzt gesehenes „Abend starten“ (Vorhang auf)
 let holdLobby = false;       // Vorhang fällt gerade → solange noch das Anmeldebild zeigen
 const roomState = () => { try { return store?.state; } catch { return null; } };  // vor dem Verbinden noch nicht da
 const intro = createIntro(stage, {
@@ -169,6 +171,7 @@ function openRoom(id) {
   resetHub();
   knownRevealed = null;
   seenShowAt = undefined;
+  seenOpenAt = undefined;
   currentRoom = id;
   if (!id) {
     L.wait.innerHTML = waitHtml('Gleich geht’s los!', 'Noch ist kein Spieleabend aktiv. Die Moderation legt ihn gerade an …');
@@ -203,6 +206,13 @@ function render(s) {
   }
   const view = s.meta.view || 'lobby';
   // „Show starten“ in der Moderation → Vorhang fällt, Opener läuft
+  // „🎭 Abend starten“ → Vorhang auf. War der Abend beim Laden schon gestartet
+  // (TV neu geladen), kommt kein Vorhang mehr – direkt weiter.
+  const openAt = s.meta.openAt || 0;
+  if (seenOpenAt === undefined) {
+    seenOpenAt = openAt;
+    if ((openAt || s.meta.showAt) && intro.state === 'closed' && !forceOpener) { intro.skip(); unlockAudio(); }
+  } else if (openAt !== seenOpenAt) { seenOpenAt = openAt; if (openAt) intro.open(); }
   const showAt = s.meta.showAt || 0;
   if (seenShowAt === undefined) seenShowAt = showAt;
   else if (showAt !== seenShowAt) { seenShowAt = showAt; if (showAt && intro.show()) holdLobby = true; }
@@ -455,7 +465,8 @@ function renderGame(s) {
 
 /* ---------------------------------------------------------------------
    SIEGEREHRUNG – nur auf Kommando der Moderation („🏆 Siegerehrung“):
-   Siegerteam mit Gesichtern, Podest, übrige Plätze, Konfetti, Hymne
+   Siegerteam als Wackelkopf-Figuren, jede mit Pokal, jubelnd; Konfetti;
+   Moderator links im Bild. Keine Zweitplatzierten. Hymne → voller Song.
    --------------------------------------------------------------------- */
 let endHeld = false;
 let lastView = null;
@@ -472,33 +483,31 @@ function renderEnd(s) {
 
   const rk = ranking(s);
   const top = rk.filter((t) => t.place === 1 && t.points > 0);
-  const winners = top.flatMap((t) => playerList(s.players, t.id).filter((p) => p.approved));
+  const winners = top.flatMap((t) => playerList(s.players, t.id).filter((p) => p.approved)
+    .map((p) => ({ ...p, color: teamColor(t) })));
   const pts = (n) => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
-  // Podest: die ersten drei Teams, Platz 1 in der Mitte
-  const podium = rk.slice(0, 3);
-  const order = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium.length === 2 ? [podium[1], podium[0]] : podium;
-  const rest = rk.slice(3);
+  // Figurenbreite: alle Sieger nebeneinander in ca. 1300 px, höchstens 230 px
+  const w = Math.max(110, Math.min(230, Math.floor(1300 / Math.max(1, winners.length)) - 24));
+  const fig = (p, i) => `
+    <div class="wk is-in end-wk" style="--team:${p.color};--i:${i}">
+      <div class="wk-fig">
+        ${CHAMP_SVG}
+        <div class="wk-head">${s.photos?.[p.uid] ? `<img src="${esc(s.photos[p.uid])}" alt="">` : `<span>${esc(p.emoji || '😎')}</span>`}</div>
+      </div>
+      <div class="wk-name">${esc(p.name)}</div>
+    </div>`;
   patch(L.end, `
     <div class="end-wrap">
-      ${confetti(70)}
+      ${confetti(90)}
       ${sparkles(20)}
       <div class="label end-kicker">🏆 Siegerehrung · ${esc(s.meta.name || APP_NAME)}</div>
       ${top.length ? `
         <div class="end-champ" style="--team:${teamColor(top[0])}">
-          <div class="label end-champ-kicker">${top.length > 1 ? '🤝 Gleichstand an der Spitze' : 'Sieger des Abends'}</div>
+          <div class="label end-champ-kicker">${top.length > 1 ? '🤝 Gleichstand an der Spitze – Sieger des Abends' : 'Sieger des Abends'}</div>
           <div class="script end-champ-name">${top.map((t) => esc(t.name)).join(' &amp; ')}</div>
-          ${winners.length ? `<div class="end-faces">${winners.slice(0, 12).map((p) => face(s.photos[p.uid], p.emoji, 'face-lg')).join('')}</div>` : ''}
-        </div>` : '<div class="script gold-text end-title">Siegerehrung</div>'}
-      <div class="end-podium">
-        ${order.map((t, i) => `
-          <div class="end-step is-p${Math.min(t.place, 3)}" style="--team:${teamColor(t)};--d:${(order.length - i) * 0.15}s">
-            <div class="end-step-name">${esc(t.name)}</div>
-            <div class="end-step-pts">${pts(t.points)}</div>
-            <div class="end-step-block"><span>${t.place}</span></div>
-          </div>`).join('')}
-      </div>
-      ${rest.length ? `<div class="end-rest">${rest.map((t) => `
-        <span class="end-row" style="--team:${teamColor(t)}"><b>${t.place}.</b> ${esc(t.name)} · ${pts(t.points)}</span>`).join('')}</div>` : ''}
+          <div class="end-champ-pts">${pts(top[0].points)}</div>
+        </div>
+        ${winners.length ? `<div class="end-stage" style="--wk:${w}px">${winners.map(fig).join('')}</div>` : ''}` : '<div class="script gold-text end-title">Siegerehrung</div>'}
       <div class="label end-foot">Danke fürs Mitspielen – frohe Weihnachten! 🎄</div>
     </div>`);
 }

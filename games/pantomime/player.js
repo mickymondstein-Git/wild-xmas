@@ -33,12 +33,12 @@ export default function mount(el, ctx) {
       hint = g.step === 'over' ? 'Zeit um.'
         : g.step === 'ready' ? `${m.label}: ${m.rule} Die erste Person holt sich den Begriff bei der Moderation.`
         : `${k ? `${k.icon} ${k.label} · ` : ''}${m.id === 'korken'
-          ? `Nur Worte, keine Gesten! Jede Person erklärt ${m.perPerson} Begriffe am Stück (gerade: ${(g.personCount || 0) + 1} von ${m.perPerson}), dann ist die nächste dran.`
+          ? `Nur Worte, keine Gesten! Jede Person erklärt ${m.perPerson} Begriffe am Stück (gerade: ${(g.personCount || 0) + 1} von ${m.perPerson}), dann Spielerwechsel.`
           : 'Kein Wort! Erraten? Dann ist die nächste Person dran und holt sich den neuen Begriff bei der Moderation.'}`;
     } else {
       icon = '👀';
       status = 'Zuschauen';
-      hint = `${teamName} ist dran. Nicht vorsagen! 🤐`;
+      hint = `Am Zug: ${teamName}. Nicht vorsagen! 🤐`;
     }
     patch(box, `<div class="pm-p-icon">${icon}</div><div class="pm-p-status">${esc(status)}</div><p class="pm-p-hint">${esc(hint)}</p>`);
   });

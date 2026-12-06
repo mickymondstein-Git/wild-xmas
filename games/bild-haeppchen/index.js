@@ -29,7 +29,7 @@ export default {
   id: 'bild-haeppchen',
   title: 'Unwrapped',
   icon: '🎁',
-  defaultRounds: 10,
+  defaultRounds: 15,
   roundUnit: '1 Runde = 1 Bild',
   /** Fertig ist ein Bild, sobald es erraten oder aufgelöst ist. */
   roundsDone: (g) => {
@@ -62,9 +62,13 @@ export default {
     return { ok: true, items };
   },
 
-  /** Anfangszustand. Große Bilder werden NICHT kopiert, nur referenziert. */
+  /** Anfangszustand. Große Bilder werden NICHT kopiert, nur referenziert.
+      Die Bilder werden bei jedem Spielstart neu gemischt → jedes Spiel
+      zieht eine andere, zufällige Auswahl (so viele, wie Runden eingestellt sind). */
   setup({ content }) {
-    const items = content.map((it) => (it._key
+    const mixed = [...content];
+    for (let i = mixed.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mixed[i], mixed[j]] = [mixed[j], mixed[i]]; }
+    const items = mixed.map((it) => (it._key
       ? { antwort: it.antwort || '', key: it._key }
       : { antwort: it.antwort || '', src: it.bild }));
     return {

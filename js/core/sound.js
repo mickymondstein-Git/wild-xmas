@@ -122,18 +122,29 @@ function applyMusic() {
 /* ---------- Siegerhymne (Siegerehrung) ---------- */
 let anthem = null;
 
-/** Hymne einmal abspielen; die Startseiten-Musik pausiert solange. Fallback: Fanfare. */
+/** Hymne einmal abspielen, danach (falls eingetragen) nahtlos der Song in voller Länge
+ *  (CEREMONY_MUSIC.after). Die Startseiten-Musik pausiert solange. Fallback: Fanfare. */
 export function playAnthem() {
   if (anthem) return;
   if (!CEREMONY_MUSIC?.file || musicMuted) { play('fanfare'); return; }
   const a = new Audio(encodeURI(CEREMONY_MUSIC.file));
   a.volume = CEREMONY_MUSIC.volume ?? 0.9;
+  // Song danach schon vorladen, damit der Übergang ohne Lücke klappt
+  const b = CEREMONY_MUSIC.after ? new Audio(encodeURI(CEREMONY_MUSIC.after)) : null;
+  if (b) { b.preload = 'auto'; b.volume = CEREMONY_MUSIC.afterVolume ?? a.volume; }
   anthem = a;
   applyMusic();                       // Hintergrundmusik ausblenden
-  const done = () => { if (anthem === a) { anthem = null; applyMusic(); } };
-  a.addEventListener('ended', done);
-  a.addEventListener('error', () => { done(); play('fanfare'); });
-  a.play().catch(() => { done(); play('fanfare'); });
+  const done = (x) => { if (anthem === x) { anthem = null; applyMusic(); } };
+  a.addEventListener('ended', () => {
+    if (anthem !== a) return;         // inzwischen gestoppt
+    if (!b) return done(a);
+    anthem = b;
+    b.addEventListener('ended', () => done(b));
+    b.addEventListener('error', () => done(b));
+    b.play().catch(() => done(b));
+  });
+  a.addEventListener('error', () => { done(a); play('fanfare'); });
+  a.play().catch(() => { done(a); play('fanfare'); });
 }
 
 /** Hymne sanft ausblenden (z. B. „Zurück ins Spiel“). */
