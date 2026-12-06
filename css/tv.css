@@ -103,9 +103,9 @@ html, body.tv {
   box-shadow: var(--glass-hi), var(--depth-3), 0 0 40px rgba(255, 180, 60, .25);
   backdrop-filter: blur(3px);
 }
-.lp-head { display: flex; align-items: baseline; justify-content: space-between; }
+.lp-head { position: relative; display: flex; align-items: baseline; justify-content: center; }
 .lp-title { font-size: 40px; }
-.lp-count { font-size: 26px; color: var(--ink-2); }
+.lp-count { position: absolute; right: 0; bottom: 4px; font-size: 26px; color: var(--ink-2); }
 
 .lp-teams {
   flex: 1;
@@ -154,6 +154,14 @@ html, body.tv {
   color: var(--gold-100);
   text-shadow: 0 0 12px rgba(255, 200, 80, .6);
 }
+.lp-go {
+  font-size: 26px;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: 0 0 14px rgba(255, 200, 80, .9), 0 2px 4px #000;
+  animation: lp-go 2.4s ease-in-out infinite;
+}
+@keyframes lp-go { 50% { opacity: .55; transform: scale(.97); } }
 
 /* Adresse unter dem Glücksrad im Bild */
 .lobby-url {

@@ -143,7 +143,8 @@ export function createIntro(stage, { data, forceShow, onUnlock, onShow, onCovere
     const go = () => {
       if (started || cur !== el) return;
       started = true;
-      requestAnimationFrame(() => requestAnimationFrame(() => {
+      void el.offsetWidth;                                 // (kein requestAnimationFrame: läuft im Hintergrund-Tab nicht)
+      at(30, () => {
         if (cur !== el) return;
         el.classList.add('is-open');
         if (!then) return;
@@ -153,7 +154,7 @@ export function createIntro(stage, { data, forceShow, onUnlock, onShow, onCovere
           if (e.propertyName === 'transform' && e.target.classList.contains('in-curtain')) end();
         });
         at(3400, end);                                     // Notbremse
-      }));
+      });
     };
     if (!waitFs) { go(); return; }
     if (document.fullscreenElement || !document.fullscreenEnabled) { at(250, go); return; }

@@ -285,7 +285,7 @@ function renderLobby(s) {
   patch(box, html);
   patch($('.lp-count', L.lobby), `${players.length} ${players.length === 1 ? 'Spieler' : 'Spieler'}`);
   patch($('.lp-foot', L.lobby), s.meta.lobbyOpen
-    ? '✨ Scanne den QR-Code rechts und spiel mit! ✨'
+    ? '<div class="lp-go">Anmeldung läuft – gleich geht’s los …</div>'
     : '🔒 Lobby geschlossen – Nachzügler bitte bei der Moderation melden');
 }
 
