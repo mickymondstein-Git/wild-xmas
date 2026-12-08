@@ -1,5 +1,5 @@
 /* =====================================================================
-   Spielmodul: DOPPELT ZÄHLT NICHT 🧩  (Arbeitstitel)
+   Spielmodul: DOPPELT HÄLT SCHLECHTER 🧩
    ---------------------------------------------------------------------
    Alle Teams bekommen gleichzeitig dieselbe Kategorie mit begrenzt vielen
    Lösungen („Mitglieder der Beatles“ – 4). Jede Person tippt geheim am
