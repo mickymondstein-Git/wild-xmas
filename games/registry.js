@@ -9,6 +9,7 @@
 
 import bildHaeppchen from './bild-haeppchen/index.js';
 import doppelpack from './doppelpack/index.js';
+import doppeltNicht from './doppelt-nicht/index.js';
 import gleichGedacht from './gleich-gedacht/index.js';
 import luftbruecke from './luftbruecke/index.js';
 import pantomime from './pantomime/index.js';
@@ -25,6 +26,7 @@ export const GAMES = [
   doppelpack,
   luftbruecke,
   pantomime,
+  doppeltNicht,
 ];
 
 export const getGame = (id) => GAMES.find((g) => g.id === id) || null;
