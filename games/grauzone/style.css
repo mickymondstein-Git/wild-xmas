@@ -1,0 +1,170 @@
+/* =====================================================================
+   Grauzone – Gestaltung (TV, Moderation, Handy, Editor)
+   ===================================================================== */
+
+.gz-dot {
+  display: inline-block;
+  width: .7em; height: .7em;
+  border-radius: 50%;
+  margin-right: .4em;
+  vertical-align: .05em;
+  background: var(--team, var(--gold-300));
+  box-shadow: 0 0 0 2px rgba(0,0,0,.35);
+}
+.gz-face.face { width: 100%; height: 100%; box-shadow: none; background: none; }
+
+/* ---------------------------------------------------------------------
+   TV  (Bereich ca. 1840 × 830 px)
+   --------------------------------------------------------------------- */
+.gz-tv { position: absolute; inset: 0; display: grid; grid-template-rows: 54px minmax(0, 1fr); gap: 14px; }
+.gz-top { font-size: 40px; color: var(--gold-200); text-shadow: 0 3px 8px #000; padding: 0 20px; display: flex; align-items: center; }
+.gz-stage { min-height: 0; display: grid; align-content: center; gap: 34px; padding: 0 40px; }
+
+.gz-idle { font-size: 170px; text-align: center; filter: drop-shadow(0 10px 20px rgba(0,0,0,.6)); animation: gz-float 3s ease-in-out infinite; }
+.gz-idle-title { text-align: center; font-size: 110px; line-height: 1; }
+.gz-idle-text { text-align: center; font: 800 40px/1.2 var(--font-body); color: var(--gold-100); text-shadow: 0 3px 8px #000; }
+@keyframes gz-float { 50% { transform: translateY(-14px) rotate(-6deg); } }
+@keyframes gz-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes gz-drop { from { opacity: 0; transform: translate(-50%, -60px); } }
+
+.gz-pair { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; animation: gz-in .5s ease-out; }
+.gz-end {
+  font: 900 72px/1.05 var(--font-body);
+  max-width: 48%;
+  text-wrap: balance;
+  text-shadow: 0 4px 12px rgba(0,0,0,.8);
+}
+.gz-end.is-l { color: #e9e9e9; }
+.gz-end.is-r { color: #fff; text-align: right; }
+.gz-end::before, .gz-end::after { display: block; font-size: 30px; color: var(--gold-200); letter-spacing: .05em; }
+.gz-end.is-l::before { content: '◀ 1'; }
+.gz-end.is-r::before { content: '10 ▶'; }
+
+.gz-scale-wrap { position: relative; padding: 96px 0 120px; }
+.gz-scale {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 8px;
+  padding: 8px;
+  border-radius: 26px;
+  background: rgba(0,0,0,.45);
+  box-shadow: 0 0 0 4px var(--gold-300), 0 12px 30px rgba(0,0,0,.6);
+}
+.gz-slot {
+  position: relative;
+  height: 130px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  /* Verlauf dunkel → hell */
+  background: hsl(0 0% calc(14% + var(--i) * 8%));
+  transition: transform .4s, box-shadow .4s;
+}
+.gz-slot:nth-child(-n+5) { color: #f2f2f2; }
+.gz-slot:nth-child(n+6) { color: #161616; }
+.gz-slot-n { font: 900 64px/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.gz-slot-pts {
+  position: absolute; bottom: -38px; left: 50%; transform: translateX(-50%);
+  font: 900 26px/1 var(--font-body); color: var(--gold-100); text-shadow: 0 2px 6px #000;
+}
+.gz-slot-pts::before { content: '+'; }
+.gz-slot.is-z1 { box-shadow: inset 0 0 0 6px rgba(255,217,104,.45); }
+.gz-slot.is-z2 { box-shadow: inset 0 0 0 7px rgba(255,217,104,.8); }
+.gz-slot.is-target {
+  background: linear-gradient(160deg, #ffe58a, #e0a320);
+  color: #2a0a00 !important;
+  transform: scale(1.12);
+  z-index: 1;
+  box-shadow: 0 0 0 5px #fff, 0 0 50px 10px rgba(255,210,80,.8);
+  animation: gz-glow 1.2s ease-in-out infinite alternate;
+}
+@keyframes gz-glow { to { box-shadow: 0 0 0 5px #fff, 0 0 80px 22px rgba(255,210,80,.95); } }
+
+/* Tipp-Nadel (oben) und Einschätzung (unten) – Position = Feld 1…10 */
+.gz-pin, .gz-call {
+  position: absolute;
+  left: calc(8px + (100% - 16px) * (var(--pos) + .5) / 10);
+  transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center;
+  animation: gz-drop .5s cubic-bezier(.2,1.4,.4,1);
+  z-index: 2;
+  white-space: nowrap;
+}
+.gz-pin { top: 0; }
+.gz-pin-head {
+  width: 76px; height: 76px; border-radius: 50%;
+  background: var(--team); box-shadow: 0 0 0 4px #fff, 0 8px 18px rgba(0,0,0,.6);
+  display: grid; place-items: center;
+  font: 900 40px/1 var(--font-body); color: #fff; text-shadow: 0 2px 4px #000;
+}
+.gz-pin-who { order: -1; font: 800 22px/1.2 var(--font-body); color: #fff; text-shadow: 0 2px 6px #000; margin-bottom: 2px; }
+.gz-call { bottom: 0; }
+.gz-call-arrow { margin-bottom: 2px; }
+.gz-call-arrow { font-size: 44px; line-height: 1; filter: drop-shadow(0 3px 6px #000); }
+.gz-call-txt {
+  font: 800 26px/1.2 var(--font-body); color: #fff;
+  padding: 4px 16px; border-radius: 999px; background: var(--team);
+  box-shadow: 0 0 0 3px #fff, 0 6px 14px rgba(0,0,0,.5);
+}
+
+.gz-who { display: flex; align-items: center; justify-content: center; gap: 24px; animation: gz-in .5s ease-out; }
+.gz-who-face { width: 110px; height: 110px; border-radius: 50%; overflow: hidden; flex: none; box-shadow: 0 0 0 5px var(--team), 0 8px 20px rgba(0,0,0,.6); }
+.gz-who-name { font: 900 50px/1.1 var(--font-body); color: #fff; text-shadow: 0 3px 8px #000; }
+.gz-who-team { font: 700 30px/1.2 var(--font-body); color: var(--gold-100); text-shadow: 0 2px 6px #000; }
+
+.gz-award { display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; }
+.gz-award-row {
+  font: 800 40px/1.2 var(--font-body); color: #fff; padding: 10px 30px; border-radius: 999px;
+  background: rgba(0,0,0,.5); box-shadow: inset 0 0 0 4px var(--team);
+  animation: gz-in .5s ease-out both; animation-delay: 1s;
+}
+.gz-award-row b { color: var(--gold-200); margin-left: .3em; }
+.gz-award-row:not(.is-plus) { opacity: .7; }
+
+/* ---------------------------------------------------------------------
+   Moderation (Tablet)
+   --------------------------------------------------------------------- */
+.gz-host { display: grid; gap: 12px; }
+.gz-h-pair { font-size: 22px; font-weight: 800; display: flex; justify-content: space-between; gap: 12px; }
+.gz-h-who { font-size: 17px; }
+.gz-h-peek { justify-self: start; }
+.gz-h-step { margin-top: 6px; }
+.gz-h-nums { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+.gz-h-num {
+  font: 900 24px/1 var(--font-body); padding: 14px 0; border-radius: 12px; border: 0; cursor: pointer;
+  background: rgba(255,255,255,.1); color: #fff;
+}
+.gz-h-num.is-on { background: var(--gold-300, #ffd968); color: #2a060d; box-shadow: 0 0 0 3px #fff; }
+.gz-h-calls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gz-h-calls .btn { white-space: normal; line-height: 1.2; }
+.gz-h-result { font-size: 22px; font-weight: 800; }
+.gz-h-award { font-size: 18px; }
+
+/* ---------------------------------------------------------------------
+   Handy
+   --------------------------------------------------------------------- */
+.gz-player { display: grid; gap: 14px; text-align: center; }
+.gz-p-status { font-size: 26px; font-weight: 900; }
+.gz-p-hint { margin: 0; color: var(--ink-2, #e8c9b0); }
+.gz-p-pair { display: flex; justify-content: space-between; gap: 10px; font-weight: 800; font-size: 17px; padding: 10px 12px; border-radius: 12px;
+  background: linear-gradient(90deg, #222, #ddd); }
+.gz-p-pair span:first-child { color: #fff; text-align: left; }
+.gz-p-pair span:last-child { color: #111; text-align: right; }
+.gz-p-secret {
+  min-height: 190px; border-radius: 20px; display: grid; place-items: center;
+  background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 3px var(--gold-300, #ffd968);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; cursor: pointer;
+}
+.gz-p-back { font-size: 20px; font-weight: 800; padding: 20px; }
+.gz-p-front { display: none; width: 100%; padding: 12px 16px; }
+.gz-p-secret.is-open .gz-p-back { display: none; }
+.gz-p-secret.is-open .gz-p-front { display: block; }
+.gz-p-front b { display: block; font-size: 110px; line-height: 1; color: var(--gold-200, #ffe08a); }
+.gz-p-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin-top: 10px; }
+.gz-p-bar i { height: 16px; border-radius: 4px; background: rgba(255,255,255,.2); }
+.gz-p-bar i.is-on { background: var(--gold-300, #ffd968); }
+
+/* Editor */
+.gz-ce { display: grid; gap: 10px; }
+.gz-ce-text { width: 100%; font: 15px/1.4 ui-monospace, monospace; }
+.gz-ce-foot { display: flex; justify-content: space-between; align-items: center; }
