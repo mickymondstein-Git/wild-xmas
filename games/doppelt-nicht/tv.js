@@ -1,5 +1,5 @@
 /* =====================================================================
-   Doppelt zählt nicht – TV
+   Doppelt hält schlechter – TV
    Kategorie groß, während des Tippens die Uhr (1:00) und pro Team die
    Gesichter, die schon getippt haben. Nach dem Schließen je Team verdeckte
    Karten („?“), die Moderation deckt eine nach der anderen auf:
@@ -65,7 +65,7 @@ export default function mount(el, ctx) {
     prev = { step: g.step, qNo: g.qNo, showSolution: !!g.showSolution, shown: { ...(g.shown || {}) } };
 
     patch($('.dn-top'), g.step === 'idle' ? '' : `🧩 Runde ${g.qNo} · ${g.total || 0} Lösungen${g.step === 'answer' ? ' · jede Person tippt EINEN Begriff' : ''}`);
-    const q = g.step === 'idle' ? 'Doppelt zählt nicht – nennt jeder etwas anderes?' : (g.question || '');
+    const q = g.step === 'idle' ? 'Doppelt hält schlechter – nennt jeder etwas anderes?' : (g.question || '');
     const qEl = $('.dn-question');
     qEl.classList.toggle('is-waiting', g.step === 'idle');
     qEl.classList.toggle('is-long', q.length > 60);

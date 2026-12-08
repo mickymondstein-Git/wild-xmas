@@ -71,7 +71,7 @@ export const revealOrder = (rows) => {
 
 export default {
   id: ID,
-  title: 'Doppelt zählt nicht',
+  title: 'Doppelt hält schlechter',
   icon: '🧩',
   defaultRounds: 3,
   roundUnit: '1 Runde = 1 Kategorie (alle Teams gleichzeitig)',

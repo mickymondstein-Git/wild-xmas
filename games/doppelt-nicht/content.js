@@ -1,5 +1,5 @@
 /* =====================================================================
-   Doppelt zählt nicht – Kategorien bearbeiten (Moderation, ⚙️ Raum → Inhalte)
+   Doppelt hält schlechter – Kategorien bearbeiten (Moderation, ⚙️ Raum → Inhalte)
    Format: eine Zeile mit „# Kategorie“, darunter eine Lösung pro Zeile;
    weitere akzeptierte Schreibweisen mit | dahinter („John Lennon|Lennon“).
    Gespeichert in library/doppelt-nicht als [{ kategorie, begriffe }].

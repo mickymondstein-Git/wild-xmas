@@ -1,5 +1,5 @@
 /* =====================================================================
-   Doppelt zählt nicht – Moderation
+   Doppelt hält schlechter – Moderation
    ▶ Kategorie stellen → 1 Minute tippen (Uhr schließt von selbst, oder
    ⏹ früher schließen) → App prüft (alles noch verdeckt) → pro Team
    „▶ Nächste aufdecken“ (falsche zuerst, gültige zum Schluss) oder alles →

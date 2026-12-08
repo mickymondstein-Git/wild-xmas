@@ -1,5 +1,5 @@
 /* =====================================================================
-   Doppelt zählt nicht – Handy
+   Doppelt hält schlechter – Handy
    Kategorie lesen, geheim EINEN Begriff tippen (bis zum Schließen änderbar),
    Uhr läuft mit. Danach: zählt mein Begriff, war er doppelt oder falsch?
    ===================================================================== */
