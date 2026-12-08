@@ -112,6 +112,12 @@
 .dn-card.is-dup .dn-card-tag { color: var(--gold-200); }
 .dn-card.is-wrong { background: rgba(180,20,30,.35); box-shadow: inset 0 0 0 3px rgba(255,80,80,.6); }
 .dn-card.is-wrong .dn-card-tag { color: #ff8a8a; }
+.dn-card.is-hidden {
+  background: repeating-linear-gradient(45deg, #5a0d17 0 14px, #6d1420 14px 28px);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--team) 60%, transparent);
+  animation: none;
+}
+.dn-card.is-hidden .dn-card-text { font: 400 40px/1 var(--font-label); color: var(--gold-200); }
 
 /* Komplette Lösung */
 .dn-sol { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 18px; padding: 0 30px; }
@@ -150,6 +156,7 @@
 .dn-h-a.is-ok { background: rgba(40,150,80,.55); }
 .dn-h-a.is-dup { background: rgba(245,192,66,.22); text-decoration: line-through; }
 .dn-h-a.is-wrong { background: rgba(180,20,30,.45); }
+.dn-h-a.is-hidden { opacity: .5; outline: 1px dashed rgba(255,255,255,.35); }
 .dn-h-help { margin: 0 0 10px; }
 .dn-h-details { margin-top: 10px; }
 .dn-h-sol { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }

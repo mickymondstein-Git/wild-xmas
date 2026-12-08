@@ -1,8 +1,9 @@
 /* =====================================================================
    Doppelt zählt nicht – TV
    Kategorie groß, während des Tippens die Uhr (1:00) und pro Team die
-   Gesichter, die schon getippt haben. Nach dem Schließen je Team die
-   Antworten: ✓ grün (+1), doppelt durchgestrichen, falsch rot.
+   Gesichter, die schon getippt haben. Nach dem Schließen je Team verdeckte
+   Karten („?“), die Moderation deckt eine nach der anderen auf:
+   ✓ grün (+1), doppelt durchgestrichen, falsch rot.
    Auf Kommando die komplette Lösungsliste (Genanntes leuchtet).
    ===================================================================== */
 
@@ -49,10 +50,19 @@ export default function mount(el, ctx) {
 
     if (prev) {
       if (g.step === 'answer' && prev.qNo !== g.qNo) { mod?.release(); mod?.react('ansage', 2400); setTimeout(() => ctx.moderator?.hold('spannung'), 2500); }
-      if (g.step === 'reveal' && prev.step !== 'reveal') { mod?.release(); play('reveal'); setTimeout(() => { play(ptsSum ? 'correct' : 'wrong'); ctx.moderator?.react(ptsSum ? 'richtig' : 'falsch', 2600); }, 1400); }
+      if (g.step === 'reveal' && prev.step !== 'reveal') { mod?.release(); play('reveal'); mod?.hold('spannung'); }
+      if (g.step === 'reveal' && prev.step === 'reveal') {
+        const fresh = Object.keys(g.shown || {}).filter((u) => !prev.shown[u]);
+        if (fresh.length === 1) {
+          const r = teams.flatMap((t) => judge(g.result?.[t.id] || [])).find((x) => x.uid === fresh[0]);
+          if (r?.status === 'ok') { play('correct'); mod?.release(); mod?.react('richtig', 2400); }
+          else if (r?.status === 'dup') play('pop');
+          else { play('wrong'); mod?.release(); mod?.react('falsch', 2000); }
+        } else if (fresh.length > 1) { play('tusch'); mod?.release(); mod?.react(ptsSum ? 'richtig' : 'falsch', 2600); }
+      }
       if (g.showSolution && !prev.showSolution) play('tusch');
     } else if (g.step === 'answer') mod?.hold('spannung');
-    prev = { step: g.step, qNo: g.qNo, showSolution: !!g.showSolution };
+    prev = { step: g.step, qNo: g.qNo, showSolution: !!g.showSolution, shown: { ...(g.shown || {}) } };
 
     patch($('.dn-top'), g.step === 'idle' ? '' : `🧩 Runde ${g.qNo} · ${g.total || 0} Lösungen${g.step === 'answer' ? ' · jede Person tippt EINEN Begriff' : ''}`);
     const q = g.step === 'idle' ? 'Doppelt zählt nicht – nennt jeder etwas anderes?' : (g.question || '');
@@ -89,12 +99,16 @@ export default function mount(el, ctx) {
         const res = judge(g.result?.[t.id] || []);
         return `<div class="dn-col" style="--team:${ctx.teamColor(t.id)}">
           <div class="dn-col-head"><span class="dn-dot"></span>${esc(t.name)} <b class="dn-col-pts">+${Number(g.pts?.[t.id]) || 0}</b></div>
-          <div class="dn-col-ans">${res.map((r, i) => `
-            <div class="dn-card is-${r.status}" style="--d:${(0.3 + i * 0.35).toFixed(2)}s">
+          <div class="dn-col-ans">${res.map((r) => (!g.shown?.[r.uid] ? `
+            <div class="dn-card is-hidden">
+              <span class="dn-card-face">${ctx.face(r.uid, null, 'dn-face')}</span>
+              <span class="dn-card-text">?</span>
+            </div>` : `
+            <div class="dn-card is-${r.status}">
               <span class="dn-card-face">${ctx.face(r.uid, null, 'dn-face')}</span>
               <span class="dn-card-text">${esc(answerOf(r.uid))}</span>
               <span class="dn-card-tag">${r.status === 'ok' ? '+1' : r.status === 'dup' ? 'doppelt!' : '✗'}</span>
-            </div>`).join('') || '<div class="dn-card is-wrong"><span class="dn-card-text">– keine Antworten –</span></div>'}
+            </div>`)).join('') || '<div class="dn-card is-wrong"><span class="dn-card-text">– keine Antworten –</span></div>'}
           </div>
         </div>`;
       }).join('')}</div>`;

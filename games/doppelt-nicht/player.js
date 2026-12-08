@@ -86,6 +86,12 @@ export default function mount(el, ctx) {
     editing = false;
     const r = judge(g.result?.[me.teamId] || []).find((x) => x.uid === ctx.uid);
     const pts = Number(g.pts?.[me.teamId]) || 0;
+    if (mine && r && !g.shown?.[ctx.uid]) {
+      patch(box, `<div class="dn-p-status">🥁 Gleich wird aufgedeckt …</div>
+        <div class="dn-p-mine">${esc(mine)}</div>
+        <p class="dn-p-hint">Hat noch jemand aus deinem Team das getippt? Schau auf den Fernseher!</p>`);
+      return;
+    }
     const status = !mine ? '😶 Kein Begriff' : !r ? '🥁 Wird ausgewertet …' : r.status === 'ok' ? '🎉 Zählt! +1' : r.status === 'dup' ? '🙈 Doppelt – zählt nicht' : '❌ Leider falsch';
     patch(box, `<div class="dn-p-status">${status}</div>
       ${mine ? `<div class="dn-p-mine">${esc(mine)}</div>` : ''}
