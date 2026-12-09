@@ -2,7 +2,7 @@
    Hitparade – TV
    Frage im Lichterrahmen, darunter die verdeckte Tafel mit den Plätzen.
    Aufgedeckte Antworten drehen sich in der Farbe des Teams um, das sie
-   gefunden hat. Dazu: Duell-Anzeige, ❌-Zähler, Topf und Klau-Moment.
+   gefunden hat. Dazu: welches Team am Zug ist, ❌-Zähler, Topf und Klau-Moment.
    ===================================================================== */
 
 export default function mount(el, ctx) {
@@ -23,7 +23,6 @@ export default function mount(el, ctx) {
   let prev = null;
   let xTimer = 0;
 
-  const name = (uid) => ctx.player(uid)?.name || '?';
   const teamName = (id) => ctx.team(id)?.name || '';
   const bankOf = (shown) => Object.values(shown || {}).filter((s) => s && s.by).length;
 
@@ -40,16 +39,12 @@ export default function mount(el, ctx) {
     const g = s.game;
     if (!g) return;
     const mod = ctx.moderator;
-    const d = g.duel || {};
     const shown = g.shown || {};
     const [A, B] = g.teams || [];
 
     // ---- Sounds, ❌ und Moderator nur bei echten Wechseln ----
     if (prev) {
-      if (g.step === 'duel' && (prev.qNo !== g.qNo || prev.duelKey !== `${d.a}|${d.b}|${g.k}`)) {
-        mod?.release(); mod?.react('ansage', 2400);
-      }
-      if (g.buzz && !d.first && prev.buzzAt !== g.buzz.at) { play('buzz'); }
+      if (g.step === 'play' && prev.qNo !== g.qNo) { mod?.release(); mod?.react('ansage', 2400); }
       if (g.hit && prev.hitAt !== g.hit.at) {
         if (g.hit.team) { play('correct'); mod?.react('richtig', 2200); } else play('reveal');
       }
@@ -63,7 +58,7 @@ export default function mount(el, ctx) {
         setTimeout(() => { play('reveal'); ctx.moderator?.react('jubel', 3500); }, 900);
       }
     }
-    prev = { qNo: g.qNo, step: g.step, duelKey: `${d.a}|${d.b}|${g.k}`, buzzAt: g.buzz?.at, hitAt: g.hit?.at, missAt: g.miss?.at };
+    prev = { qNo: g.qNo, step: g.step, hitAt: g.hit?.at, missAt: g.miss?.at };
 
     // ---- Kopf: die beiden Teams und der Topf ----
     const side = (t) => {
@@ -102,24 +97,9 @@ export default function mount(el, ctx) {
 
     // ---- Status ----
     let status = '';
-    const face = (uid) => ctx.face(uid, null, 'td-face');
-    if (g.step === 'duel') {
-      if (!g.buzz) {
-        status = `<div class="td-duel">
-          <span class="td-duellist" style="--team:${ctx.teamColor(A)}">${face(d.a)}<b>${esc(name(d.a))}</b></span>
-          <span class="td-vs">VS</span>
-          <span class="td-duellist" style="--team:${ctx.teamColor(B)}">${face(d.b)}<b>${esc(name(d.b))}</b></span></div>`;
-      } else {
-        const fi = d.first?.i;
-        status = `<div class="td-who" style="--team:${ctx.teamColor(g.buzz.teamId)}">${face(g.buzz.uid)}
-          <div><b>${esc(g.buzz.name)}</b><span class="label">${d.first
-            ? (fi >= 0 ? `Geht’s höher als Platz ${g.ranks?.[fi]}?` : 'Jetzt du!')
-            : 'antwortet …'}</span></div></div>`;
-      }
-    } else if (g.step === 'play') {
-      const uid = g.order?.length ? g.order[(g.turn || 0) % g.order.length] : null;
-      status = `<div class="td-who" style="--team:${ctx.teamColor(g.control)}">${uid ? face(uid) : ''}
-          <div><b>${esc(name(uid))}</b><span class="label">am Zug: ${esc(teamName(g.control))}</span></div>
+    if (g.step === 'play') {
+      status = `<div class="td-who td-turn" style="--team:${ctx.teamColor(g.control)}">💬
+          <div><b>${esc(teamName(g.control))}</b><span class="label">ist am Zug – beratet euch!</span></div>
           <span class="td-strikes">${[0, 1, 2].map((n) => `<span class="${n < (g.strikes || 0) ? 'is-on' : ''}">✖</span>`).join('')}</span></div>`;
     } else if (g.step === 'steal') {
       const thief = g.control === A ? B : A;

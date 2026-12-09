@@ -33,8 +33,15 @@ export default function mount(el, ctx) {
 
   async function once(fn) {
     if (busy) return;
-    busy = true;
-    try { await fn(); } catch (e) { toast(e.message || 'Das ging schief.', 'bad'); } finally { busy = false; }
+    // Sicherung: Kommt vom Server keine Bestätigung (WLAN weg), Sperre nach 8 s wieder lösen
+    const mine = {};
+    busy = mine;
+    const guard = setTimeout(() => {
+      if (busy !== mine) return;
+      busy = false;
+      toast('Keine Antwort vom Server – Verbindung prüfen, dann nochmal tippen.', 'bad');
+    }, 8000);
+    try { await fn(); } catch (e) { console.error(e); toast(e.message || 'Das ging schief.', 'bad'); } finally { clearTimeout(guard); if (busy === mine) busy = false; }
   }
 
   async function startRound(teamId) {
@@ -106,12 +113,15 @@ export default function mount(el, ctx) {
       await ctx.updateGame({ step: 'revealed', reveal: { uid, rolle, right, fooled, at: ctx.api.TS } });
     }),
 
-    skip: () => once(async () => {
-      const g = ctx.game();
-      const p = ctx.player(g.tellers?.[g.tellerIdx]);
+    // Rückfrage vor der Sperre – sonst zählt die Bedenkzeit zur 8-s-Sicherung
+    skip: async () => {
+      const p = ctx.player(ctx.game().tellers?.[ctx.game().tellerIdx]);
       if (!(await confirmDialog('Überspringen?', `${p?.name || 'Diese Person'} erzählt in dieser Runde nicht. Es gibt keine Punkte.`, 'Überspringen'))) return;
-      await ctx.updateGame({ tellerIdx: (g.tellerIdx || 0) + 1, guesses: null, reveal: null, step: (g.tellerIdx || 0) + 1 < g.tellers.length ? 'story' : 'revealed' });
-    }),
+      await once(async () => {
+        const g = ctx.game();
+        await ctx.updateGame({ tellerIdx: (g.tellerIdx || 0) + 1, guesses: null, reveal: null, step: (g.tellerIdx || 0) + 1 < g.tellers.length ? 'story' : 'revealed' });
+      });
+    },
 
     nextTeller: () => once(async () => {
       const g = ctx.game();

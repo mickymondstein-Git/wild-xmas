@@ -1,40 +1,33 @@
 /* =====================================================================
-   Spielmodul: HITPARADE 📊  (Ranglisten-Duell)
+   Spielmodul: HITPARADE 📊  (interne ID bleibt ranking-duell)
    ---------------------------------------------------------------------
    Zwei Teams, eine Frage mit Rangliste (3–8 Antworten), z. B.
    „Top 8: Länder nach Einwohnerzahl“. Auf dem TV steht eine verdeckte
    Tafel mit den Plätzen.
 
-   1. DUELL: Je eine Person aus Team A und B hat den Buzzer frei.
-      Wer zuerst buzzert, antwortet. Trifft sie Platz 1 → ihr Team spielt.
-      Sonst darf die andere Person versuchen, einen HÖHEREN Platz zu
-      nennen (war die erste Antwort falsch, reicht jede richtige).
-      Liegen beide daneben, duelliert sich das nächste Paar.
-   2. SPIELEN: Das Team antwortet reihum. Richtig → aufdecken.
-      Falsch → ❌. Sind alle Antworten gefunden, gewinnt das Team die Runde.
-   3. KLAUEN: Nach drei ❌ darf das andere Team EINE fehlende Antwort
+   1. SPIELEN: Das Startteam wechselt mit jeder Frage (A, B, A …).
+      Das Team berät sich und sagt der Moderation jeweils eine Antwort.
+      Richtig → aufdecken. Falsch → ❌. Sind alle Antworten gefunden,
+      gewinnt das Team die Runde. (Kein Duell, kein Buzzer – Testabend 08.12.)
+   2. KLAUEN: Nach drei ❌ darf das andere Team EINE fehlende Antwort
       nennen. Richtig → es bekommt alle Punkte der Runde.
-   4. Punkte: 1 pro gefundene Antwort (auch die aus dem Duell).
+   3. Punkte: 1 pro gefundene Antwort.
       Danach deckt die Moderation die fehlenden Antworten auf (ohne Punkte).
 
    Gleichstand in der Rangliste: gleiche Platznummer (z. B. drei Filme
-   mit je 11 Oscars = alle Platz 1). Im Duell zählen sie gleich hoch.
+   mit je 11 Oscars = alle Platz 1).
 
    Datenstruktur (rooms/{id}/game, öffentlich):
-     step     'idle' | 'duel' | 'play' | 'steal' | 'end'
+     step     'idle' | 'play' | 'steal' | 'end'
      teams    [teamA, teamB]        die beiden spielenden Teams
      qNo      laufende Nummer der Frage
      question Fragetext
      ranks    [1, 2, 3, 3, 5 …]     Platznummern der Tafel (ohne Text)
      shown    { i: { text, by } }   aufgedeckt; by = Team oder null (ohne Punkte)
-     k        Zähler für das nächste Duell-Paar
-     duel     { a, b, first }       Duellanten (uid je Team); first = erste Antwort
      control  Team, das spielt
-     order    [uid …], turn         Reihenfolge im spielenden Team
      strikes  0–3
      winner, bank                    Ergebnis der Runde (step 'end')
      hit / miss  { …, at }           für Sounds & Animation auf dem TV
-     buzzerOpen, buzz, lockedPlayers (gemeinsamer Buzzer, js/core/buzzer.js)
    hostOnly/{id}/game: { questions: [{ frage, antworten: [{ text, rang }] }], qIndex }
    library/ranking-duell: [{ frage, antworten: [{ text, rang }] }]
    ===================================================================== */
@@ -116,7 +109,7 @@ export default {
   defaultRounds: 4,
   roundUnit: '1 Runde = 1 Frage',
   roundsDone: (g) => (g.step === 'end' ? Number(g.qNo) || 0 : Math.max(0, (Number(g.qNo) || 0) - 1)),
-  rules: 'Zwei Teams, eine Rangliste. Duell: Je eine Person pro Team buzzert – wer Platz 1 trifft (oder höher liegt als die andere), holt sein Team ans Spiel. Das Team antwortet reihum; nach drei ❌ darf das andere Team mit EINER richtigen Antwort alle Punkte klauen. 1 Punkt pro gefundene Antwort.',
+  rules: 'Zwei Teams, eine Rangliste. Das Startteam wechselt mit jeder Frage. Das Team berät sich und nennt der Moderation Antwort um Antwort; nach drei ❌ darf das andere Team mit EINER gemeinsamen richtigen Antwort alle Punkte klauen. 1 Punkt pro gefundene Antwort.',
   styles: new URL('./style.css', import.meta.url).href,
   sample: new URL('./beispiel.json', import.meta.url).href,
   contentEditLabel: '✏️ Fragen bearbeiten',
@@ -145,7 +138,7 @@ export default {
     const teams = (withPlayers.length >= 2 ? withPlayers : teamIds).slice(0, 2);
     const questions = shuffle(content.map(normalizeQuestion).filter((q) => !questionError(q)));
     return {
-      public: { step: 'idle', teams, qNo: 0, qTotal: questions.length, k: 0 },
+      public: { step: 'idle', teams, qNo: 0, qTotal: questions.length },
       hostOnly: { questions, qIndex: -1 },
     };
   },

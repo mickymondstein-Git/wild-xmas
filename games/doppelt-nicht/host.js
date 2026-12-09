@@ -32,8 +32,15 @@ export default function mount(el, ctx) {
 
   async function once(fn) {
     if (busy) return;
-    busy = true;
-    try { await fn(); } catch (e) { console.error(e); toast(e.message || 'Das ging schief.', 'bad'); } finally { busy = false; }
+    // Sicherung: Kommt vom Server keine Bestätigung (WLAN weg), Sperre nach 8 s wieder lösen
+    const mine = {};
+    busy = mine;
+    const guard = setTimeout(() => {
+      if (busy !== mine) return;
+      busy = false;
+      toast('Keine Antwort vom Server – Verbindung prüfen, dann nochmal tippen.', 'bad');
+    }, 8000);
+    try { await fn(); } catch (e) { console.error(e); toast(e.message || 'Das ging schief.', 'bad'); } finally { clearTimeout(guard); if (busy === mine) busy = false; }
   }
 
   /** Ergebnis eines Teams speichern (optional Antworten aufdecken) und die Punkte-Differenz verbuchen. */
