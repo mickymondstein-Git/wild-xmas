@@ -136,7 +136,17 @@
 }
 .gg-h-pick small { color: var(--ink-2); font-weight: 600; margin-left: 4px; }
 .gg-h-split { padding: 8px 10px; border-left: 1px solid rgba(255,255,255,.15); }
-.gg-h-help { margin: 0; }
+.gg-h-help {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; border-radius: 14px;
+  background: rgba(245, 192, 66, .12);
+  box-shadow: inset 0 0 0 2px rgba(245, 192, 66, .55);
+  font-size: .98rem; line-height: 1.35;
+}
+.gg-h-help > div { flex: 1; }
+.gg-h-help-icon { font-size: 1.8rem; flex: none; }
+.gg-h-help.is-picking { background: rgba(245, 192, 66, .28); box-shadow: inset 0 0 0 3px var(--gold-300); animation: gg-help-pulse 1.2s ease-in-out infinite; }
+@keyframes gg-help-pulse { 50% { box-shadow: inset 0 0 0 3px var(--gold-300), 0 0 18px rgba(245, 192, 66, .5); } }
 
 /* ---------------------------------------------------------------------
    Handy

@@ -195,9 +195,12 @@ export default function mount(el, ctx) {
       </div>`;
     }).join('');
     patch(box, `<div class="panel h-card">${head}
-      <p class="small gg-h-help">${picked
-        ? `👉 Jetzt die Antwort antippen, die zu „<b>${esc(answerOf(g, picked.uid))}</b>“ gehört (gleiches Team). <button class="btn btn-sm btn-dark" data-action="cancelPick">Abbrechen</button>`
-        : 'Verdeckte Antworten siehst nur du (blass). Gleich gemeint, aber nicht erkannt? Erst die eine, dann die andere Antwort antippen → zusammengelegt. ✂ löst eine Antwort wieder heraus.'}</p>
+      <div class="gg-h-help ${picked ? 'is-picking' : ''}">${picked
+        ? `<span class="gg-h-help-icon">👉</span><div>Jetzt die Antwort antippen, die zu „<b>${esc(answerOf(g, picked.uid))}</b>“ gehört (gleiches Team).</div>
+           <button class="btn btn-sm btn-dark" data-action="cancelPick">Abbrechen</button>`
+        : `<span class="gg-h-help-icon">🔗</span><div><b>Gleich gemeint, aber nicht erkannt?</b><br>
+           Erst die eine Antwort antippen, dann die andere → zusammengelegt. ✂ trennt wieder.
+           <span class="muted">Verdeckte Antworten siehst nur du (blass).</span></div>`}</div>
       <div class="gg-h-teams">${rows}</div>
       ${anyHidden ? `<button class="btn btn-dark btn-block" data-action="showAll" ${dis}>👁 Alles aufdecken</button>` : ''}
       ${nextBtn}
