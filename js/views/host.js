@@ -24,6 +24,7 @@ import { keepAwake } from '../core/device.js';
 import * as A from '../core/actions.js';
 import { profileList, claimedBy, profilePhoto, isProfilePhotoKey } from '../core/profiles.js';
 import { openSelfieEditor } from '../core/selfie.js';
+import { itemId, itemLabel, pickedIds, perRound } from '../core/picks.js';
 import { openFeedback, feedbackListHtml, feedbackText } from '../core/feedback.js';
 
 const app = $('#app');
@@ -274,6 +275,8 @@ function buildRoomUI(store, id) {
       e.rounds = Math.max(1, Math.min(MAX_ROUNDS, e.rounds + Number(d.delta)));
       return A.savePlan(api, id, plan);
     },
+    // Inhalte selbst auswählen
+    editPicks: (d) => openPicker(d.game),
     // Punkte-Regel des Abends
     scoringMode: (d) => A.saveScoring(api, S(), { ...scoringOf(S()), mode: d.mode }),
     scoringEach: (d) => {
@@ -644,6 +647,7 @@ function buildRoomUI(store, id) {
               <div class="h-picked-name">${esc(nextDef.title)}</div></div>
           </div>
           <button class="btn btn-lg btn-block btn-green" data-action="startGame" data-game="${next.id}">▶ ${esc(nextDef.title)} aufrufen &amp; starten</button>
+          ${nextDef.noContent ? '' : `<button class="btn btn-dark btn-block" data-action="editPicks" data-game="${next.id}">📋 Inhalte prüfen: ${pickedIds(s, next.id).length ? `${pickedIds(s, next.id).length} ausgewählt` : '🎲 zufällig'}</button>`}
           <p class="muted small">Auf dem TV wird die Kachel erst beim Aufrufen aufgedeckt.</p>` : `
           <p>🏁 Alle Spiele im Ablauf sind gespielt. Im Reiter 🗓 Ablauf könnt ihr ein Spiel nochmal starten – oder zur 🏆 Siegerehrung.</p>`}
         <button class="btn btn-dark btn-block" data-action="tab" data-tab="plan">🗓 Ablauf ansehen &amp; ändern</button>
@@ -681,6 +685,7 @@ function buildRoomUI(store, id) {
             <b>${esc(g.title)}</b> ${status}
             ${m ? '' : `<span class="h-pill ${isFinale(s, e.id) && sc.finale ? 'warn' : ''}">Sieg = ${pointsText(pointsFor(s, i + 1, e.id))}${isFinale(s, e.id) && sc.finale ? ' · Finale ×2' : ''}</span>`}
             <div class="muted small">${esc(g.roundUnit || '')} · ${contentInfo(g)}</div>
+            ${g.noContent ? '' : `<button class="btn btn-sm btn-dark h-pick-btn" data-action="editPicks" data-game="${e.id}">📋 Inhalte: ${pickedIds(s, e.id).length ? `<b>${pickedIds(s, e.id).length} ausgewählt</b>` : '🎲 zufällig'}</button>`}
           </div>
           <div class="h-plan-ctrls">
           <div class="h-plan-rounds" title="Runden">
@@ -773,6 +778,105 @@ function buildRoomUI(store, id) {
         </div>`;
     }).join('');
     return rows || '<p class="muted">Noch niemand angelegt – dann tippen alle ihren Namen selbst ein.</p>';
+  }
+
+  /* ---------- 📋 Inhalte auswählen (Dialog) ---------- */
+  async function openPicker(gameId) {
+    const game = getGame(gameId);
+    if (!game || game.noContent) return;
+    let items;
+    try { items = await A.pickableContent(S(), gameId); } catch (err) { return toast(fehlertext(err), 'bad'); }
+    if (!items.length) return toast('Für dieses Spiel gibt es keine Inhalte.', 'bad');
+    const own = A.contentItems(S(), gameId).length > 0;
+    const byId = new Map(items.map((it) => [itemId(it), it]));
+    let sel = pickedIds(S(), gameId).filter((x) => byId.has(x));
+    let filter = '';
+
+    const bd = document.createElement('div');
+    bd.className = 'modal-backdrop content-editor-backdrop';
+    bd.innerHTML = `
+      <div class="modal panel content-editor pk">
+        <div class="ce-head">
+          <h2 class="script gold-text h-title">${esc(game.icon)} ${esc(game.title)}: Inhalte</h2>
+          <button class="btn btn-sm btn-dark" data-pk="close">✕</button>
+        </div>
+        <p class="muted small">${own ? '' : '<span class="warn">Beispielinhalte</span> – eigene unter ⚙️ Raum → Inhalte. '}Anhaken, was gespielt werden soll; Reihenfolge mit ▲▼. Nichts angehakt = 🎲 zufällig. Sind mehr Runden geplant als angehakt, wird der Rest zufällig ergänzt.</p>
+        <div class="pk-info"></div>
+        <div class="ce-body pk-body">
+          <div class="pk-sel"></div>
+          <input class="field pk-filter" placeholder="🔍 Suchen …" ${items.length > 12 ? '' : 'hidden'}>
+          <div class="pk-all"></div>
+        </div>
+        <div class="h-actions pk-foot">
+          <button class="btn btn-dark" data-pk="random">🎲 Alles zufällig</button>
+          <button class="btn btn-green" data-pk="save">✔ Übernehmen</button>
+        </div>
+      </div>`;
+    document.body.append(bd);
+    const $$ = (q) => bd.querySelector(q);
+
+    const draw = () => {
+      const s = S();
+      const per = perRound(game, s);
+      const planned = planOf(s).find((e) => e.id === gameId)?.rounds;
+      const need = per && sel.length ? Math.ceil(sel.length / per) : 0;
+      const full = per ? Math.floor(sel.length / per) : 0;
+      $$('.pk-info').innerHTML = sel.length
+        ? `<b>${sel.length} ausgewählt</b>${per ? ` → reicht für ${full} ${full === 1 ? 'Runde' : 'Runden'}${per > 1 ? ` (${per} pro Runde)` : ''}` : ''}${planned ? ` · geplant: ${planned}` : ''}${planned && need > planned ? ` → <b>wird auf ${need} erhöht</b>` : ''}`
+        : '🎲 Zufällig – nichts angehakt.';
+      $$('.pk-sel').innerHTML = sel.length ? '<div class="label muted">Reihenfolge</div>' + sel.map((x, i) => `
+        <div class="pk-row is-on">
+          <span class="pk-no">${i + 1}</span><span class="pk-text">${esc(itemLabel(byId.get(x)))}</span>
+          <button class="btn btn-sm btn-dark btn-icon" data-pk="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Nach oben">▲</button>
+          <button class="btn btn-sm btn-dark btn-icon" data-pk="down" data-i="${i}" ${i === sel.length - 1 ? 'disabled' : ''} aria-label="Nach unten">▼</button>
+          <button class="btn btn-sm btn-dark btn-icon" data-pk="toggle" data-id="${esc(x)}" aria-label="Entfernen">✕</button>
+        </div>`).join('') : '';
+      const f = filter.trim().toLowerCase();
+      $$('.pk-all').innerHTML = `<div class="label muted">Alle (${items.length})</div>` + items
+        .filter((it) => !f || itemLabel(it).toLowerCase().includes(f))
+        .map((it) => {
+          const x = itemId(it);
+          const on = sel.includes(x);
+          return `<button class="pk-row ${on ? 'is-on' : ''}" data-pk="toggle" data-id="${esc(x)}">
+            <span class="pk-box">${on ? '✔' : ''}</span><span class="pk-text">${esc(itemLabel(it))}</span></button>`;
+        }).join('');
+    };
+
+    let unsubPk = () => {};
+    const close = () => { unsubPk(); bd.remove(); };
+    unsubPk = store.subscribe(() => { if (bd.isConnected) draw(); });
+    bd.addEventListener('input', (e) => { if (e.target.matches('.pk-filter')) { filter = e.target.value; draw(); } });
+    bd.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-pk]');
+      if (!b) { if (e.target === bd) close(); return; }
+      const act = b.dataset.pk;
+      if (act === 'close') return close();
+      if (act === 'toggle') {
+        const x = b.dataset.id;
+        sel = sel.includes(x) ? sel.filter((y) => y !== x) : [...sel, x];
+      }
+      if (act === 'up' || act === 'down') {
+        const i = Number(b.dataset.i);
+        const j = act === 'up' ? i - 1 : i + 1;
+        if (j >= 0 && j < sel.length) [sel[i], sel[j]] = [sel[j], sel[i]];
+      }
+      if (act === 'random') sel = [];
+      if (act === 'save') {
+        try {
+          await A.savePicks(api, id, gameId, sel);
+          // Mehr angehakt als Runden geplant → Runden erhöhen
+          const per = perRound(game, S());
+          const plan = planOf(S());
+          const e2 = plan.find((x) => x.id === gameId);
+          const need = per && sel.length ? Math.ceil(sel.length / per) : 0;
+          if (e2 && need > e2.rounds) { e2.rounds = Math.min(MAX_ROUNDS, need); await A.savePlan(api, id, plan); }
+          toast(sel.length ? `${game.title}: ${sel.length} ausgewählt.` : `${game.title}: zufällig.`, 'ok');
+          return close();
+        } catch (err) { return toast(fehlertext(err), 'bad'); }
+      }
+      draw();
+    });
+    draw();
   }
 
   /* ---------- Steuerung: Abend beendet ---------- */

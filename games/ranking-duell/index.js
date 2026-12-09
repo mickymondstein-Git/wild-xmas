@@ -130,13 +130,13 @@ export default {
     return { ok: true, items };
   },
 
-  setup({ content, state }) {
+  setup({ content, state, ordered }) {
     const teamIds = Object.entries(state.teams || {})
       .sort(([, a], [, b]) => (a.order ?? 0) - (b.order ?? 0))
       .map(([id]) => id);
     const withPlayers = teamIds.filter((id) => Object.values(state.players || {}).some((p) => p.approved && p.teamId === id));
     const teams = (withPlayers.length >= 2 ? withPlayers : teamIds).slice(0, 2);
-    const questions = shuffle(content.map(normalizeQuestion).filter((q) => !questionError(q)));
+    const questions = (ordered ? (a) => a : shuffle)(content.map(normalizeQuestion).filter((q) => !questionError(q)));
     return {
       public: { step: 'idle', teams, qNo: 0, qTotal: questions.length },
       hostOnly: { questions, qIndex: -1 },

@@ -100,6 +100,7 @@ export default {
   icon: '🤫',
   defaultRounds: 3,
   roundUnit: '1 Runde = jedes Team ist einmal 2 Minuten dran',
+  itemsPerRound: null,   // Begriffe sind nicht an Runden gebunden
   /** Abgeschlossene Züge ÷ Teams. */
   roundsDone: (g, s) => {
     const ids = Object.keys(s.teams || {}).filter((id) =>
@@ -129,7 +130,7 @@ export default {
     return { ok: true, items };
   },
 
-  setup({ content }) {
+  setup({ content, ordered }) {
     const all = content.map((b) => ({ begriff: b.begriff, kategorie: b.kategorie || '' }));
     return {
       public: {
@@ -137,8 +138,8 @@ export default {
         timer: { running: false, startAt: 0, elapsed: 0, limit: TURN_MS },
       },
       hostOnly: {
-        terms: shuffle(all.filter((b) => !isPantomime(b))), termIdx: -1,
-        pmTerms: shuffle(all.filter(isPantomime)), pmIdx: -1,
+        terms: (ordered ? (a) => a : shuffle)(all.filter((b) => !isPantomime(b))), termIdx: -1,
+        pmTerms: (ordered ? (a) => a : shuffle)(all.filter(isPantomime)), pmIdx: -1,
         current: null,
       },
     };

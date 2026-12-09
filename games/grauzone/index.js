@@ -27,6 +27,8 @@
 
 import { shuffle } from '../gleich-gedacht/index.js';
 
+import { activeTeamCount } from '../../js/core/picks.js';
+
 export const ID = 'grauzone';
 
 /** Zufallszahl 1–10: 2–9 je 11,25 %, 1 und 10 je 5 %. */
@@ -54,6 +56,7 @@ export default {
   icon: '🌗',
   defaultRounds: 3,
   roundUnit: '1 Runde = jedes Team ist einmal dran',
+  itemsPerRound: (s) => activeTeamCount(s),   // jedes Team ist pro Runde einmal dran
   roundsDone: (g, s) => {
     const ids = Object.keys(s.teams || {}).filter((id) =>
       (!g.tiebreakTeams || g.tiebreakTeams[id]) &&
@@ -86,10 +89,10 @@ export default {
     return { ok: true, items };
   },
 
-  setup({ content }) {
+  setup({ content, ordered }) {
     return {
       public: { step: 'idle', turn: 0 },
-      hostOnly: { pairs: shuffle(content.map((p) => ({ links: p.links, rechts: p.rechts }))), pIdx: -1, target: null },
+      hostOnly: { pairs: (ordered ? (a) => a : shuffle)(content.map((p) => ({ links: p.links, rechts: p.rechts }))), pIdx: -1, target: null },
     };
   },
 

@@ -6,6 +6,7 @@
    schreiben dürfen.
    ===================================================================== */
 
+import { orderedContent } from './picks.js';
 import { rid } from './ui.js';
 import { makeTeams, freeColor, randomTeamName, sortedTeams, shuffleIntoTeams } from './teams.js';
 import { matchList, nextMatchNo, pointsFor } from './scoring.js';
@@ -216,7 +217,9 @@ export async function startGame(api, state, gameId, rounds = plannedRounds(state
   }
   if (!content.length && !game.noContent) throw new Error('Keine Inhalte für dieses Spiel vorhanden.');
 
-  const { public: pub = {}, hostOnly = {} } = game.setup({ content, state });
+  // Selbst ausgewählte Inhalte zuerst, in Reihenfolge (js/core/picks.js)
+  const picked = orderedContent(state, gameId, content);
+  const { public: pub = {}, hostOnly = {} } = game.setup({ content: picked.content, ordered: picked.ordered, pickedCount: picked.count, state });
   const roundScores = {};
   for (const t of sortedTeams(state.teams)) roundScores[t.id] = 0;
 
@@ -352,3 +355,15 @@ export const removeProfile = (api, roomId, pid) => api.update(room(roomId), {
   [`meta/profiles/${pid}`]: null,
   [`photos/p_${pid}`]: null,
 });
+
+/** Inhalte eines Spiels für die Auswahl: eigene, sonst Beispielinhalte. */
+export async function pickableContent(state, gameId) {
+  const game = getGame(gameId);
+  if (!game || game.noContent) return [];
+  const own = contentItems(state, gameId);
+  return own.length ? own : loadSample(game);
+}
+
+/** Auswahl speichern ([] = wieder 🎲 zufällig). */
+export const savePicks = (api, roomId, gameId, ids) =>
+  api.set(`${room(roomId)}/meta/picks/${gameId}`, ids.length ? ids : null);

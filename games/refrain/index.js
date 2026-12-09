@@ -35,6 +35,8 @@
      ← Song-Editor in der Moderation (⚙️ Raum → Inhalte → 🎵 Songs verwalten)
    ===================================================================== */
 
+import { activeTeamCount } from '../../js/core/picks.js';
+
 export const ID = 'refrain';
 export const CHOICES = 4;
 
@@ -44,6 +46,7 @@ export default {
   icon: '🚇',
   defaultRounds: 3,
   roundUnit: '1 Runde = je eine Person pro Team',
+  itemsPerRound: (s) => activeTeamCount(s),   // jedes Team ist pro Runde einmal dran
   roundsDone: (g) => {
     const r = Number(g.round) || 1;
     return g.roundWin?.[r] ? r : r - 1;
@@ -69,7 +72,7 @@ export default {
     return { ok: true, items };
   },
 
-  setup({ content }) {
+  setup({ content, pickedCount = 0 }) {
     const songs = content
       .filter((s) => s._key || s.demo)
       .map((s) => ({
@@ -79,7 +82,7 @@ export default {
       }));
     return {
       public: { step: 'idle', round: 1, songTotal: songs.length },
-      hostOnly: { songs },
+      hostOnly: { songs, picked: Math.min(pickedCount, songs.length) },   // die ersten „picked“ Songs hat die Moderation ausgewählt
     };
   },
 

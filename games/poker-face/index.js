@@ -26,6 +26,8 @@
    library/poker-face:       [{ frage }]   (⚙️ Raum → Inhalte → ✏️ Fragen bearbeiten)
    ===================================================================== */
 
+import { activeTeamCount } from '../../js/core/picks.js';
+
 export const ROLLE = {
   wahrheit: { label: 'Wahrheit', tv: 'Wahrheit!', icon: '😇' },
   luege: { label: 'Lüge', tv: 'Gelogen!', icon: '🤥' },
@@ -46,6 +48,7 @@ export default {
   icon: '🃏',
   defaultRounds: 1,
   roundUnit: '1 Runde = jedes Team erzählt einmal',
+  itemsPerRound: (s) => activeTeamCount(s),   // jedes Team ist pro Runde einmal dran
   /** Runde fertig, wenn jedes spielende Team einmal komplett erzählt hat. */
   roundsDone: (g, s) => {
     const told = g.told || {};
@@ -74,10 +77,10 @@ export default {
     return { ok: true, items };
   },
 
-  setup({ content }) {
+  setup({ content, ordered }) {
     return {
       public: { step: 'idle', round: 0, qTotal: content.length },
-      hostOnly: { questions: shuffle(content.map((q) => ({ frage: q.frage }))), qIndex: -1 },
+      hostOnly: { questions: (ordered ? (a) => a : shuffle)(content.map((q) => ({ frage: q.frage }))), qIndex: -1 },
     };
   },
 

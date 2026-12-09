@@ -97,10 +97,10 @@ export default {
     return { ok: true, items };
   },
 
-  setup({ content }) {
+  setup({ content, ordered }) {
     return {
       public: { step: 'idle', qNo: 0, inputsOpen: false },
-      hostOnly: { cats: shuffle(content.map((c) => ({ kategorie: c.kategorie, begriffe: c.begriffe }))), qIdx: -1 },
+      hostOnly: { cats: (ordered ? (a) => a : shuffle)(content.map((c) => ({ kategorie: c.kategorie, begriffe: c.begriffe }))), qIdx: -1 },
     };
   },
 

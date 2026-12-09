@@ -55,6 +55,9 @@ export default function mount(el, ctx) {
     const free = songs().map((s, i) => i).filter((i) => !g.used?.[i]);
     if (!free.length) return toast('Alle Songs sind gespielt. Jetzt „Spiel beenden & werten“.', 'bad');
     for (let i = free.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [free[i], free[j]] = [free[j], free[i]]; }
+    // Selbst ausgewählte Songs (die ersten hostGame().picked) kommen zuerst zur Wahl
+    const mine = ctx.hostGame().picked || 0;
+    free.sort((a, b) => (a < mine ? 0 : 1) - (b < mine ? 0 : 1));
     const choices = free.slice(0, CHOICES).map((i) => ({ i, titel: songs()[i].titel, interpret: songs()[i].interpret || '' }));
     await ctx.api.update('', {
       [`${R}/gameMedia`]: null,

@@ -128,10 +128,10 @@ export default {
     return { ok: true, items };
   },
 
-  setup({ content }) {
+  setup({ content, ordered }) {
     return {
       public: { step: 'idle', qNo: 0, inputsOpen: false },
-      hostOnly: { questions: shuffle(content.map((q) => q.frage)), qIdx: -1 },
+      hostOnly: { questions: (ordered ? (a) => a : shuffle)(content.map((q) => q.frage)), qIdx: -1 },
     };
   },
 
