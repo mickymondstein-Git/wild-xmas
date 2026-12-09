@@ -129,7 +129,7 @@ html, body.tv {
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--team) 75%, transparent), inset 0 1px 0 rgba(255,255,255,.18);
   overflow: hidden;
 }
-.lp-noteam { --team: #9a8a70; }
+.lp-noteam { --team: #9a8a70; grid-column: 1 / -1; }   /* volle Breite, sonst werden Namen abgeschnitten */
 .lp-team-name {
   display: flex;
   align-items: center;
@@ -141,8 +141,9 @@ html, body.tv {
 .lp-team-name .team-swatch { flex: none; }
 .lp-team-name span:last-child { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .lp-members { display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start; }
-.lp-members .chip { font: 700 19px/1.1 var(--font-body); padding: 3px 10px 3px 5px; }
-.lp-teams.is-dense .lp-members .chip { font-size: 15px; padding: 2px 8px 2px 4px; }
+.lp-teams { --fit: 1; }   /* wird in tv.js verkleinert, bis alle Namen hineinpassen */
+.lp-members { gap: calc(5px * var(--fit)); }
+.lp-members .chip { font: 700 calc(19px * var(--fit))/1.1 var(--font-body); padding: .16em .5em .16em .25em; }
 .chip-emoji { font-size: 1.15em; }
 .lp-empty { font-style: italic; color: var(--ink-3); font-size: 18px; }
 .chip.is-new { animation: pop-in .7s cubic-bezier(.2, 1.6, .4, 1); }

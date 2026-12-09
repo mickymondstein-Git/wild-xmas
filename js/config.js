@@ -27,7 +27,7 @@ export const START_IMAGE = 'Media/Pictures/Wilde Weihnachten - Startseite.png';
  * So gewählt, dass Moderator (links), Glücksrad (rechts) und Buzzer
  * frei bleiben. Bei einem neuen Startbild ggf. hier nachjustieren.
  */
-export const LOBBY_PANEL = { left: 40.5, top: 54, width: 24, height: 34 };
+export const LOBBY_PANEL = { left: 38, top: 53.5, width: 27, height: 35 };
 
 /**
  * FIREBASE-KONFIGURATION – aus der Firebase-Konsole kopieren

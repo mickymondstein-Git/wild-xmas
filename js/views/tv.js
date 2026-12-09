@@ -255,13 +255,14 @@ function buildLobby() {
     </div>
     <div class="lobby-url">📱 ${esc(PLAYER_URL_LABEL)}</div>`;
   lobbyBuilt = true;
+  // Schrift lädt evtl. erst nach dem ersten Rendern → dann noch einmal einpassen
+  document.fonts?.ready.then(() => fitLobby($('.lp-teams', L.lobby)));
 }
 
 function renderLobby(s) {
   if (!lobbyBuilt) buildLobby();
   const teams = sortedTeams(s.teams);
   const players = playerList(s.players).filter((p) => p.approved);
-  const maxMembers = Math.max(0, ...teams.map((t) => players.filter((p) => p.teamId === t.id).length));
   const noTeam = players.filter((p) => !p.teamId || !s.teams[p.teamId]);
 
   // Neue Spieler mit einem kleinen „Pling“ begrüßen
@@ -273,7 +274,6 @@ function renderLobby(s) {
   }
   knownPlayers = ids;
 
-  const dense = maxMembers > 4 || teams.length > 2 && maxMembers > 3;
   const html = teams.map((t) => {
     const members = players.filter((p) => p.teamId === t.id);
     return `
@@ -290,13 +290,25 @@ function renderLobby(s) {
       </div>` : '');
 
   const box = $('.lp-teams', L.lobby);
-  box.classList.toggle('is-dense', dense);
   box.classList.toggle('cols-1', teams.length <= 1);
   patch(box, html);
+  fitLobby(box);
   patch($('.lp-count', L.lobby), `${players.length} ${players.length === 1 ? 'Spieler' : 'Spieler'}`);
   patch($('.lp-foot', L.lobby), s.meta.lobbyOpen
     ? '<div class="lp-go">Anmeldung läuft – gleich geht’s los …</div>'
     : '🔒 Lobby geschlossen – Nachzügler bitte bei der Moderation melden');
+}
+
+/** Namen-Chips so weit verkleinern, bis in jedem Teamkasten alle zu sehen sind. */
+function fitLobby(box) {
+  const overflows = () => [...box.querySelectorAll('.lp-team')].some((el) => el.scrollHeight > el.clientHeight + 1);
+  let fit = 1;
+  box.style.setProperty('--fit', fit);
+  if (!box.offsetParent) return;          // Lobby gerade unsichtbar → beim nächsten Rendern
+  while (fit > 0.5 && overflows()) {
+    fit = Math.round((fit - 0.05) * 100) / 100;
+    box.style.setProperty('--fit', fit);
+  }
 }
 
 function memberChip(p, s, fresh) {
