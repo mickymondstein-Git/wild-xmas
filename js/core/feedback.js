@@ -100,7 +100,7 @@ export function feedbackText(list) {
   }).join('\n\n');
 }
 
-const TABS = { control: 'Steuerung', teams: 'Teams', points: 'Punkte', room: 'Raum' };
+const TABS = { control: 'Steuerung', plan: 'Ablauf', teams: 'Teams', points: 'Punkte', room: 'Raum' };
 const tabName = (t) => TABS[t] || t || '?';
 
 export const fmtTime = (ts) => (ts ? new Date(ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');

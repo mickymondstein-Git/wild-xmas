@@ -15,7 +15,7 @@ import {
   $, esc, patch, onAction, toast, modal, confirmDialog, copyText, params, baseUrl, showDemoBanner, fehlertext, face,
 } from '../core/ui.js';
 import { sortedTeams, playerList, isOnline, teamColor, TEAM_COLORS, randomTeamName } from '../core/teams.js';
-import { ranking, matchList, gameLeaders, nextMatchNo } from '../core/scoring.js';
+import { ranking, matchList, gameLeaders, nextMatchNo, pointsFor, pointsText, scoringOf, isFinale, MAX_EACH } from '../core/scoring.js';
 import { GAMES, getGame } from '../../games/registry.js';
 import { planOf, unplannedGames, lastMatchOf, nextPlanned, roundInfo, MAX_ROUNDS } from '../core/plan.js';
 import { makeCtx, mountGameView, ensureStyles } from '../core/games.js';
@@ -116,6 +116,7 @@ async function showAdminScreen() {
     try {
       const { id, token } = await A.createRoom(api, { name: $('#rn').value.trim(), teamCount });
       localStorage.setItem(tokenKey(id), token);
+      localStorage.setItem('wx-host-tab', 'plan');     // neuer Abend → zuerst den Ablauf einrichten
       location.href = `host.html?room=${encodeURIComponent(id)}#t=${token}`;
     } catch (err) { toast(fehlertext(err), 'bad'); }
   });
@@ -172,6 +173,7 @@ function buildRoomUI(store, id) {
       </header>
       <nav class="h-tabs">
         <button class="h-tab" data-action="tab" data-tab="control">🎬 Steuerung</button>
+        <button class="h-tab" data-action="tab" data-tab="plan">🗓 Ablauf</button>
         <button class="h-tab" data-action="tab" data-tab="teams">👥 Teams <span class="badge" id="pendingBadge" hidden></span></button>
         <button class="h-tab" data-action="tab" data-tab="points">🏆 Punkte</button>
         <button class="h-tab" data-action="tab" data-tab="room">⚙️ Raum</button>
@@ -189,6 +191,7 @@ function buildRoomUI(store, id) {
             </div>
           </div>
         </section>
+        <section class="h-sec" data-sec="plan"></section>
         <section class="h-sec" data-sec="teams"></section>
         <section class="h-sec" data-sec="points"></section>
         <section class="h-sec" data-sec="room"></section>
@@ -268,6 +271,16 @@ function buildRoomUI(store, id) {
       if (!e) return;
       e.rounds = Math.max(1, Math.min(MAX_ROUNDS, e.rounds + Number(d.delta)));
       return A.savePlan(api, id, plan);
+    },
+    // Punkte-Regel des Abends
+    scoringMode: (d) => A.saveScoring(api, S(), { ...scoringOf(S()), mode: d.mode }),
+    scoringEach: (d) => {
+      const sc = scoringOf(S());
+      return A.saveScoring(api, S(), { ...sc, each: Math.max(1, Math.min(MAX_EACH, sc.each + Number(d.delta))) });
+    },
+    scoringFinale: () => {
+      const sc = scoringOf(S());
+      return A.saveScoring(api, S(), { ...sc, finale: !sc.finale });
     },
     planRemove: (d) => A.savePlan(api, id, planOf(S()).filter((_, i) => i !== Number(d.i))),
     planAdd: (d) => {
@@ -435,12 +448,13 @@ function buildRoomUI(store, id) {
     const s = S();
     const { leaders, unique, best } = gameLeaders(s);
     const n = nextMatchNo(s);
+    const pts = pointsFor(s, n, s.game?.id);
     if (unique) {
       const t = s.teams[leaders[0]];
       const ok = await modal({
         title: 'Spiel werten?',
         html: `<p class="h-big"><span class="team-swatch" style="--team:${teamColor(t)}"></span> Sieger: <b>${esc(t.name)}</b> mit ${best} im Spiel.</p>
-               <p>Das ist Spiel ${n} → <b>+${n} ${n === 1 ? 'Punkt' : 'Punkte'}</b> für die Gesamtwertung.</p>`,
+               <p>Das ist Spiel ${n} → <b>+${pointsText(pts)}</b> für die Gesamtwertung.</p>`,
         buttons: [{ label: 'Weiterspielen', value: false, cls: 'btn-dark' }, { label: '🏆 Werten', value: true, cls: 'btn-green' }],
       });
       if (ok) await A.finishGame(api, s, leaders[0]);
@@ -509,6 +523,7 @@ function buildRoomUI(store, id) {
     if (s.game) renderGameCtl(s);
     syncModule(s);
 
+    if (tab === 'plan') renderPlan(s);
     if (tab === 'teams') renderTeams(s, pending);
     if (tab === 'points') renderPoints(s);
     if (tab === 'room') renderRoom(s);
@@ -576,11 +591,35 @@ function buildRoomUI(store, id) {
 
   /* ---------- Steuerung: Hauptseite (Ablauf statt Glücksrad) ---------- */
   function renderHubCtl(s) {
-    const plan = planOf(s);
     const next = nextPlanned(s);
     const nextDef = next ? getGame(next.id) : null;
     const n = nextMatchNo(s);
+    patch($('.ctl-hub', root), `
+      <div class="panel h-card">
+        <h2 class="script gold-text h-title">Als Nächstes</h2>
+        ${nextDef ? `
+          <div class="h-picked">
+            <span class="h-picked-icon">${esc(nextDef.icon)}</span>
+            <div><div class="label muted">Spiel ${n} · ${next.rounds} ${next.rounds === 1 ? 'Runde' : 'Runden'} · Sieg = ${pointsText(pointsFor(s, n, next.id))}</div>
+              <div class="h-picked-name">${esc(nextDef.title)}</div></div>
+          </div>
+          <button class="btn btn-lg btn-block btn-green" data-action="startGame" data-game="${next.id}">▶ ${esc(nextDef.title)} aufrufen &amp; starten</button>
+          <p class="muted small">Auf dem TV wird die Kachel erst beim Aufrufen aufgedeckt.</p>` : `
+          <p>🏁 Alle Spiele im Ablauf sind gespielt. Im Reiter 🗓 Ablauf könnt ihr ein Spiel nochmal starten – oder zur 🏆 Siegerehrung.</p>`}
+        <button class="btn btn-dark btn-block" data-action="tab" data-tab="plan">🗓 Ablauf ansehen &amp; ändern</button>
+      </div>
+      <div class="h-actions">
+        <button class="btn btn-dark" data-action="view" data-view="lobby">◀ Zurück zur Lobby</button>
+        <button class="btn btn-red" data-action="endEvening">🏆 Siegerehrung</button>
+      </div>`);
+  }
+
+  /* ---------- 🗓 Ablauf: Punkte-Regel, Spiele, Reihenfolge, Runden ---------- */
+  function renderPlan(s) {
+    const plan = planOf(s);
+    const next = nextPlanned(s);
     const extra = unplannedGames(s);
+    const sc = scoringOf(s);
     const contentInfo = (g) => {
       if (g.noContent) return 'Ohne Inhalte – läuft live im Raum';
       const own = A.contentItems(s, g.id);
@@ -600,6 +639,7 @@ function buildRoomUI(store, id) {
           <span class="h-game-icon">${esc(g.icon)}</span>
           <div class="h-game-text">
             <b>${esc(g.title)}</b> ${status}
+            ${m ? '' : `<span class="h-pill ${isFinale(s, e.id) && sc.finale ? 'warn' : ''}">Sieg = ${pointsText(pointsFor(s, i + 1, e.id))}${isFinale(s, e.id) && sc.finale ? ' · Finale ×2' : ''}</span>`}
             <div class="muted small">${esc(g.roundUnit || '')} · ${contentInfo(g)}</div>
           </div>
           <div class="h-plan-ctrls">
@@ -619,22 +659,29 @@ function buildRoomUI(store, id) {
           </div>
         </div>`;
     }).join('');
-    patch($('.ctl-hub', root), `
+    const total = plan.reduce((n, e, i) => n + pointsFor(s, i + 1, e.id), 0);
+    patch(sec('plan'), `
       <div class="panel h-card">
-        <h2 class="script gold-text h-title">Als Nächstes</h2>
-        ${nextDef ? `
-          <div class="h-picked">
-            <span class="h-picked-icon">${esc(nextDef.icon)}</span>
-            <div><div class="label muted">Spiel ${n} · ${next.rounds} ${next.rounds === 1 ? 'Runde' : 'Runden'} · Sieg = ${n} ${n === 1 ? 'Punkt' : 'Punkte'}</div>
-              <div class="h-picked-name">${esc(nextDef.title)}</div></div>
-          </div>
-          <button class="btn btn-lg btn-block btn-green" data-action="startGame" data-game="${next.id}">▶ ${esc(nextDef.title)} aufrufen &amp; starten</button>
-          <p class="muted small">Auf dem TV wird die Kachel erst beim Aufrufen aufgedeckt.</p>` : `
-          <p>🏁 Alle Spiele im Ablauf sind gespielt. Ihr könnt unten ein Spiel nochmal starten – oder zur 🏆 Siegerehrung.</p>`}
+        <h2 class="script gold-text h-title">🏆 Punkte für den ganzen Abend</h2>
+        <div class="seg h-score-mode">
+          <button class="seg-btn ${sc.mode === 'steigend' ? 'is-on' : ''}" data-action="scoringMode" data-mode="steigend">📈 Steigend 1, 2, 3 …</button>
+          <button class="seg-btn ${sc.mode === 'gleich' ? 'is-on' : ''}" data-action="scoringMode" data-mode="gleich">🟰 Jedes Spiel gleich</button>
+        </div>
+        ${sc.mode === 'gleich' ? `
+          <div class="h-plan-rounds h-score-each">
+            <button class="btn btn-sm btn-dark btn-icon" data-action="scoringEach" data-delta="-1" ${sc.each <= 1 ? 'disabled' : ''} aria-label="Ein Punkt weniger">−</button>
+            <span class="h-plan-rval"><b>${sc.each}</b><span class="muted small">${sc.each === 1 ? 'Punkt' : 'Punkte'} pro Spiel</span></span>
+            <button class="btn btn-sm btn-icon" data-action="scoringEach" data-delta="1" ${sc.each >= MAX_EACH ? 'disabled' : ''} aria-label="Ein Punkt mehr">+</button>
+          </div>` : '<p class="muted small">Spiel 1 bringt 1 Punkt, Spiel 2 bringt 2 Punkte … – spätere Spiele zählen mehr.</p>'}
+        <label class="h-check">
+          <input type="checkbox" data-action="scoringFinale" ${sc.finale ? 'checked' : ''}>
+          <span><b>Finale doppelt</b> – das letzte Spiel im Ablauf zählt doppelt</span>
+        </label>
+        <p class="muted small">Im ganzen Abend zu holen: <b>${total}</b> Punkte. Eine Änderung gilt auch für schon gewertete Spiele.</p>
       </div>
       <div class="panel h-card">
         <h2 class="script gold-text h-title">🗓 Ablauf des Abends</h2>
-        <p class="muted small">Reihenfolge mit ▲▼, Runden mit −/+. Jedes Spiel lässt sich auch außer der Reihe starten.</p>
+        <p class="muted small">Reihenfolge mit ▲▼, Runden mit −/+. Mit ▶ Starten geht ein Spiel auch außer der Reihe los.</p>
         <div class="h-plan">${rows || '<p class="muted">Kein Spiel im Ablauf.</p>'}</div>
         ${extra.length ? `
           <div class="h-plan-add">
@@ -642,10 +689,7 @@ function buildRoomUI(store, id) {
             ${extra.map((g) => `<button class="btn btn-sm btn-dark" data-action="planAdd" data-game="${g.id}">＋ ${esc(g.icon)} ${esc(g.title)}</button>`).join('')}
           </div>` : ''}
       </div>
-      <div class="h-actions">
-        <button class="btn btn-dark" data-action="view" data-view="lobby">◀ Zurück zur Lobby</button>
-        <button class="btn btn-red" data-action="endEvening">🏆 Siegerehrung</button>
-      </div>`);
+`);
   }
 
   /* ---------- Steuerung: Abend beendet ---------- */
@@ -675,7 +719,7 @@ function buildRoomUI(store, id) {
       <div class="panel h-gamehead">
         <span class="h-game-icon">${esc(def?.icon || '🎲')}</span>
         <div>
-          <div class="label muted">Spiel ${g.matchNo} · um ${g.matchNo} ${g.matchNo === 1 ? 'Punkt' : 'Punkte'}</div>
+          <div class="label muted">Spiel ${g.matchNo} · um ${pointsText(g.points ?? pointsFor(s, g.matchNo, g.id))}</div>
           <div class="script gold-text h-title">${esc(def?.title || g.id)}</div>
         </div>
         ${g.contentSource === 'beispiel' ? '<span class="h-pill warn">Beispielinhalte</span>' : ''}

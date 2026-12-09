@@ -15,7 +15,7 @@ import { START_IMAGE, LOBBY_PANEL, PLAYER_URL_LABEL, APP_NAME } from '../config.
 import { roomStore } from '../core/store.js';
 import { $, esc, patch, params, showDemoBanner, face } from '../core/ui.js';
 import { sortedTeams, playerList, isOnline, teamColor } from '../core/teams.js';
-import { totals, ranking } from '../core/scoring.js';
+import { totals, ranking, pointsFor, pointsText, isFinale, scoringOf } from '../core/scoring.js';
 import { GAMES, getGame } from '../../games/registry.js';
 import { planOf, nextPlanned, lastMatchOf, roundInfo } from '../core/plan.js';
 import { makeCtx, mountGameView, ensureStyles } from '../core/games.js';
@@ -433,7 +433,8 @@ function renderGame(s) {
   patch($('.gb-icon', L.game), esc(def?.icon || '🎲'));
   const ri = roundInfo(s);
   const roundTxt = ri && g.phase !== 'result' ? ` · Runde ${ri.finished && !ri.manual ? ri.planned : ri.current} von ${ri.planned}` : '';
-  patch($('.gb-no', L.game), `Spiel ${g.matchNo || 1} · um ${g.matchNo || 1} ${g.matchNo === 1 ? 'Punkt' : 'Punkte'}${roundTxt}`);
+  const pts = g.points ?? pointsFor(s, g.matchNo || 1, g.id);
+  patch($('.gb-no', L.game), `Spiel ${g.matchNo || 1} · um ${pointsText(pts)}${isFinale(s, g.id) && scoringOf(s).finale ? ' · Finale' : ''}${roundTxt}`);
   patch($('.gb-name', L.game), esc(def?.title || g.id));
 
   const scores = sortedTeams(s.teams).map((t) => {

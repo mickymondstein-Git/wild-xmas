@@ -1,8 +1,11 @@
 /* =====================================================================
    Wild Xmas – Gesamtwertung
    ---------------------------------------------------------------------
-   Regel: Wer das n-te gespielte Spiel gewinnt, bekommt n Punkte
-   (Spiel 1 → 1 Punkt, Spiel 2 → 2 Punkte …).
+   Punkte-Regel für den ganzen Abend (rooms/{id}/meta/scoring), im
+   Reiter 🗓 Ablauf einstellbar:
+     mode 'steigend'  Spiel n → n Punkte (Spiel 1 → 1, Spiel 2 → 2 …)
+     mode 'gleich'    jedes Spiel gleich viel (each Punkte)
+     finale true      das letzte Spiel im Ablauf zählt doppelt
    Gespeichert wird jedes gewonnene Spiel unter rooms/{id}/matches,
    Korrekturen der Moderation unter rooms/{id}/bonus.
    Der Punktestand wird daraus berechnet – so bleibt er nachvollziehbar
@@ -10,6 +13,32 @@
    ===================================================================== */
 
 import { sortedTeams } from './teams.js';
+import { planOf } from './plan.js';
+
+export const MAX_EACH = 20;
+
+/** Punkte-Regel des Abends (mit Vorgaben). */
+export function scoringOf(state) {
+  const s = state.meta?.scoring || {};
+  const each = Math.max(1, Math.min(MAX_EACH, Math.round(Number(s.each) || 2)));
+  return { mode: s.mode === 'gleich' ? 'gleich' : 'steigend', each, finale: !!s.finale };
+}
+
+/** Ist dieses Spiel das Finale (letztes Spiel im Ablauf)? */
+export function isFinale(state, gameId) {
+  const plan = planOf(state);
+  return !!gameId && plan.length > 1 && plan.at(-1).id === gameId;
+}
+
+/** Punkte für den Sieg im matchNo-ten Spiel (gameId fürs Finale). */
+export function pointsFor(state, matchNo, gameId) {
+  const sc = scoringOf(state);
+  let p = sc.mode === 'gleich' ? sc.each : Math.max(1, Number(matchNo) || 1);
+  if (sc.finale && isFinale(state, gameId)) p *= 2;
+  return p;
+}
+
+export const pointsText = (n) => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
 
 /** Punkte pro Team: { teamId: punkte } */
 export function totals(state) {

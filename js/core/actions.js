@@ -8,7 +8,7 @@
 
 import { rid } from './ui.js';
 import { makeTeams, freeColor, randomTeamName, sortedTeams, shuffleIntoTeams } from './teams.js';
-import { matchList, nextMatchNo } from './scoring.js';
+import { matchList, nextMatchNo, pointsFor } from './scoring.js';
 import { getGame } from '../../games/registry.js';
 import { loadSample } from './games.js';
 import { plannedRounds, MAX_ROUNDS } from './plan.js';
@@ -141,16 +141,27 @@ export const removeBonus = (api, roomId, key) => api.remove(`${room(roomId)}/bon
 
 /**
  * Gewertetes Spiel löschen. Danach werden die Spielnummern (und damit
- * die Punkte) der späteren Spiele nachgezogen, damit die Regel
- * „Spiel n = n Punkte“ stimmt.
+ * die Punkte) der späteren Spiele nachgezogen, damit die Punkte-Regel stimmt.
  */
 export function removeMatch(api, state, key) {
   const rest = matchList(state).filter((m) => m.key !== key);
   const upd = { [`matches/${key}`]: null };
   rest.forEach((m, i) => {
     upd[`matches/${m.key}/matchNo`] = i + 1;
-    upd[`matches/${m.key}/points`] = i + 1;
+    upd[`matches/${m.key}/points`] = pointsFor(state, i + 1, m.gameId);
   });
+  return api.update(room(state.roomId), upd);
+}
+
+/**
+ * Punkte-Regel des Abends speichern. Schon gewertete Spiele (und das
+ * laufende) werden nach der neuen Regel umgerechnet – eine Regel für alle.
+ */
+export function saveScoring(api, state, scoring) {
+  const next = { ...state, meta: { ...state.meta, scoring } };
+  const upd = { 'meta/scoring': scoring };
+  matchList(state).forEach((m) => { upd[`matches/${m.key}/points`] = pointsFor(next, m.matchNo, m.gameId); });
+  if (state.game && state.game.phase !== 'result') upd['game/points'] = pointsFor(next, state.game.matchNo, state.game.id);
   return api.update(room(state.roomId), upd);
 }
 
@@ -209,6 +220,7 @@ export async function startGame(api, state, gameId, rounds = plannedRounds(state
       ...pub,
       id: gameId,
       matchNo: nextMatchNo(state),
+      points: pointsFor(state, nextMatchNo(state), gameId),
       phase: 'running',
       rounds,
       roundNo: 1,
@@ -233,16 +245,17 @@ export function startTiebreak(api, roomId, teamIds) {
   return api.update(`${room(roomId)}/game`, { tiebreakTeams: tb, phase: 'running' });
 }
 
-/** Spiel werten: Sieger bekommt so viele Punkte wie die Spielnummer. */
+/** Spiel werten: Sieger bekommt Punkte nach der Punkte-Regel des Abends. */
 export async function finishGame(api, state, winnerTeamId) {
   const g = state.game;
   const matchNo = nextMatchNo(state);       // frisch berechnen (falls inzwischen korrigiert)
+  const points = pointsFor(state, matchNo, g.id);
   const key = api.newKey(`${room(state.roomId)}/matches`);
   await api.update(room(state.roomId), {
-    [`matches/${key}`]: { gameId: g.id, matchNo, points: matchNo, winnerTeamId, at: api.TS },
+    [`matches/${key}`]: { gameId: g.id, matchNo, points, winnerTeamId, at: api.TS },
     'game/phase': 'result',
     'game/winnerTeamId': winnerTeamId,
-    'game/points': matchNo,
+    'game/points': points,
     'game/matchNo': matchNo,
     'game/buzzerOpen': false,
     'game/inputsOpen': false,
