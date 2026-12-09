@@ -121,7 +121,12 @@ export const removePlayer = (api, roomId, uid) =>
   api.update(room(roomId), { [`players/${uid}`]: null, [`presence/${uid}`]: null, [`photos/${uid}`]: null });
 
 /** Alle Selfies des Raums löschen (z. B. nach dem Abend). */
-export const clearPhotos = (api, roomId) => api.remove(`${room(roomId)}/photos`);
+/** Alle Selfies löschen – Vorab-Fotos der Profile (p_…) bleiben. */
+export function clearPhotos(api, state) {
+  const upd = {};
+  for (const k of Object.keys(state.photos || {})) if (!k.startsWith('p_')) upd[k] = null;
+  return Object.keys(upd).length ? api.update(`${room(state.roomId)}/photos`, upd) : Promise.resolve();
+}
 
 export function shuffleTeams(api, state) {
   return api.update(`${room(state.roomId)}/players`, shuffleIntoTeams(state.players, state.teams));
@@ -326,3 +331,24 @@ export async function uploadContent(api, raw, games) {
 
 /** Eigene Inhalte eines Spiels löschen – samt Musik/Medien (libraryMedia, z. B. Mind the Gap). */
 export const clearContent = (api, gameId) => api.update('', { [`library/${gameId}`]: null, [`libraryMedia/${gameId}`]: null });
+
+/* ---------------------------------------------------------------------
+   Mitspielerprofile (vorab, js/core/profiles.js)
+   --------------------------------------------------------------------- */
+
+export function addProfile(api, state, name) {
+  const pid = api.newKey(`${room(state.roomId)}/meta/profiles`);
+  const order = Object.keys(state.meta?.profiles || {}).length;
+  return api.set(`${room(state.roomId)}/meta/profiles/${pid}`, { name: String(name).trim().slice(0, 24), order });
+}
+
+export const setProfileTeam = (api, roomId, pid, teamId) =>
+  api.set(`${room(roomId)}/meta/profiles/${pid}/teamId`, teamId || null);
+
+export const setProfilePhoto = (api, roomId, pid, photo) =>
+  api.set(`${room(roomId)}/photos/p_${pid}`, photo || null);
+
+export const removeProfile = (api, roomId, pid) => api.update(room(roomId), {
+  [`meta/profiles/${pid}`]: null,
+  [`photos/p_${pid}`]: null,
+});

@@ -22,6 +22,8 @@ import { makeCtx, mountGameView, ensureStyles } from '../core/games.js';
 import { qrSvg } from '../core/qr.js';
 import { keepAwake } from '../core/device.js';
 import * as A from '../core/actions.js';
+import { profileList, claimedBy, profilePhoto, isProfilePhotoKey } from '../core/profiles.js';
+import { openSelfieEditor } from '../core/selfie.js';
 import { openFeedback, feedbackListHtml, feedbackText } from '../core/feedback.js';
 
 const app = $('#app');
@@ -282,6 +284,17 @@ function buildRoomUI(store, id) {
       const sc = scoringOf(S());
       return A.saveScoring(api, S(), { ...sc, finale: !sc.finale });
     },
+    // Mitspielerprofile (vorab)
+    profileTeam: (d) => {
+      const p = S().meta?.profiles?.[d.pid];
+      return A.setProfileTeam(api, id, d.pid, p?.teamId === d.team ? null : d.team);
+    },
+    profilePhotoRemove: (d) => A.setProfilePhoto(api, id, d.pid, null),
+    profileRemove: async (d) => {
+      const p = S().meta?.profiles?.[d.pid];
+      if (!(await confirmDialog('Profil löschen?', `„${p?.name || ''}“ wird aus der Liste genommen. Wer schon angemeldet ist, bleibt dabei.`, 'Löschen', 'btn-red'))) return;
+      await A.removeProfile(api, id, d.pid);
+    },
     planRemove: (d) => A.savePlan(api, id, planOf(S()).filter((_, i) => i !== Number(d.i))),
     planAdd: (d) => {
       const g = getGame(d.game);
@@ -389,7 +402,7 @@ function buildRoomUI(store, id) {
     },
     clearPhotos: async () => {
       if (!(await confirmDialog('Alle Selfies löschen?', 'Die Selfies aller Spieler werden aus der Datenbank gelöscht. Es bleiben Ersatz-Symbole.', 'Löschen', 'btn-red'))) return;
-      await A.clearPhotos(api, id);
+      await A.clearPhotos(api, S());
       toast('Alle Selfies gelöscht.', 'ok');
     },
     endEvening: async () => {
@@ -419,7 +432,34 @@ function buildRoomUI(store, id) {
     if (t.matches('[data-rename]')) A.renameTeam(api, id, t.dataset.rename, t.value).catch((err) => toast(fehlertext(err), 'bad'));
     if (t.matches('[data-move]')) A.movePlayer(api, id, t.dataset.move, t.value).catch((err) => toast(fehlertext(err), 'bad'));
     if (t.matches('#contentFile')) handleUpload(t);
+    if (t.matches('.h-prof-photo-input')) handleProfilePhoto(t);
   });
+  // Profil hinzufügen (Name + Enter oder Knopf)
+  root.addEventListener('submit', async (e) => {
+    if (!e.target.matches('.h-prof-add')) return;
+    e.preventDefault();
+    const input = e.target.querySelector('input');
+    const name = input.value.trim();
+    if (!name) return;
+    const taken = profileList(S()).some((p) => p.name.trim().toLowerCase() === name.toLowerCase());
+    if (taken) return toast('Diesen Namen gibt es schon.', 'bad');
+    try {
+      await A.addProfile(api, S(), name);
+      input.value = '';
+      input.focus();
+    } catch (err) { toast(fehlertext(err), 'bad'); }
+  });
+
+  async function handleProfilePhoto(input) {
+    const file = input.files?.[0];
+    const pid = input.dataset.pid;
+    input.value = '';
+    if (!file) return;
+    try {
+      const photo = await openSelfieEditor(file);
+      if (photo) await A.setProfilePhoto(api, id, pid, photo);
+    } catch (err) { toast(err.message || 'Das Foto ging leider nicht.', 'bad'); }
+  }
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.matches('[data-rename]')) e.target.blur();
   });
@@ -660,7 +700,22 @@ function buildRoomUI(store, id) {
         </div>`;
     }).join('');
     const total = plan.reduce((n, e, i) => n + pointsFor(s, i + 1, e.id), 0);
-    patch(sec('plan'), `
+    // Einmal aufbauen: Teil, der neu gezeichnet wird, und die Profil-Karte mit festem Eingabefeld
+    // (patch() wartet sonst, solange im Namensfeld getippt wird)
+    if (!sec('plan').querySelector('.plan-body')) {
+      sec('plan').innerHTML = `<div class="plan-body"></div>
+        <div class="panel h-card">
+          <h2 class="script gold-text h-title">👤 Mitspieler vorab</h2>
+          <p class="muted small">Wer kommt? Am Handy tippen die Gäste dann nur noch ihren Namen an. Team (Farbpunkt) und 📷 Foto sind freiwillig – das Foto kann der Gast am Handy durch ein Selfie ersetzen.</p>
+          <div class="h-prof-list"></div>
+          <form class="h-prof-add" autocomplete="off">
+            <input class="field" maxlength="24" placeholder="Name, z. B. Tante Gisela" enterkeyhint="done">
+            <button type="submit" class="btn">＋ Hinzufügen</button>
+          </form>
+        </div>`;
+    }
+    patch(sec('plan').querySelector('.h-prof-list'), profileRows(s));
+    patch(sec('plan').querySelector('.plan-body'), `
       <div class="panel h-card">
         <h2 class="script gold-text h-title">🏆 Punkte für den ganzen Abend</h2>
         <div class="seg h-score-mode">
@@ -692,10 +747,38 @@ function buildRoomUI(store, id) {
 `);
   }
 
+  const selfieCount = (s) => Object.keys(s.photos || {}).filter((k) => !isProfilePhotoKey(k)).length;
+
+  /** 👤 Mitspieler vorab: Zeilen mit Name, Team und Foto. */
+  function profileRows(s) {
+    const teams = sortedTeams(s.teams);
+    const list = profileList(s);
+    const rows = list.map((p) => {
+      const uid = claimedBy(s, p);
+      const photo = profilePhoto(s, p.id);
+      return `
+        <div class="h-prof-row ${uid ? 'is-claimed' : ''}">
+          ${face(photo || (uid ? s.photos[uid] : null), '👤', 'face-md')}
+          <div class="h-prof-name"><b>${esc(p.name)}</b>
+            <span class="h-pill ${uid ? 'ok' : ''}">${uid ? '✔ angemeldet' : 'noch nicht da'}</span></div>
+          <div class="h-prof-teams" title="Team (freiwillig)">
+            ${teams.map((t) => `<button class="h-prof-team ${p.teamId === t.id ? 'is-on' : ''}" style="--team:${teamColor(t)}"
+              data-action="profileTeam" data-pid="${p.id}" data-team="${t.id}" aria-label="${esc(t.name)}" title="${esc(t.name)}"><span class="team-swatch"></span></button>`).join('')}
+          </div>
+          <div class="h-prof-acts">
+            <label class="btn btn-sm btn-dark" title="Foto vorab">📷<input type="file" class="h-prof-photo-input" data-pid="${p.id}" accept="image/*" hidden></label>
+            ${photo ? `<button class="btn btn-sm btn-dark" data-action="profilePhotoRemove" data-pid="${p.id}" title="Foto entfernen">🚫</button>` : ''}
+            <button class="btn btn-sm btn-dark" data-action="profileRemove" data-pid="${p.id}" title="Profil löschen">✕</button>
+          </div>
+        </div>`;
+    }).join('');
+    return rows || '<p class="muted">Noch niemand angelegt – dann tippen alle ihren Namen selbst ein.</p>';
+  }
+
   /* ---------- Steuerung: Abend beendet ---------- */
   function renderEndedCtl(s) {
     const rk = ranking(s);
-    const photos = Object.keys(s.photos).length;
+    const photos = selfieCount(s);
     patch($('.ctl-ended', root), `
       <div class="panel h-card">
         <h2 class="script gold-text h-title">🏆 Siegerehrung</h2>
@@ -973,7 +1056,7 @@ function buildRoomUI(store, id) {
           ${isActive ? '<span class="h-pill ok">aktiver Raum</span>' : '<span class="h-pill warn">nicht aktiv</span>'}</p>
         <div class="h-actions">
           ${isActive ? '' : '<button class="btn" data-action="makeActive">Als aktiven Raum festlegen</button>'}
-          ${Object.keys(s.photos).length ? `<button class="btn btn-dark" data-action="clearPhotos">🗑 Alle Selfies löschen (${Object.keys(s.photos).length})</button>` : ''}
+          ${selfieCount(s) ? `<button class="btn btn-dark" data-action="clearPhotos">🗑 Alle Selfies löschen (${selfieCount(s)})</button>` : ''}
           ${s.meta.view === 'ended'
             ? '<button class="btn" data-action="reopenEvening">↩ Zurück ins Spiel</button>'
             : '<button class="btn btn-red" data-action="endEvening">🏆 Siegerehrung</button>'}

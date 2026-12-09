@@ -351,3 +351,27 @@ a { color: var(--gold-200); }
   .h-tabs { gap: 6px; padding-inline: 10px; }
   .h-tab { font-size: 1.02rem; padding: 0 4px; letter-spacing: .02em; }
 }
+
+/* ---------- 🗓 Ablauf: Mitspieler vorab ---------- */
+.h-prof-list { display: grid; gap: 8px; margin: 8px 0 12px; }
+.h-prof-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 14px; background: rgba(0, 0, 0, .25);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+}
+.h-prof-row.is-claimed { box-shadow: inset 0 0 0 2px rgba(80, 200, 120, .55); }
+.h-prof-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.h-prof-teams { display: flex; gap: 6px; }
+.h-prof-team {
+  width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer;
+  display: grid; place-items: center; background: rgba(255, 255, 255, .06);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--team) 45%, transparent); opacity: .55;
+}
+.h-prof-team.is-on { opacity: 1; background: color-mix(in srgb, var(--team) 35%, transparent); box-shadow: inset 0 0 0 3px var(--team), 0 0 12px color-mix(in srgb, var(--team) 60%, transparent); }
+.h-prof-acts { display: flex; gap: 6px; }
+.h-prof-add { display: flex; gap: 8px; }
+.h-prof-add .field { flex: 1; min-width: 0; }
+@media (max-width: 640px) {
+  .h-prof-row { grid-template-columns: auto minmax(0, 1fr); }
+  .h-prof-teams, .h-prof-acts { grid-column: 2; }
+}

@@ -12,6 +12,7 @@ import { APP_NAME } from '../config.js';
 import { roomStore } from '../core/store.js';
 import { $, esc, patch, onAction, toast, showDemoBanner, fehlertext, vibrate, face } from '../core/ui.js';
 import { openSelfieEditor } from '../core/selfie.js';
+import { profileList, claimedBy, profilePhoto } from '../core/profiles.js';
 import { playerList, teamColor } from '../core/teams.js';
 import { ranking } from '../core/scoring.js';
 import { getGame } from '../../games/registry.js';
@@ -42,6 +43,7 @@ let unsub = null;
 let presenceOff = null;
 let editing = false;
 let draft = { name: profile.name || '', emoji: profile.emoji || '', photo: profile.photo || null };
+let chosen = null;          // vorab angelegtes Profil: null = Auswahl zeigen, 'new' = selbst anlegen, sonst Profil-ID
 
 // Verbindungsanzeige
 let online = true;
@@ -56,6 +58,7 @@ function openRoom(id) {
   teardownGame();
   roomId = id;
   editing = false;
+  chosen = null;
   if (!id) {
     headEl.hidden = true;
     showScreen(centerCard('🎅', 'Gleich geht’s los!',
@@ -76,6 +79,23 @@ onAction(app, {
     render(store.state);
   },
   cancelEdit: () => { editing = false; render(store.state); },
+  // Vorab angelegtes Profil antippen
+  pickProfile: (d) => {
+    const s = store.state;
+    const p = profileList(s).find((x) => x.id === d.pid);
+    if (!p) return;
+    const other = claimedBy(s, p);
+    if (other && other !== api.uid) return toast('Dieser Name ist schon angemeldet.', 'bad');
+    chosen = p.id;
+    draft = { name: p.name, emoji: draft.emoji, photo: profilePhoto(s, p.id) || null };
+    render(s);
+  },
+  pickNew: () => {
+    chosen = 'new';
+    draft = { name: '', emoji: draft.emoji, photo: null };
+    render(store.state);
+  },
+  pickBack: () => { chosen = null; render(store.state); },
 });
 app.addEventListener('input', (e) => {
   if (e.target.id === 'pName') draft.name = e.target.value;
@@ -103,9 +123,15 @@ async function join() {
   if (!draft.photo) return toast('Mach bitte noch ein Selfie.', 'bad');
   const me = s.players[api.uid];
   const emoji = draft.emoji || '🎅';                 // Ersatz, falls das Foto mal fehlt
-  // Das Team teilt die Moderation zu – hier nie ändern.
+  // Das Team teilt die Moderation zu – außer es steht schon im vorab angelegten Profil.
   const data = { name, emoji };
   if (!me) Object.assign(data, { approved: !!s.meta.lobbyOpen, joinedAt: api.TS });
+  const prof = !me && chosen && chosen !== 'new' ? profileList(s).find((x) => x.id === chosen) : null;
+  if (prof) {
+    const other = claimedBy(s, prof);
+    if (other && other !== api.uid) { chosen = null; render(s); return toast('Dieser Name ist schon angemeldet.', 'bad'); }
+    if (prof.teamId && s.teams[prof.teamId]) data.teamId = prof.teamId;
+  }
   try {
     await api.update(`rooms/${roomId}/players/${api.uid}`, data);
     const photoPath = `rooms/${roomId}/photos/${api.uid}`;
@@ -231,12 +257,15 @@ function centerCard(icon, title, text) {
 
 /* ---------- Beitreten ---------- */
 function joinScreen(s, me) {
+  const profiles = me ? [] : profileList(s);
+  if (profiles.length && chosen === null) return pickScreen(s, profiles);
+  const fixed = !me && chosen && chosen !== 'new';
   return `
     <form class="p-card panel p-join" autocomplete="off">
       <div class="script gold-text p-title">${me ? 'Profil ändern' : 'Willkommen!'}</div>
       ${!me && !s.meta.lobbyOpen ? '<p class="p-note">Die Lobby ist geschlossen – nach dem Beitreten gibt dich die Moderation frei.</p>' : ''}
       <label class="label p-label" for="pName">Dein Name</label>
-      <input id="pName" class="field" maxlength="24" placeholder="z. B. Tante Gisela" value="${esc(draft.name)}" enterkeyhint="done">
+      <input id="pName" class="field" maxlength="24" placeholder="z. B. Tante Gisela" value="${esc(draft.name)}" enterkeyhint="done" ${fixed ? 'readonly' : ''}>
       <div class="label p-label">Dein Avatar</div>
       <div class="p-selfie">
         ${face(draft.photo, '📸', 'face-xl')}
@@ -250,10 +279,31 @@ function joinScreen(s, me) {
           <p class="p-selfie-note">Tipp: Handy auf Armlänge halten, dann wirkt das Gesicht nicht verzerrt. Wird nur für diesen Abend gespeichert.</p>
         </div>
       </div>
-      <p class="p-hint">🧭 Dein Team teilt dir gleich die Moderation zu.</p>
+      ${fixed && draft.photo ? '<p class="p-hint">📸 Das Foto hat die Moderation schon hinterlegt – du kannst es durch ein Selfie ersetzen.</p>' : ''}
+      ${me ? '' : '<p class="p-hint">🧭 Dein Team teilt dir gleich die Moderation zu.</p>'}
       <button type="submit" class="btn btn-lg btn-block btn-red">${me ? 'Speichern' : '🎉 Mitspielen!'}</button>
       ${me ? '<button type="button" class="btn btn-dark btn-sm btn-block" data-action="cancelEdit">Abbrechen</button>' : ''}
+      ${!me && profileList(s).length ? '<button type="button" class="btn btn-dark btn-sm btn-block" data-action="pickBack">← Zurück zur Namensliste</button>' : ''}
     </form>`;
+}
+
+/** Vorab angelegte Profile zum Antippen (vergebene ausgegraut). */
+function pickScreen(s, profiles) {
+  return `
+    <div class="p-card panel p-pick">
+      <div class="script gold-text p-title">Willkommen!</div>
+      ${!s.meta.lobbyOpen ? '<p class="p-note">Die Lobby ist geschlossen – nach dem Beitreten gibt dich die Moderation frei.</p>' : ''}
+      <p class="p-pick-q">Wer bist du? Tipp auf deinen Namen.</p>
+      <div class="p-pick-list">
+        ${profiles.map((p) => {
+          const taken = claimedBy(s, p);
+          return `<button type="button" class="p-pick-btn" data-action="pickProfile" data-pid="${esc(p.id)}" ${taken ? 'disabled' : ''}>
+            ${face(profilePhoto(s, p.id), '👤', 'face-md')}<span class="p-pick-name">${esc(p.name)}</span>
+            ${taken ? '<span class="p-pick-taken">schon da</span>' : ''}</button>`;
+        }).join('')}
+      </div>
+      <button type="button" class="btn btn-dark btn-block" data-action="pickNew">Ich bin noch nicht dabei → neu anlegen</button>
+    </div>`;
 }
 
 /* ---------- Laufendes Spiel ---------- */
