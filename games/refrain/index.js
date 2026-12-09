@@ -47,6 +47,7 @@ export default {
   defaultRounds: 3,
   roundUnit: '1 Runde = je eine Person pro Team',
   itemsPerRound: (s) => activeTeamCount(s),   // jedes Team ist pro Runde einmal dran
+  playedInOrder: false,                        // Songs werden live aus einer Auswahl gewählt
   roundsDone: (g) => {
     const r = Number(g.round) || 1;
     return g.roundWin?.[r] ? r : r - 1;

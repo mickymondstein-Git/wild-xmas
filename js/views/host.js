@@ -25,6 +25,7 @@ import * as A from '../core/actions.js';
 import { profileList, claimedBy, profilePhoto, isProfilePhotoKey } from '../core/profiles.js';
 import { openSelfieEditor } from '../core/selfie.js';
 import { itemId, itemLabel, pickedIds, perRound } from '../core/picks.js';
+import { templateList, templateSummary, playedInfo } from '../core/templates.js';
 import { openFeedback, feedbackListHtml, feedbackText } from '../core/feedback.js';
 
 const app = $('#app');
@@ -277,6 +278,40 @@ function buildRoomUI(store, id) {
     },
     // Inhalte selbst auswählen
     editPicks: (d) => openPicker(d.game),
+    // Vorlagen
+    tplSave: async () => {
+      let name = S().meta?.name || '';
+      const onIn = (e) => { if (e.target.id === 'tplName') name = e.target.value; };
+      document.addEventListener('input', onIn);
+      const ok = await modal({
+        title: 'Als Vorlage speichern',
+        html: `<p>Gespeichert werden Spiele &amp; Runden, die Punkte-Regel, die Mitspieler (mit Vorab-Fotos) und die Inhalte-Auswahl.</p>
+          <input id="tplName" class="field" maxlength="40" value="${esc(name)}" placeholder="z. B. Silvester">`,
+        buttons: [{ label: 'Abbrechen', value: false, cls: 'btn-dark' }, { label: '💾 Speichern', value: true, cls: 'btn-green' }],
+      });
+      document.removeEventListener('input', onIn);
+      if (!ok) return;
+      if (!name.trim()) return toast('Bitte einen Namen eingeben.', 'bad');
+      try { await A.saveTemplate(api, S(), name); toast(`Vorlage „${name.trim()}“ gespeichert.`, 'ok'); } catch (err) { toast(fehlertext(err), 'bad'); }
+    },
+    tplLoad: async (d) => {
+      const t = templateList(S()).find((x) => x.id === d.tid);
+      if (!t) return;
+      if (!(await confirmDialog(`Vorlage „${t.name}“ laden?`,
+        'Ablauf, Runden, Punkte-Regel, Mitspieler-Liste und Inhalte-Auswahl dieses Abends werden durch die Vorlage ersetzt. Angemeldete Spieler, Teams und Punkte bleiben.', '📥 Laden'))) return;
+      try { await A.applyTemplate(api, S(), t); toast(`Vorlage „${t.name}“ geladen.`, 'ok'); } catch (err) { toast(fehlertext(err), 'bad'); }
+    },
+    tplDelete: async (d) => {
+      const t = templateList(S()).find((x) => x.id === d.tid);
+      if (!t) return;
+      if (!(await confirmDialog(`Vorlage „${t.name}“ löschen?`, 'Die Vorlage wird endgültig gelöscht. Abende, die schon damit angelegt sind, bleiben unverändert.', '🗑 Löschen', 'btn-red'))) return;
+      await A.deleteTemplate(api, t.id);
+    },
+    playedClear: async () => {
+      if (!(await confirmDialog('Markierungen löschen?', 'Alle „schon dran gewesen“-Hinweise in der Inhalte-Auswahl werden entfernt – für alle Spiele.', '🧹 Löschen', 'btn-red'))) return;
+      await A.clearPlayed(api);
+      toast('Markierungen gelöscht.', 'ok');
+    },
     // Punkte-Regel des Abends
     scoringMode: (d) => A.saveScoring(api, S(), { ...scoringOf(S()), mode: d.mode }),
     scoringEach: (d) => {
@@ -720,7 +755,25 @@ function buildRoomUI(store, id) {
         </div>`;
     }
     patch(sec('plan').querySelector('.h-prof-list'), profileRows(s));
+    const tpls = templateList(s);
+    const playedN = Object.values(s.library?._gespielt || {}).reduce((n, g) => n + Object.keys(g || {}).length, 0);
+    const dateTxt = (ts) => (ts ? new Date(ts).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
     patch(sec('plan').querySelector('.plan-body'), `
+      <div class="panel h-card">
+        <h2 class="script gold-text h-title">💾 Vorlagen</h2>
+        <p class="muted small">Einen eingerichteten Abend speichern und später wieder laden – z. B. für Silvester.</p>
+        ${tpls.length ? `<div class="h-tpl-list">${tpls.map((t) => `
+          <div class="h-tpl-row">
+            <div class="h-tpl-text"><b>${esc(t.name)}</b> <span class="muted small">${esc(dateTxt(t.savedAt))}</span>
+              <div class="muted small">${esc(templateSummary(t))}</div></div>
+            <button class="btn btn-sm" data-action="tplLoad" data-tid="${t.id}">📥 Laden</button>
+            <button class="btn btn-sm btn-dark" data-action="tplDelete" data-tid="${t.id}" title="Vorlage löschen">🗑</button>
+          </div>`).join('')}</div>` : ''}
+        <div class="h-actions">
+          <button class="btn btn-dark" data-action="tplSave">💾 Diesen Abend als Vorlage speichern</button>
+          ${playedN ? `<button class="btn btn-sm btn-dark" data-action="playedClear">🧹 „Schon dran“-Markierungen löschen (${playedN})</button>` : ''}
+        </div>
+      </div>
       <div class="panel h-card">
         <h2 class="script gold-text h-title">🏆 Punkte für den ganzen Abend</h2>
         <div class="seg h-score-mode">
@@ -800,7 +853,7 @@ function buildRoomUI(store, id) {
           <h2 class="script gold-text h-title">${esc(game.icon)} ${esc(game.title)}: Inhalte</h2>
           <button class="btn btn-sm btn-dark" data-pk="close">✕</button>
         </div>
-        <p class="muted small">${own ? '' : '<span class="warn">Beispielinhalte</span> – eigene unter ⚙️ Raum → Inhalte. '}Anhaken, was gespielt werden soll; Reihenfolge mit ▲▼. Nichts angehakt = 🎲 zufällig. Sind mehr Runden geplant als angehakt, wird der Rest zufällig ergänzt.</p>
+        <p class="muted small">${own ? '' : '<span class="warn">Beispielinhalte</span> – eigene unter ⚙️ Raum → Inhalte. '}Anhaken, was gespielt werden soll; Reihenfolge mit ▲▼. Nichts angehakt = 🎲 zufällig. „schon dran“ = an einem früheren Abend eingeplant. Sind mehr Runden geplant als angehakt, wird der Rest zufällig ergänzt.</p>
         <div class="pk-info"></div>
         <div class="ce-body pk-body">
           <div class="pk-sel"></div>
@@ -837,8 +890,10 @@ function buildRoomUI(store, id) {
         .map((it) => {
           const x = itemId(it);
           const on = sel.includes(x);
-          return `<button class="pk-row ${on ? 'is-on' : ''}" data-pk="toggle" data-id="${esc(x)}">
-            <span class="pk-box">${on ? '✔' : ''}</span><span class="pk-text">${esc(itemLabel(it))}</span></button>`;
+          const pl = playedInfo(S(), gameId, x);
+          return `<button class="pk-row ${on ? 'is-on' : ''} ${pl ? 'is-played' : ''}" data-pk="toggle" data-id="${esc(x)}">
+            <span class="pk-box">${on ? '✔' : ''}</span><span class="pk-text">${esc(itemLabel(it))}</span>
+            ${pl ? `<span class="pk-played">schon dran${pl.abend ? `: ${esc(pl.abend)}` : ''}</span>` : ''}</button>`;
         }).join('');
     };
 

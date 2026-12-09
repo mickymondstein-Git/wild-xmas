@@ -73,16 +73,28 @@ const shuffle = (arr) => {
 };
 
 /**
+ * Welche Inhalte kommen voraussichtlich dran? (für die Markierung „schon gespielt“)
+ * Spiele mit playedInOrder: false (Mind the Gap: Songs werden live gewählt)
+ * und ohne Rundenbindung markieren nur die selbst ausgewählten.
+ */
+export function plannedItems(game, state, content, rounds, count) {
+  const per = perRound(game, state);
+  const n = per && game.playedInOrder !== false ? Math.max(count, rounds * per) : count;
+  return content.slice(0, n);
+}
+
+/**
  * Inhalte für den Spielstart: gewählte zuerst (in Reihenfolge), Rest gemischt.
- * → { content, ordered, count }   ordered = false heißt: wie bisher, das Spiel mischt selbst;
+ * → { content, ordered, count }   ordered: Reihenfolge steht fest (das Spiel mischt nicht mehr);
  *   count = Anzahl der gewählten Inhalte (sie stehen vorne).
  */
 export function orderedContent(state, gameId, all) {
   const ids = pickedIds(state, gameId);
-  if (!ids.length) return { content: all, ordered: false, count: 0 };
+  // Ohne Auswahl wird hier gemischt (statt im Spiel) – so ist bekannt, was drankommt
+  if (!ids.length) return { content: shuffle(all), ordered: true, count: 0 };
   const byId = new Map(all.map((it) => [itemId(it), it]));
   const chosen = ids.map((id) => byId.get(id)).filter(Boolean);
-  if (!chosen.length) return { content: all, ordered: false, count: 0 };
+  if (!chosen.length) return { content: shuffle(all), ordered: true, count: 0 };
   const taken = new Set(chosen);
   return { content: [...chosen, ...shuffle(all.filter((it) => !taken.has(it)))], ordered: true, count: chosen.length };
 }

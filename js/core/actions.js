@@ -6,7 +6,9 @@
    schreiben dürfen.
    ===================================================================== */
 
-import { orderedContent } from './picks.js';
+import { orderedContent, plannedItems, itemId } from './picks.js';
+import { buildTemplate, TPL_PATH, PLAYED_PATH } from './templates.js';
+import { profilePhotoKey } from './profiles.js';
 import { rid } from './ui.js';
 import { makeTeams, freeColor, randomTeamName, sortedTeams, shuffleIntoTeams } from './teams.js';
 import { matchList, nextMatchNo, pointsFor } from './scoring.js';
@@ -220,6 +222,13 @@ export async function startGame(api, state, gameId, rounds = plannedRounds(state
   // Selbst ausgewählte Inhalte zuerst, in Reihenfolge (js/core/picks.js)
   const picked = orderedContent(state, gameId, content);
   const { public: pub = {}, hostOnly = {} } = game.setup({ content: picked.content, ordered: picked.ordered, pickedCount: picked.count, state });
+  // Was voraussichtlich drankommt, für spätere Abende markieren (nur eigene Inhalte)
+  const playedUpd = {};
+  if (source === 'upload') {
+    for (const it of plannedItems(game, state, picked.content, rounds, picked.count)) {
+      playedUpd[`${PLAYED_PATH}/${gameId}/${itemId(it)}`] = { at: api.TS, abend: state.meta?.name || '' };
+    }
+  }
   const roundScores = {};
   for (const t of sortedTeams(state.teams)) roundScores[t.id] = 0;
 
@@ -243,6 +252,8 @@ export async function startGame(api, state, gameId, rounds = plannedRounds(state
     [`${room(state.roomId)}/meta/view`]: 'game',
     [`${room(state.roomId)}/meta/currentGame`]: gameId,
   });
+  // Markierung „schon gespielt“ getrennt schreiben – darf den Start nie verhindern
+  if (Object.keys(playedUpd).length) api.update('', playedUpd).catch((e) => console.warn('Markierung nicht gespeichert', e));
   return source;
 }
 
@@ -367,3 +378,38 @@ export async function pickableContent(state, gameId) {
 /** Auswahl speichern ([] = wieder 🎲 zufällig). */
 export const savePicks = (api, roomId, gameId, ids) =>
   api.set(`${room(roomId)}/meta/picks/${gameId}`, ids.length ? ids : null);
+
+/* ---------------------------------------------------------------------
+   Vorlagen (js/core/templates.js)
+   --------------------------------------------------------------------- */
+
+export function saveTemplate(api, state, name) {
+  const key = api.newKey(TPL_PATH);
+  return api.set(`${TPL_PATH}/${key}`, { ...buildTemplate(state, name), savedAt: api.TS });
+}
+
+export const deleteTemplate = (api, tid) => api.remove(`${TPL_PATH}/${tid}`);
+
+/** Vorlage in diesen Abend laden: ersetzt Ablauf, Punkte-Regel, Mitspieler und Auswahl. */
+export function applyTemplate(api, state, t) {
+  const R = room(state.roomId);
+  const upd = {
+    [`${R}/meta/plan`]: Array.isArray(t.plan) ? t.plan : Object.values(t.plan || {}),
+    [`${R}/meta/scoring`]: t.scoring || null,
+    [`${R}/meta/picks`]: t.picks || null,
+    [`${R}/meta/profiles`]: null,
+  };
+  // alte Vorab-Fotos entfernen
+  for (const pid of Object.keys(state.meta?.profiles || {})) upd[`${R}/photos/${profilePhotoKey(pid)}`] = null;
+  for (const [pid, p] of Object.entries(t.profiles || {})) {
+    const teamId = p.teamId && state.teams?.[p.teamId] ? p.teamId : null;
+    upd[`${R}/meta/profiles/${pid}`] = { name: p.name, order: p.order ?? 0, ...(teamId ? { teamId } : {}) };
+    if (t.photos?.[pid]) upd[`${R}/photos/${profilePhotoKey(pid)}`] = t.photos[pid];
+  }
+  // meta/profiles erst löschen, dann neu schreiben → zwei Schritte vermeiden Pfad-Konflikte
+  const { [`${R}/meta/profiles`]: _drop, ...rest } = upd;
+  return api.set(`${R}/meta/profiles`, null).then(() => api.update('', rest));
+}
+
+/** Alle „schon gespielt“-Markierungen löschen. */
+export const clearPlayed = (api) => api.remove(PLAYED_PATH);
