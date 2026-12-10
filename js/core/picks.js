@@ -7,6 +7,10 @@
 
    rooms/{id}/meta/picks/{gameId}   [itemId …]   gewählte Inhalte, in Reihenfolge
                                                  (fehlt = 🎲 zufällig)
+   rooms/{id}/meta/cats/{gameId}    [katId …]    nur für Spiele mit Kategorien
+                                                 (game.categories / game.categoryOf):
+                                                 zufällig nur aus diesen Kategorien
+                                                 (fehlt = alle Kategorien)
 
    Beim Start kommen die gewählten Inhalte zuerst und in dieser
    Reihenfolge, der Rest gemischt dahinter (falls mehr Runden gespielt
@@ -48,6 +52,16 @@ export function pickedIds(state, gameId) {
   return list.filter((x) => typeof x === 'string');
 }
 
+/** Gewählte Kategorien eines Spiels (leer = alle). */
+export function pickedCats(state, gameId) {
+  const raw = state.meta?.cats?.[gameId];
+  const list = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? Object.values(raw) : [];
+  return list.filter((x) => typeof x === 'string');
+}
+
+/** Kategorie eines Inhalts (nur bei Spielen mit Kategorien, sonst null). */
+export const catOf = (game, item) => (typeof game?.categoryOf === 'function' ? game.categoryOf(item) : null);
+
 /** Wie viele Inhalte verbraucht eine Runde? (null = nicht an Runden gebunden) */
 export function perRound(game, state) {
   if (typeof game?.itemsPerRound === 'function') {
@@ -88,8 +102,15 @@ export function plannedItems(game, state, content, rounds, count) {
  * → { content, ordered, count }   ordered: Reihenfolge steht fest (das Spiel mischt nicht mehr);
  *   count = Anzahl der gewählten Inhalte (sie stehen vorne).
  */
-export function orderedContent(state, gameId, all) {
+export function orderedContent(state, gameId, all, game = null) {
   const ids = pickedIds(state, gameId);
+  // Kategorien gewählt → zufällig nur aus diesen (selbst Angehakte kommen trotzdem dran)
+  const cats = game?.categories ? pickedCats(state, gameId) : [];
+  if (cats.length) {
+    const want = new Set(ids);
+    const inCats = all.filter((it) => cats.includes(catOf(game, it)) || want.has(itemId(it)));
+    if (inCats.length) all = inCats;
+  }
   // Ohne Auswahl wird hier gemischt (statt im Spiel) – so ist bekannt, was drankommt
   if (!ids.length) return { content: shuffle(all), ordered: true, count: 0 };
   const byId = new Map(all.map((it) => [itemId(it), it]));

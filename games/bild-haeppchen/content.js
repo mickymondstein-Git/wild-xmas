@@ -8,6 +8,7 @@
    ===================================================================== */
 
 import { fileToJpeg } from '../../js/core/image.js';
+import { KATEGORIEN, katOf } from './index.js';
 
 const ID = 'bild-haeppchen';
 
@@ -26,6 +27,8 @@ export default function mount(el, ctx) {
         <label class="btn btn-block btn-dark bh-ce-add">＋ Einzelne Bilder
           <input type="file" class="bh-ce-files" accept="image/*" multiple hidden></label>
       </div>
+      <label class="bh-ce-newkat small">Kategorie für neue Bilder:
+        <select class="field bh-ce-katsel">${KATEGORIEN.map((k) => `<option value="${k.id}">${k.icon} ${k.label}</option>`).join('')}</select></label>
       <div class="bh-ce-drop small">… oder Bilder bzw. einen Ordner einfach hierher ziehen</div>
       <div class="bh-ce-progress small" hidden></div>
       <div class="bh-ce-list"></div>
@@ -68,7 +71,8 @@ export default function mount(el, ctx) {
       try {
         const bild = await fileToJpeg(f);
         const key = ctx.api.newKey(base);
-        await ctx.api.set(`${base}/${key}`, { bild, antwort, n: maxN + n });
+        const kategorie = el.querySelector('.bh-ce-katsel').value || 'promi';
+        await ctx.api.set(`${base}/${key}`, { bild, antwort, n: maxN + n, kategorie });
         have.add(antwort.toLowerCase());
         added++;
       } catch (err) {
@@ -118,6 +122,8 @@ export default function mount(el, ctx) {
   list.addEventListener('change', (e) => {
     const inp = e.target.closest('[data-answer]');
     if (inp) ctx.api.set(`${base}/${inp.dataset.answer}/antwort`, inp.value.trim().slice(0, 200));
+    const ks = e.target.closest('[data-kat]');
+    if (ks) ctx.api.set(`${base}/${ks.dataset.kat}/kategorie`, ks.value);
   });
 
   list.addEventListener('click', async (e) => {
@@ -148,7 +154,10 @@ export default function mount(el, ctx) {
         <div class="bh-ce-item">
           <span class="bh-ce-no">${i + 1}</span>
           <img class="bh-ce-thumb" src="${esc(it.bild)}" alt="">
-          <input class="field bh-ce-answer ${it.antwort ? '' : 'is-missing'}" data-answer="${esc(it.key)}" value="${esc(it.antwort || '')}" placeholder="Lösung eintragen …" maxlength="200">
+          <div class="bh-ce-fields">
+            <input class="field bh-ce-answer ${it.antwort ? '' : 'is-missing'}" data-answer="${esc(it.key)}" value="${esc(it.antwort || '')}" placeholder="Lösung eintragen …" maxlength="200">
+            <select class="field bh-ce-kat" data-kat="${esc(it.key)}">${KATEGORIEN.map((k) => `<option value="${k.id}" ${katOf(it) === k.id ? 'selected' : ''}>${k.icon} ${k.label}</option>`).join('')}</select>
+          </div>
           <div class="bh-ce-btns">
             <button class="btn btn-sm btn-dark" data-act="up" data-key="${esc(it.key)}" ${i === 0 ? 'disabled' : ''} title="nach oben">▲</button>
             <button class="btn btn-sm btn-dark" data-act="down" data-key="${esc(it.key)}" ${i === its.length - 1 ? 'disabled' : ''} title="nach unten">▼</button>

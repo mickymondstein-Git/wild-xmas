@@ -18,12 +18,27 @@
      buzzerOpen, buzz {uid,teamId,name,at}, lockedPlayers, lastWrong/lastCorrect
      answer        Lösung – erst nach „richtig“ oder „Auflösen“
    rooms/{id}/gameMedia: { bild, n }  – das aktuelle Bild (nur das eine)
-   hostOnly/{id}/game:   { items: [{ antwort, src | key }] }
-   library/bild-haeppchen/{key}: { bild, antwort, n }   (gilt für jeden Abend)
+   hostOnly/{id}/game:   { items: [{ antwort, kategorie, src | key }] }
+   library/bild-haeppchen/{key}: { bild, antwort, n, kategorie? }   (gilt für jeden Abend)
+   kategorie: siehe KATEGORIEN (ohne Angabe = Promis). In der Inhalte-Auswahl
+   wählt die Moderation pro Abend, aus welchen Kategorien gezogen wird; die
+   Kategorie steht beim Bild als Hinweis auf dem TV (game.kategorie).
+   Großbild: Solange ein Bild läuft, schaltet der TV auf „bh-wide“ – schmale
+   Kopfzeile, kein Moderator, Bild fast bildschirmfüllend.
      ← Bilder aus dem Bild-Editor in der Moderation (⚙️ Raum → Inhalte)
    ===================================================================== */
 
 import { GRID, INTERVAL } from './logic.js';
+
+export const KATEGORIEN = [
+  { id: 'promi', label: 'Promis', icon: '⭐', tv: 'Promi' },
+  { id: 'comic', label: 'Comic & Trickfilm', icon: '🦸', tv: 'Comic- oder Trickfilmfigur' },
+  { id: 'ding', label: 'Alltagsgegenstände', icon: '🧺', tv: 'Gegenstand aus dem Alltag' },
+  { id: 'ort', label: 'Orte & Sehenswürdigkeiten', icon: '🏛', tv: 'Sehenswürdigkeit' },
+  { id: 'bekannt', label: 'Leute, die alle kennen', icon: '👥', tv: 'Jemand, den alle kennen' },
+];
+export const katOf = (it) => (KATEGORIEN.some((k) => k.id === it?.kategorie) ? it.kategorie : 'promi');
+export const kat = (id) => KATEGORIEN.find((k) => k.id === id) || null;
 
 export default {
   id: 'bild-haeppchen',
@@ -43,6 +58,8 @@ export default {
   contentEditLabel: '🖼️ Bilder verwalten',
 
   contentLabel: (n) => `${n} ${n === 1 ? 'Bild' : 'Bilder'}`,
+  categories: KATEGORIEN,
+  categoryOf: katOf,
 
   /**
    * JSON-Upload (optional): [{ "bild": "https://… oder data:image/…", "antwort": "…" }]
@@ -56,7 +73,7 @@ export default {
     for (const it of raw) {
       const bild = String(it?.bild ?? it?.image ?? '').trim();
       const antwort = String(it?.antwort ?? it?.answer ?? '').trim();
-      if (bild && antwort) items.push({ bild, antwort: antwort.slice(0, 200) });
+      if (bild && antwort) items.push({ bild, antwort: antwort.slice(0, 200), kategorie: katOf(it) });
     }
     if (!items.length) return { ok: false, error: 'Keine gültigen Bilder – jedes braucht "bild" und "antwort".' };
     return { ok: true, items };
@@ -70,8 +87,8 @@ export default {
     // ordered: Moderation hat Bilder selbst ausgewählt → Reihenfolge behalten
     if (!ordered) for (let i = mixed.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mixed[i], mixed[j]] = [mixed[j], mixed[i]]; }
     const items = mixed.map((it) => (it._key
-      ? { antwort: it.antwort || '', key: it._key }
-      : { antwort: it.antwort || '', src: it.bild }));
+      ? { antwort: it.antwort || '', kategorie: katOf(it), key: it._key }
+      : { antwort: it.antwort || '', kategorie: katOf(it), src: it.bild }));
     return {
       public: {
         step: 'idle', imgIndex: -1, imgTotal: items.length,

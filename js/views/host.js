@@ -24,7 +24,7 @@ import { keepAwake } from '../core/device.js';
 import * as A from '../core/actions.js';
 import { profileList, claimedBy, profilePhoto, isProfilePhotoKey } from '../core/profiles.js';
 import { openSelfieEditor } from '../core/selfie.js';
-import { itemId, itemLabel, pickedIds, perRound } from '../core/picks.js';
+import { itemId, itemLabel, pickedIds, perRound, pickedCats, catOf } from '../core/picks.js';
 import { templateList, templateSummary, playedInfo } from '../core/templates.js';
 import { openFeedback, feedbackListHtml, feedbackText } from '../core/feedback.js';
 
@@ -720,7 +720,7 @@ function buildRoomUI(store, id) {
             <b>${esc(g.title)}</b> ${status}
             ${m ? '' : `<span class="h-pill ${isFinale(s, e.id) && sc.finale ? 'warn' : ''}">Sieg = ${pointsText(pointsFor(s, i + 1, e.id))}${isFinale(s, e.id) && sc.finale ? ' · Finale ×2' : ''}</span>`}
             <div class="muted small">${esc(g.roundUnit || '')} · ${contentInfo(g)}</div>
-            ${g.noContent ? '' : `<button class="btn btn-sm btn-dark h-pick-btn" data-action="editPicks" data-game="${e.id}">📋 Inhalte: ${pickedIds(s, e.id).length ? `<b>${pickedIds(s, e.id).length} ausgewählt</b>` : '🎲 zufällig'}</button>`}
+            ${g.noContent ? '' : `<button class="btn btn-sm btn-dark h-pick-btn" data-action="editPicks" data-game="${e.id}">📋 Inhalte: ${pickedIds(s, e.id).length ? `<b>${pickedIds(s, e.id).length} ausgewählt</b>` : '🎲 zufällig'}${catsText(g, s)}</button>`}
           </div>
           <div class="h-plan-ctrls">
           <div class="h-plan-rounds" title="Runden">
@@ -834,6 +834,13 @@ function buildRoomUI(store, id) {
   }
 
   /* ---------- 📋 Inhalte auswählen (Dialog) ---------- */
+  /** „ · ⭐🦸 “ – gewählte Kategorien kurz für die Ablauf-Zeile. */
+  function catsText(game, s) {
+    if (!game.categories) return '';
+    const cs = pickedCats(s, game.id).map((c) => game.categories.find((k) => k.id === c)).filter(Boolean);
+    return cs.length ? ` · ${cs.map((k) => k.icon).join('')}` : '';
+  }
+
   async function openPicker(gameId) {
     const game = getGame(gameId);
     if (!game || game.noContent) return;
@@ -844,6 +851,9 @@ function buildRoomUI(store, id) {
     const byId = new Map(items.map((it) => [itemId(it), it]));
     let sel = pickedIds(S(), gameId).filter((x) => byId.has(x));
     let filter = '';
+    const cats = game.categories || null;
+    let selCats = cats ? pickedCats(S(), gameId).filter((c) => cats.some((k) => k.id === c)) : [];
+    const catLabel = (it) => { const k = cats?.find((c) => c.id === catOf(game, it)); return k ? `${k.icon} ` : ''; };
 
     const bd = document.createElement('div');
     bd.className = 'modal-backdrop content-editor-backdrop';
@@ -855,6 +865,7 @@ function buildRoomUI(store, id) {
         </div>
         <p class="muted small">${own ? '' : '<span class="warn">Beispielinhalte</span> – eigene unter ⚙️ Raum → Inhalte. '}Anhaken, was gespielt werden soll; Reihenfolge mit ▲▼. Nichts angehakt = 🎲 zufällig. „schon dran“ = an einem früheren Abend eingeplant. Sind mehr Runden geplant als angehakt, wird der Rest zufällig ergänzt.</p>
         <div class="pk-info"></div>
+        ${cats ? '<div class="pk-cats"></div>' : ''}
         <div class="ce-body pk-body">
           <div class="pk-sel"></div>
           <input class="field pk-filter" placeholder="🔍 Suchen …" ${items.length > 12 ? '' : 'hidden'}>
@@ -877,22 +888,30 @@ function buildRoomUI(store, id) {
       $$('.pk-info').innerHTML = sel.length
         ? `<b>${sel.length} ausgewählt</b>${per ? ` → reicht für ${full} ${full === 1 ? 'Runde' : 'Runden'}${per > 1 ? ` (${per} pro Runde)` : ''}` : ''}${planned ? ` · geplant: ${planned}` : ''}${planned && need > planned ? ` → <b>wird auf ${need} erhöht</b>` : ''}`
         : '🎲 Zufällig – nichts angehakt.';
+      if (cats) {
+        $$('.pk-cats').innerHTML = `<div class="label muted">Kategorien – zufällig nur aus den markierten (keine markiert = alle)</div>
+          <div class="pk-cat-row">${cats.map((k) => {
+            const n = items.filter((it) => catOf(game, it) === k.id).length;
+            return `<button class="btn btn-sm ${selCats.includes(k.id) ? 'btn-green' : 'btn-dark'}" data-pk="cat" data-cat="${k.id}" ${n ? '' : 'disabled'}>${k.icon} ${esc(k.label)} (${n})</button>`;
+          }).join('')}</div>`;
+      }
       $$('.pk-sel').innerHTML = sel.length ? '<div class="label muted">Reihenfolge</div>' + sel.map((x, i) => `
         <div class="pk-row is-on">
-          <span class="pk-no">${i + 1}</span><span class="pk-text">${esc(itemLabel(byId.get(x)))}</span>
+          <span class="pk-no">${i + 1}</span><span class="pk-text">${esc(catLabel(byId.get(x)) + itemLabel(byId.get(x)))}</span>
           <button class="btn btn-sm btn-dark btn-icon" data-pk="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Nach oben">▲</button>
           <button class="btn btn-sm btn-dark btn-icon" data-pk="down" data-i="${i}" ${i === sel.length - 1 ? 'disabled' : ''} aria-label="Nach unten">▼</button>
           <button class="btn btn-sm btn-dark btn-icon" data-pk="toggle" data-id="${esc(x)}" aria-label="Entfernen">✕</button>
         </div>`).join('') : '';
       const f = filter.trim().toLowerCase();
-      $$('.pk-all').innerHTML = `<div class="label muted">Alle (${items.length})</div>` + items
+      const shownItems = items.filter((it) => !selCats.length || selCats.includes(catOf(game, it)));
+      $$('.pk-all').innerHTML = `<div class="label muted">${selCats.length ? 'In den markierten Kategorien' : 'Alle'} (${shownItems.length})</div>` + shownItems
         .filter((it) => !f || itemLabel(it).toLowerCase().includes(f))
         .map((it) => {
           const x = itemId(it);
           const on = sel.includes(x);
           const pl = playedInfo(S(), gameId, x);
           return `<button class="pk-row ${on ? 'is-on' : ''} ${pl ? 'is-played' : ''}" data-pk="toggle" data-id="${esc(x)}">
-            <span class="pk-box">${on ? '✔' : ''}</span><span class="pk-text">${esc(itemLabel(it))}</span>
+            <span class="pk-box">${on ? '✔' : ''}</span><span class="pk-text">${esc(catLabel(it) + itemLabel(it))}</span>
             ${pl ? `<span class="pk-played">schon dran${pl.abend ? `: ${esc(pl.abend)}` : ''}</span>` : ''}</button>`;
         }).join('');
     };
@@ -915,17 +934,22 @@ function buildRoomUI(store, id) {
         const j = act === 'up' ? i - 1 : i + 1;
         if (j >= 0 && j < sel.length) [sel[i], sel[j]] = [sel[j], sel[i]];
       }
-      if (act === 'random') sel = [];
+      if (act === 'random') { sel = []; selCats = []; }
+      if (act === 'cat') {
+        const c = b.dataset.cat;
+        selCats = selCats.includes(c) ? selCats.filter((y) => y !== c) : [...selCats, c];
+      }
       if (act === 'save') {
         try {
           await A.savePicks(api, id, gameId, sel);
+          if (cats) await A.saveCats(api, id, gameId, selCats);
           // Mehr angehakt als Runden geplant → Runden erhöhen
           const per = perRound(game, S());
           const plan = planOf(S());
           const e2 = plan.find((x) => x.id === gameId);
           const need = per && sel.length ? Math.ceil(sel.length / per) : 0;
           if (e2 && need > e2.rounds) { e2.rounds = Math.min(MAX_ROUNDS, need); await A.savePlan(api, id, plan); }
-          toast(sel.length ? `${game.title}: ${sel.length} ausgewählt.` : `${game.title}: zufällig.`, 'ok');
+          toast(sel.length ? `${game.title}: ${sel.length} ausgewählt.` : `${game.title}: zufällig${selCats.length ? ` aus ${selCats.length} ${selCats.length === 1 ? 'Kategorie' : 'Kategorien'}` : ''}.`, 'ok');
           return close();
         } catch (err) { return toast(fehlertext(err), 'bad'); }
       }

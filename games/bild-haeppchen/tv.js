@@ -6,6 +6,7 @@
    ===================================================================== */
 
 import { revealedCount, total, msToNext, pieces, clipPath, rng } from './logic.js';
+import { kat } from './index.js';
 
 // 70er-Tapete: Orange, Braun, Senf, Oliv
 const PALETTE = [
@@ -24,6 +25,7 @@ export default function mount(el, ctx) {
     <div class="bh-tv">
       <div class="bh-top">
         <span class="label bh-progress"></span>
+        <span class="bh-kat"></span>
         <span class="label bh-state"></span>
       </div>
       <div class="bh-stage">
@@ -62,6 +64,18 @@ export default function mount(el, ctx) {
     screen.style.height = `${Math.round(h0 * k)}px`;
   }
   img.addEventListener('load', fit);
+  const ro = new ResizeObserver(() => fit());
+  ro.observe(stageEl);
+
+  /* ---- Großbild: schmale Kopfzeile, kein Moderator, solange ein Bild läuft ---- */
+  const stageRoot = el.closest('#stage') || document.body;
+  let wide = null;
+  function setWide(on) {
+    if (on === wide) return;
+    wide = on;
+    stageRoot.classList.toggle('bh-wide', on);
+    requestAnimationFrame(fit);
+  }
 
   /* ---- Abdeckung aufbauen ---- */
   function buildCovers() {
@@ -153,6 +167,9 @@ export default function mount(el, ctx) {
 
     // ---- Bildschirm ----
     const idle = g.step === 'idle' || g.imgIndex < 0;
+    setWide(!idle && g.phase !== 'result');
+    const k = !idle ? kat(g.kategorie || 'promi') : null;
+    patch($('.bh-kat'), k ? `<span class="bh-kat-chip">${k.icon} ${esc(k.tv)}</span>` : '');
     screen.classList.toggle('is-idle', idle);
     buildCovers();
     if (!img.naturalWidth) fit();
@@ -192,5 +209,5 @@ export default function mount(el, ctx) {
     patch($('.bh-bottom'), bottom);
   });
 
-  return () => { unsub(); offMedia?.(); clearInterval(timer); ctx.moderator?.release(); };
+  return () => { unsub(); offMedia?.(); clearInterval(timer); ro.disconnect(); stageRoot.classList.remove('bh-wide'); ctx.moderator?.release(); };
 }

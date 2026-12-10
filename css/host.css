@@ -401,3 +401,7 @@ a { color: var(--gold-200); }
 .h-tpl-text { flex: 1; min-width: 0; }
 .pk-row.is-played:not(.is-on) .pk-text { opacity: .6; }
 .pk-played { flex: none; font-size: .78rem; font-weight: 700; color: var(--gold-200, #f5d27a); padding: 2px 8px; border-radius: 999px; background: rgba(245, 192, 66, .14); }
+
+/* Inhalte-Auswahl: Kategorien (z. B. Unwrapped) */
+.pk-cats { display: grid; gap: 6px; }
+.pk-cat-row { display: flex; flex-wrap: wrap; gap: 6px; }

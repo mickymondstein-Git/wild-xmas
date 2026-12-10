@@ -48,6 +48,7 @@ export default function mount(el, ctx) {
         [`${R}/game/lastWrong`]: null,
         [`${R}/game/lastCorrect`]: null,
         [`${R}/game/answer`]: null,
+        [`${R}/game/kategorie`]: item.kategorie || 'promi',
         [`${R}/game/buzzerOpen`]: true,
       });
     },

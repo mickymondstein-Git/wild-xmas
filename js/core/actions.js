@@ -220,7 +220,7 @@ export async function startGame(api, state, gameId, rounds = plannedRounds(state
   if (!content.length && !game.noContent) throw new Error('Keine Inhalte für dieses Spiel vorhanden.');
 
   // Selbst ausgewählte Inhalte zuerst, in Reihenfolge (js/core/picks.js)
-  const picked = orderedContent(state, gameId, content);
+  const picked = orderedContent(state, gameId, content, game);
   const { public: pub = {}, hostOnly = {} } = game.setup({ content: picked.content, ordered: picked.ordered, pickedCount: picked.count, state });
   // Was voraussichtlich drankommt, für spätere Abende markieren (nur eigene Inhalte)
   const playedUpd = {};
@@ -379,6 +379,10 @@ export async function pickableContent(state, gameId) {
 export const savePicks = (api, roomId, gameId, ids) =>
   api.set(`${room(roomId)}/meta/picks/${gameId}`, ids.length ? ids : null);
 
+/** Kategorien für die Zufallsauswahl (leer = alle). */
+export const saveCats = (api, roomId, gameId, ids) =>
+  api.set(`${room(roomId)}/meta/cats/${gameId}`, ids.length ? ids : null);
+
 /* ---------------------------------------------------------------------
    Vorlagen (js/core/templates.js)
    --------------------------------------------------------------------- */
@@ -397,6 +401,7 @@ export function applyTemplate(api, state, t) {
     [`${R}/meta/plan`]: Array.isArray(t.plan) ? t.plan : Object.values(t.plan || {}),
     [`${R}/meta/scoring`]: t.scoring || null,
     [`${R}/meta/picks`]: t.picks || null,
+    [`${R}/meta/cats`]: t.cats || null,
     [`${R}/meta/profiles`]: null,
   };
   // alte Vorab-Fotos entfernen

@@ -42,6 +42,7 @@ export function buildTemplate(state, name) {
     profiles,
     photos: Object.keys(photos).length ? photos : null,
     picks: state.meta?.picks || null,
+    cats: state.meta?.cats || null,
   };
 }
 
