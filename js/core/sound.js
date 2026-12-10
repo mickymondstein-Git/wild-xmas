@@ -240,7 +240,75 @@ function tone(freq, dur, { type = 'sine', gain = 0.2, when = 0, slideTo = null }
   o.stop(t0 + dur + 0.05);
 }
 
+/* ---------- Show-Effekte (selbst erzeugt, ohne Audiodateien) ---------- */
+let noiseBuf = null;
+function noise() {
+  if (!noiseBuf) {
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  src.loop = true;
+  return src;
+}
+/** Rauschen durch einen Filter, dessen Frequenz von f0 nach f1 gleitet (Whoosh, Riser). */
+function sweep({ dur, f0, f1, q = 1.2, gain = 0.3, when = 0, type = 'bandpass', attack = 0.4 }) {
+  const t0 = ctx.currentTime + when;
+  const src = noise();
+  const f = ctx.createBiquadFilter();
+  const g = ctx.createGain();
+  f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t0);
+  f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + dur * attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f).connect(g).connect(ctx.destination);
+  src.start(t0, Math.random());
+  src.stop(t0 + dur + 0.05);
+}
+/** Kurzer Rauschschlag (Snare / Becken). */
+function hit({ when = 0, dur = 0.12, gain = 0.25, freq = 1800, type = 'highpass' }) {
+  const t0 = ctx.currentTime + when;
+  const src = noise();
+  const f = ctx.createBiquadFilter();
+  const g = ctx.createGain();
+  f.type = type; f.frequency.value = freq;
+  g.gain.setValueAtTime(gain, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f).connect(g).connect(ctx.destination);
+  src.start(t0, Math.random());
+  src.stop(t0 + dur + 0.02);
+}
+
 const synth = {
+  // neue Frage / neues Bild fliegt ein
+  whoosh: () => sweep({ dur: 0.55, f0: 300, f1: 4200, q: 1.6, gain: 0.32, attack: 0.55 }),
+  // Spannung steigt (vor einem großen Auftritt)
+  riser: () => {
+    sweep({ dur: 1.3, f0: 200, f1: 7000, q: 2.5, gain: 0.22, attack: 0.95 });
+    tone(220, 1.3, { type: 'sawtooth', gain: 0.05, slideTo: 880 });
+  },
+  // großer Auftritt: tiefer Schlag + Becken
+  impact: () => {
+    tone(110, 0.7, { type: 'sine', gain: 0.55, slideTo: 38 });
+    tone(55, 0.9, { type: 'triangle', gain: 0.3 });
+    hit({ dur: 1.2, gain: 0.22, freq: 5000 });
+    hit({ dur: 0.18, gain: 0.3, freq: 900, type: 'lowpass' });
+  },
+  // Trommelwirbel (1,5 s, lauter werdend) mit Beckenschlag am Ende
+  drumroll: () => {
+    const n = 30;
+    for (let i = 0; i < n; i++) hit({ when: i * 0.05, dur: 0.06, gain: 0.05 + 0.2 * (i / n), freq: 1500, type: 'bandpass' });
+    hit({ when: n * 0.05, dur: 1.4, gain: 0.28, freq: 4500 });
+    tone(90, 0.5, { type: 'sine', gain: 0.45, when: n * 0.05, slideTo: 45 });
+  },
+  // Glitzern (Punkte, Lösung)
+  sparkle: () => [2093, 2637, 3136, 4186, 3520].forEach((f, i) => tone(f, 0.28, { type: 'sine', gain: 0.07, when: i * 0.06 })),
+  // Münz-Ding beim Punktezählen
+  coin: () => { tone(1319, 0.09, { type: 'square', gain: 0.06 }); tone(1976, 0.4, { type: 'square', gain: 0.06, when: 0.08 }); },
   tick: () => tone(2200, 0.035, { type: 'square', gain: 0.08 }),
   fanfare: () => {
     // kleine Show-Fanfare: C – E – G – C' (gehalten)

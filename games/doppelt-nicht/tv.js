@@ -7,6 +7,7 @@
    Auf Kommando die komplette Lösungsliste (Genanntes leuchtet).
    ===================================================================== */
 
+import { freshIn } from '../../js/core/fx.js';
 import { ANSWER_MS, judge } from './index.js';
 import { elapsed } from '../../js/core/live-game.js';
 
@@ -70,6 +71,7 @@ export default function mount(el, ctx) {
     qEl.classList.toggle('is-waiting', g.step === 'idle');
     qEl.classList.toggle('is-long', q.length > 60);
     patch(qEl, esc(q));
+    freshIn(qEl, g.step === 'idle' ? '' : q);
 
     let stage = '';
     if (g.step === 'idle') {

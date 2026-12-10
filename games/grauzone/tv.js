@@ -7,6 +7,7 @@
    Punktezone (3/2/1), dazu die verbuchten Punkte.
    ===================================================================== */
 
+import { freshIn } from '../../js/core/fx.js';
 import { CALLS } from './index.js';
 
 export default function mount(el, ctx) {
@@ -71,6 +72,7 @@ export default function mount(el, ctx) {
             <div class="gz-who-team">${esc(team?.name || '')} · ${g.guess ? (counter && !g.call ? `${esc(counter.name)}: zu hoch, genau oder zu niedrig?` : 'gleich wird aufgelöst …') : 'nennt einen Begriff – das Team tippt die Zahl'}</div></div>
         </div>`;
 
+    freshIn($('.gz-stage'), `${g.links}|${g.rechts}`);
     patch($('.gz-stage'), `
       <div class="gz-pair">
         <div class="gz-end is-l">${esc(g.links || '')}</div>

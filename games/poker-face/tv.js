@@ -4,6 +4,7 @@
    Erzählenden und welche Teams getippt haben – dann die Auflösung.
    ===================================================================== */
 
+import { freshIn } from '../../js/core/fx.js';
 import { ROLLE } from './index.js';
 
 export default function mount(el, ctx) {
@@ -19,6 +20,7 @@ export default function mount(el, ctx) {
   addBulbs(el.querySelector('.pf-qframe'), { spacing: 34, size: 13 });
   const $ = (s) => el.querySelector(s);
   let prev = null;
+  let suspenseAt = null;     // frische Auflösung → Trommelwirbel, dann erst der Name
 
   const unsub = ctx.subscribe((s) => {
     const g = s.game;
@@ -33,12 +35,14 @@ export default function mount(el, ctx) {
       if (g.step === 'guess' && prev.step !== 'guess') { mod?.release(); mod?.hold('spannung'); }
       if (g.step === 'revealed' && g.reveal && prev.revealAt !== g.reveal.at) {
         mod?.release();
-        play('reveal');
+        suspenseAt = g.reveal.at;
+        play('drumroll');
         const anyRight = Object.values(g.reveal.right || {}).some(Boolean);
+        setTimeout(() => play('impact'), 1500);
         setTimeout(() => {
           play(anyRight ? 'correct' : 'wrong');
           mod?.react(anyRight ? 'richtig' : 'falsch', 3500);
-        }, 900);
+        }, 2300);
       }
     } else if (g.step === 'story' || g.step === 'guess') mod?.hold('spannung');
     prev = { sig, step: g.step, revealAt: g.reveal?.at };
@@ -56,6 +60,7 @@ export default function mount(el, ctx) {
     qEl.classList.toggle('is-waiting', g.step === 'idle');
     qEl.classList.toggle('is-long', q.length > 90);
     patch(qEl, esc(q));
+    freshIn(qEl, g.step === 'idle' ? '' : q);
 
     // ---- Bühne ----
     let stage = '';
@@ -83,13 +88,15 @@ export default function mount(el, ctx) {
     } else if (g.step === 'revealed' && g.reveal) {
       const r = g.reveal;
       const p = ctx.player(r.uid);
+      const sus = suspenseAt === r.at ? 'is-suspense' : '';
       stage = `
-        <div class="pf-verdict pf-luege" key="${esc(String(r.at))}">
+        <div class="pf-drum ${sus}">🥁 Und gelogen hat …</div>
+        <div class="pf-verdict pf-luege ${sus}" key="${esc(String(r.at))}">
           <span class="pf-verdict-face">${ctx.face(r.uid, null, 'pf-face')}</span>
           <div><div class="pf-verdict-name">${esc(p?.name || '?')}</div>
           <div class="pf-verdict-word">🤥 hat gelogen!</div></div>
         </div>
-        <div class="pf-chips">
+        <div class="pf-chips pf-result-chips ${sus}">
           ${Object.entries(r.right || {}).map(([tid, ok]) => `
             <span class="pf-chip is-result ${ok ? 'is-ok' : 'is-bad'}" style="--team:${ctx.teamColor(tid)}">
               <span class="pf-dot"></span>${esc(ctx.team(tid)?.name || '')} ${ok ? '✅ +1' : '❌ reingelegt'}</span>`).join('')}

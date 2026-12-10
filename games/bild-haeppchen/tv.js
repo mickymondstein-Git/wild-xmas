@@ -5,6 +5,7 @@
    Zeigt die Lösung erst nach „Richtig“ oder „Auflösen“.
    ===================================================================== */
 
+import { freshIn } from '../../js/core/fx.js';
 import { revealedCount, total, msToNext, pieces, clipPath, rng } from './logic.js';
 import { kat } from './index.js';
 
@@ -160,6 +161,7 @@ export default function mount(el, ctx) {
       mod?.hold('spannung');
     }
     prev = { buzzUid: g.buzz?.uid, correctAt: g.lastCorrect?.at, wrongAt: g.lastWrong?.at, step: g.step, imgIndex: g.imgIndex };
+    freshIn($('.bh-set'), g.imgIndex >= 0 ? g.imgIndex : '');
 
     // ---- Kopf ----
     const planned = g.rounds ? Math.min(g.rounds, g.imgTotal) : g.imgTotal;   // gespielt werden so viele, wie Runden eingestellt sind

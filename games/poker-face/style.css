@@ -39,7 +39,7 @@
 .pf-question.is-waiting { color: var(--ink-2); font-size: 56px; }
 @keyframes pf-in { from { opacity: 0; transform: translateY(16px); } }
 
-.pf-stage { display: grid; justify-items: center; align-content: center; gap: 26px; min-height: 0; }
+.pf-stage { position: relative; display: grid; justify-items: center; align-content: center; gap: 26px; min-height: 0; }
 .pf-idle { font-size: 200px; filter: drop-shadow(0 10px 20px rgba(0,0,0,.6)); animation: pf-float 3s ease-in-out infinite; }
 @keyframes pf-float { 50% { transform: translateY(-14px) rotate(-4deg); } }
 
@@ -184,3 +184,23 @@
 .pf-h-guess:has(.pf-h-suspects) { grid-template-columns: 1fr; }
 .pf-h-suspects { display: flex; flex-wrap: wrap; gap: 8px; }
 .pf-h-suspects .btn { min-height: 54px; font-size: 1.1rem; display: inline-flex; align-items: center; gap: 6px; }
+
+/* Auflösung mit Trommelwirbel: erst „Und gelogen hat …“, dann knallt der Name rein */
+.pf-drum { display: none; }
+.pf-drum.is-suspense {
+  display: block; position: absolute; left: 50%; top: 50%; z-index: 2; white-space: nowrap;
+  font: 400 110px/1 var(--font-label); color: #fff; letter-spacing: .03em;
+  text-shadow: 0 0 30px #e0404f, 0 0 70px #e0404f, 0 6px 14px #000;
+  animation: pf-drum 1.55s ease-in both;
+}
+@keyframes pf-drum {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); }
+  15% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  20%, 40%, 60%, 80% { transform: translate(calc(-50% - 6px), -50%) rotate(-1deg) scale(1.02); }
+  30%, 50%, 70%, 90% { transform: translate(calc(-50% + 6px), -50%) rotate(1deg) scale(1.04); }
+  96% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.4); }
+}
+.pf-verdict.is-suspense { animation-delay: 1.5s; }
+.pf-result-chips.is-suspense { animation: pf-chips-in .5s 2.2s both; }
+@keyframes pf-chips-in { from { opacity: 0; transform: translateY(30px); } }

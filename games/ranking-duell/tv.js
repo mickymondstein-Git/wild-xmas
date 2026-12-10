@@ -5,6 +5,8 @@
    gefunden hat. Dazu: welches Team am Zug ist, ❌-Zähler, Topf und Klau-Moment.
    ===================================================================== */
 
+import { freshIn } from '../../js/core/fx.js';
+
 export default function mount(el, ctx) {
   const { esc, patch, addBulbs } = ctx.ui;
   const { play } = ctx.sound;
@@ -79,6 +81,7 @@ export default function mount(el, ctx) {
     qEl.classList.toggle('is-waiting', g.step === 'idle');
     qEl.classList.toggle('is-long', q.length > 70);
     patch(qEl, esc(q));
+    freshIn(qEl, g.step === 'idle' ? '' : q);
 
     // ---- Tafel ----
     const ranks = g.step === 'idle' ? [] : (g.ranks || []);

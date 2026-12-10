@@ -413,8 +413,68 @@ function buildGame() {
       <div class="gb-scores"></div>
     </header>
     <div class="tiebreak-banner label" hidden></div>
-    <main class="game-main"></main>`;
+    <main class="game-main"></main>
+    <div class="gs-slam" aria-hidden="true"></div>`;
   gameBuilt = true;
+}
+
+/* ---------- Show-Effekte für alle Spiele ---------- */
+let slamTimer = 0;
+/** Spielstart: Riser, dann knallt der Spieltitel mit Lichtblitz ins Bild. */
+function slam(def, g, pts) {
+  const el = $('.gs-slam', L.game);
+  if (!el || !def) return;
+  clearTimeout(slamTimer);
+  el.innerHTML = `
+    <div class="gs-flash"></div>
+    <div class="gs-in">
+      <div class="gs-rays"></div>
+      <div class="gs-icon">${esc(def.icon || '🎲')}</div>
+      <div class="label gs-no">Spiel ${g.matchNo || 1} · um ${esc(pointsText(pts))}</div>
+      <div class="script gold-text gs-title">${esc(def.title)}</div>
+    </div>`;
+  el.classList.remove('is-on', 'is-out');
+  void el.offsetWidth;
+  el.classList.add('is-on');
+  play('riser');
+  setTimeout(() => play('impact'), 1050);
+  slamTimer = setTimeout(() => {
+    el.classList.add('is-out');
+    slamTimer = setTimeout(() => { el.classList.remove('is-on', 'is-out'); el.innerHTML = ''; }, 700);
+  }, 4200);
+}
+
+let lastScores = null;     // { key, scores } – für „+N“ an der Punktetafel
+// Spiele mit Trommelwirbel vor der Auflösung: so lange bleiben die Punkte oben noch verdeckt
+const SUSPENSE_MS = { 'poker-face': 2300 };
+let holdTimer = 0;
+/** Punkte gestiegen: Zahl springt, „+N“ steigt auf, Münz-Ding. */
+function scorePops(g, shown) {
+  const key = String(g.startedAt);
+  const now = { ...(shown || {}) };
+  const before = lastScores?.key === key ? lastScores.scores : null;
+  lastScores = { key, scores: now };
+  if (!before) return;
+  let any = 0;
+  for (const [tid, v] of Object.entries(now)) {
+    const d = (Number(v) || 0) - (Number(before[tid]) || 0);
+    if (d <= 0) continue;
+    const box = L.game.querySelector(`.gb-team[data-team="${tid}"]`);
+    if (!box) continue;
+    box.classList.remove('is-pop');
+    void box.offsetWidth;
+    box.classList.add('is-pop');
+    const plus = document.createElement('span');
+    plus.className = 'gb-plus';
+    plus.textContent = `+${d}`;
+    box.append(plus);
+    setTimeout(() => plus.remove(), 1700);
+    any = Math.max(any, d);
+  }
+  if (any) {
+    setTimeout(() => play('coin'), 180);
+    if (any >= 3) setTimeout(() => play('sparkle'), 420);
+  }
 }
 
 function teardownGame() {
@@ -437,20 +497,30 @@ function renderGame(s) {
   patch($('.gb-no', L.game), `Spiel ${g.matchNo || 1} · um ${pointsText(pts)}${isFinale(s, g.id) && scoringOf(s).finale ? ' · Finale' : ''}${roundTxt}`);
   patch($('.gb-name', L.game), esc(def?.title || g.id));
 
+  // Frische Auflösung mit Trommelwirbel: Punkte erst danach zeigen (sonst verrät die Tafel alles)
+  let shown = g.roundScores || {};
+  const hold = SUSPENSE_MS[g.id];
+  const since = g.reveal?.at ? api.now() - g.reveal.at : Infinity;
+  if (hold && since < hold && lastScores?.key === String(g.startedAt)) {
+    shown = lastScores.scores;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => { const st = roomState(); if (st?.game) renderGame(st); }, hold - since + 50);
+  }
   const scores = sortedTeams(s.teams).map((t) => {
     const out = g.tiebreakTeams && !g.tiebreakTeams[t.id];
     return `
-      <div class="gb-team ${out ? 'is-out' : ''}" style="--team:${teamColor(t)}">
+      <div class="gb-team ${out ? 'is-out' : ''}" data-team="${esc(t.id)}" style="--team:${teamColor(t)}">
         <div class="gb-team-name"><span class="team-swatch"></span>${esc(t.name)}</div>
-        <div class="gb-team-score">${Number(g.roundScores?.[t.id]) || 0}</div>
+        <div class="gb-team-score">${Number(shown[t.id]) || 0}</div>
         <div class="gb-team-total label">Gesamt ${tot[t.id] || 0}</div>
       </div>`;
   }).join('');
   patch($('.gb-scores', L.game), scores);
+  scorePops(g, shown);
 
   // Punkte geändert → Moderator zeigt die Punktetafel (wenn das Spiel
   // nicht gerade selbst reagiert, z. B. mit „Richtig!“)
-  const scoreSig = `${g.startedAt}|${JSON.stringify(g.roundScores || {})}`;
+  const scoreSig = `${g.startedAt}|${JSON.stringify(shown)}`;
   if (lastScoreSig && scoreSig !== lastScoreSig && scoreSig.split('|')[0] === lastScoreSig.split('|')[0]) {
     mod.suggest('punkte');
   }
@@ -468,7 +538,10 @@ function renderGame(s) {
     teardownGame();
     mountedKey = key;
     // frisch gestartetes Spiel → Moderator kündigt es an
-    if (Math.abs(api.now() - (Number(g.startedAt) || 0)) < 15000) setTimeout(() => mod.react('ansage', 3500), 400);
+    if (Math.abs(api.now() - (Number(g.startedAt) || 0)) < 15000) {
+      setTimeout(() => mod.react('ansage', 3500), 400);
+      slam(def, g, pts);
+    }
     const ctx = makeCtx({ api, store, roomId: currentRoom, role: 'tv', moderator: mod });
     mountGameView('tv', $('.game-main', L.game), ctx, g.id).then((un) => {
       if (mountedKey === key) unmountGame = un; else un();

@@ -109,11 +109,12 @@ export default function mount(el, ctx) {
         const tip = g.guesses?.[t.id];
         if (!tip) continue;
         right[t.id] = tip === liar;
-        if (right[t.id]) await ctx.addRoundPoints(t.id, 1);
-        else fooled++;
+        if (!right[t.id]) fooled++;
       }
-      if (fooled) await ctx.addRoundPoints(g.tellTeam, fooled);
+      // Erst die Auflösung, dann die Punkte – der TV hält sie während des Trommelwirbels zurück
       await ctx.updateGame({ step: 'revealed', reveal: { uid: liar, rolle: 'luege', right, fooled, at: ctx.api.TS } });
+      for (const [tid, ok] of Object.entries(right)) if (ok) await ctx.addRoundPoints(tid, 1);
+      if (fooled) await ctx.addRoundPoints(g.tellTeam, fooled);
     }),
 
     // Rückfrage vor der Sperre – sonst zählt die Bedenkzeit zur 8-s-Sicherung

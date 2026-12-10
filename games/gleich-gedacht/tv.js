@@ -6,6 +6,7 @@
    dazu die Punkte. Korrekturen der Moderation erscheinen live.
    ===================================================================== */
 
+import { freshIn } from '../../js/core/fx.js';
 import { isShown } from './index.js';
 
 export default function mount(el, ctx) {
@@ -54,6 +55,7 @@ export default function mount(el, ctx) {
     qEl.classList.toggle('is-waiting', g.step === 'idle');
     qEl.classList.toggle('is-long', q.length > 70);
     patch(qEl, esc(q));
+    freshIn(qEl, g.step === 'idle' ? '' : q);
 
     let stage = '';
     if (g.step === 'idle') {
