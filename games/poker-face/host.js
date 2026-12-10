@@ -1,7 +1,8 @@
 /* =====================================================================
    Poker Face – Moderation
-   Wählt das erzählende Team, sieht die geheimen Rollen, tippt die Tipps
-   der ratenden Teams ein und löst auf.
+   Wählt das erzählende Team, sieht die geheimen Rollen (genau EIN Lügner
+   pro Team und Runde), schaltet die Geschichten weiter, tippt danach je
+   ratendem Team den Tipp „Wer lügt?“ ein und löst einmal auf.
    ===================================================================== */
 
 import { ROLLE, shuffle } from './index.js';
@@ -54,10 +55,12 @@ export default function mount(el, ctx) {
     if (!q) return toast('Keine Fragen mehr übrig. Jetzt „Spiel beenden & werten“.', 'bad');
     const round = (g.round || 0) + 1;
     const tellers = shuffle(members.map((p) => p.uid));
+    // Genau ein Lügner pro Team und Runde – alle anderen erzählen die Wahrheit
+    const liar = tellers[Math.floor(Math.random() * tellers.length)];
     const roles = {};
     const priv = {};
     for (const uid of tellers) {
-      roles[uid] = Math.random() < 0.5 ? 'wahrheit' : 'luege';
+      roles[uid] = uid === liar ? 'luege' : 'wahrheit';
       priv[uid] = { pf: { rolle: roles[uid], round } };
     }
     await ctx.api.update('', {
@@ -89,45 +92,51 @@ export default function mount(el, ctx) {
 
     guess: (d) => once(async () => {
       const g = ctx.game();
-      if (g.step !== 'story') return;
+      if (g.step !== 'guess') return;
       const cur = g.guesses?.[d.team];
-      await ctx.updateGame({ [`guesses/${d.team}`]: cur === d.val ? null : d.val });
+      await ctx.updateGame({ [`guesses/${d.team}`]: cur === d.uid ? null : d.uid });
     }),
 
     reveal: () => once(async () => {
       const g = ctx.game();
-      if (g.step !== 'story') return;
-      const uid = g.tellers?.[g.tellerIdx];
-      const rolle = hg().roles?.[uid];
-      if (!rolle) return toast('Rolle nicht gefunden.', 'bad');
+      if (g.step !== 'guess') return;
+      const roles = hg().roles || {};
+      const liar = Object.keys(roles).find((u) => roles[u] === 'luege');
+      if (!liar) return toast('Lügner nicht gefunden.', 'bad');
       const right = {};
       let fooled = 0;
       for (const t of guessTeams(g)) {
         const tip = g.guesses?.[t.id];
         if (!tip) continue;
-        right[t.id] = tip === rolle;
+        right[t.id] = tip === liar;
         if (right[t.id]) await ctx.addRoundPoints(t.id, 1);
         else fooled++;
       }
       if (fooled) await ctx.addRoundPoints(g.tellTeam, fooled);
-      await ctx.updateGame({ step: 'revealed', reveal: { uid, rolle, right, fooled, at: ctx.api.TS } });
+      await ctx.updateGame({ step: 'revealed', reveal: { uid: liar, rolle: 'luege', right, fooled, at: ctx.api.TS } });
     }),
 
     // Rückfrage vor der Sperre – sonst zählt die Bedenkzeit zur 8-s-Sicherung
     skip: async () => {
-      const p = ctx.player(ctx.game().tellers?.[ctx.game().tellerIdx]);
-      if (!(await confirmDialog('Überspringen?', `${p?.name || 'Diese Person'} erzählt in dieser Runde nicht. Es gibt keine Punkte.`, 'Überspringen'))) return;
-      await once(async () => {
-        const g = ctx.game();
-        await ctx.updateGame({ tellerIdx: (g.tellerIdx || 0) + 1, guesses: null, reveal: null, step: (g.tellerIdx || 0) + 1 < g.tellers.length ? 'story' : 'revealed' });
-      });
+      const g0 = ctx.game();
+      const u = g0.tellers?.[g0.tellerIdx];
+      const p = ctx.player(u);
+      const isLiar = hg().roles?.[u] === 'luege';
+      if (!(await confirmDialog('Überspringen?', `${p?.name || 'Diese Person'} erzählt in dieser Runde nicht.${isLiar ? ' Achtung: Das ist der Lügner – geraten wird trotzdem.' : ''}`, 'Überspringen'))) return;
+      await once(() => advance());
     },
 
-    nextTeller: () => once(async () => {
-      const g = ctx.game();
-      await ctx.updateGame({ tellerIdx: (g.tellerIdx || 0) + 1, guesses: null, reveal: null, step: 'story' });
-    }),
+    nextTeller: () => once(() => advance()),
   });
+
+  /** Zur nächsten Geschichte – nach der letzten wird geraten. */
+  async function advance() {
+    const g = ctx.game();
+    if (g.step !== 'story') return;
+    const next = (g.tellerIdx || 0) + 1;
+    if (next < (g.tellers?.length || 0)) await ctx.updateGame({ tellerIdx: next });
+    else await ctx.updateGame({ step: 'guess', guesses: null });
+  }
 
   const unsub = ctx.subscribe((s) => {
     const g = s.game;
@@ -136,8 +145,7 @@ export default function mount(el, ctx) {
     const dis = done ? 'disabled' : '';
     const qLeft = questions().length - ((hg().qIndex ?? -1) + 1);
     const sug = suggestTeam(g);
-    const roundOver = g.step === 'revealed' && (g.tellerIdx || 0) >= (g.tellers?.length || 0) - 1;
-    const between = g.step === 'idle' || roundOver || (g.step === 'revealed' && !g.reveal);
+    const between = g.step === 'idle' || g.step === 'revealed';
 
     const teamPicker = () => `
       ${sug ? `<button class="btn btn-lg btn-block btn-green" data-action="start" data-team="${sug.id}" ${dis || (qLeft ? '' : 'disabled')}>
@@ -161,10 +169,11 @@ export default function mount(el, ctx) {
       const gts = guessTeams(g);
       const allIn = gts.every((t) => g.guesses?.[t.id]);
       const someIn = gts.some((t) => g.guesses?.[t.id]);
+      const last = (g.tellerIdx || 0) >= (g.tellers?.length || 0) - 1;
 
       const order = (g.tellers || []).map((u, i) => {
         const r = roles[u];
-        const st = i < g.tellerIdx || (i === g.tellerIdx && g.step === 'revealed') ? 'is-done' : i === g.tellerIdx ? 'is-now' : '';
+        const st = g.step !== 'story' || i < g.tellerIdx ? 'is-done' : i === g.tellerIdx ? 'is-now' : '';
         return `<li class="pf-h-teller ${st}">${ctx.face(u, null, 'face-sm')} ${esc(ctx.player(u)?.name || '?')}
           <span class="pf-h-role pf-${r}">${ROLLE[r]?.icon || ''} ${esc(ROLLE[r]?.label || '?')}</span></li>`;
       }).join('');
@@ -176,34 +185,38 @@ export default function mount(el, ctx) {
             <div class="pf-h-now-who">${ctx.face(uid, null, 'face-lg')} <div><b>${esc(p.name)}</b> erzählt
               <div class="pf-h-role pf-${roles[uid]}">geheim: ${ROLLE[roles[uid]]?.icon} ${esc(ROLLE[roles[uid]]?.label || '?')}</div></div></div>
           </div>
-          <div class="label muted">Tipps der Teams – erst einigen lassen, dann eintippen</div>
+          <button class="btn btn-lg btn-block btn-green" data-action="nextTeller" ${dis}>
+            ${last ? '✋ Alle haben erzählt – jetzt raten' : `▶ Nächste Geschichte: ${esc(ctx.player(g.tellers[g.tellerIdx + 1])?.name || '?')}`}</button>
+          <div class="h-actions">
+            ${g.tellerIdx === 0 ? `<button class="btn btn-sm btn-dark" data-action="otherQuestion" ${dis || (qLeft ? '' : 'disabled')}>🔄 Andere Frage</button>` : ''}
+            <button class="btn btn-sm btn-dark" data-action="skip" ${dis}>⏭ ${esc(p.name)} überspringen</button>
+          </div>`;
+      } else if (g.step === 'guess') {
+        story = `
+          <div class="label muted">Wer lügt? Teams einigen lassen, dann je Team eine Person antippen</div>
           <div class="pf-h-guesses">
             ${gts.length ? gts.map((t) => {
               const tip = g.guesses?.[t.id];
               return `
                 <div class="pf-h-guess" style="--team:${ctx.teamColor(t.id)}">
                   <div class="pf-h-guess-team"><span class="pf-dot"></span>${esc(t.name)}</div>
-                  <button class="btn ${tip === 'wahrheit' ? 'btn-green' : 'btn-dark'}" data-action="guess" data-team="${t.id}" data-val="wahrheit" ${dis}>😇 Wahrheit</button>
-                  <button class="btn ${tip === 'luege' ? 'btn-red' : 'btn-dark'}" data-action="guess" data-team="${t.id}" data-val="luege" ${dis}>🤥 Lüge</button>
+                  <div class="pf-h-suspects">${(g.tellers || []).map((u) => `
+                    <button class="btn ${tip === u ? 'btn-red' : 'btn-dark'}" data-action="guess" data-team="${t.id}" data-uid="${u}" ${dis}>
+                      ${ctx.face(u, null, 'face-sm')} ${esc(ctx.player(u)?.name || '?')}</button>`).join('')}</div>
                 </div>`;
             }).join('') : '<p class="muted">Keine anderen Teams zum Raten.</p>'}
           </div>
           <button class="btn btn-lg btn-block" data-action="reveal" ${dis || (someIn ? '' : 'disabled')}>
-            👁 Auflösen${allIn || !someIn ? '' : ' (nicht alle haben getippt)'}</button>
-          <div class="h-actions">
-            ${g.tellerIdx === 0 && !someIn ? `<button class="btn btn-sm btn-dark" data-action="otherQuestion" ${dis || (qLeft ? '' : 'disabled')}>🔄 Andere Frage</button>` : ''}
-            <button class="btn btn-sm btn-dark" data-action="skip" ${dis}>⏭ ${esc(p.name)} überspringen</button>
-          </div>`;
+            👁 Auflösen${allIn || !someIn ? '' : ' (nicht alle haben getippt)'}</button>`;
       } else if (g.step === 'revealed' && g.reveal) {
         const rp = ctx.player(g.reveal.uid);
         const right = Object.entries(g.reveal.right || {});
         story = `
-          <div class="pf-h-result pf-${g.reveal.rolle}">
-            ${esc(rp?.name || '?')}: <b>${ROLLE[g.reveal.rolle].icon} ${esc(ROLLE[g.reveal.rolle].tv)}</b>
+          <div class="pf-h-result pf-luege">
+            🤥 Gelogen hat: <b>${esc(rp?.name || '?')}</b>
             <div class="small">${right.map(([tid, ok]) => `${esc(ctx.team(tid)?.name || '')} ${ok ? '✅ +1' : '❌'}`).join(' · ')}
               ${g.reveal.fooled ? ` · ${esc(team?.name || '')} +${g.reveal.fooled} fürs Reinlegen` : ''}</div>
-          </div>
-          ${roundOver ? '' : `<button class="btn btn-lg btn-block btn-green" data-action="nextTeller" ${dis}>▶ Nächste Geschichte: ${esc(ctx.player(g.tellers[g.tellerIdx + 1])?.name || '?')}</button>`}`;
+          </div>`;
       }
 
       main = `

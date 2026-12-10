@@ -1,7 +1,7 @@
 /* =====================================================================
    Poker Face – TV
-   Frage, wer gerade erzählt, welche Teams schon getippt haben – und
-   die große Auflösung „Wahrheit!“ / „Gelogen!“.
+   Frage, wer gerade erzählt, danach „Wer hat gelogen?“ mit allen
+   Erzählenden und welche Teams getippt haben – dann die Auflösung.
    ===================================================================== */
 
 import { ROLLE } from './index.js';
@@ -30,23 +30,25 @@ export default function mount(el, ctx) {
     // ---- Sounds & Moderator nur bei echten Wechseln ----
     if (prev) {
       if (g.step === 'story' && prev.sig !== sig) { mod?.release(); mod?.react('ansage', 2600); setTimeout(() => ctx.moderator?.hold('spannung'), 2700); }
+      if (g.step === 'guess' && prev.step !== 'guess') { mod?.release(); mod?.hold('spannung'); }
       if (g.step === 'revealed' && g.reveal && prev.revealAt !== g.reveal.at) {
         mod?.release();
         play('reveal');
+        const anyRight = Object.values(g.reveal.right || {}).some(Boolean);
         setTimeout(() => {
-          play(g.reveal.rolle === 'luege' ? 'wrong' : 'correct');
-          mod?.react(g.reveal.rolle === 'luege' ? 'falsch' : 'richtig', 3500);
+          play(anyRight ? 'correct' : 'wrong');
+          mod?.react(anyRight ? 'richtig' : 'falsch', 3500);
         }, 900);
       }
-    } else if (g.step === 'story') mod?.hold('spannung');
-    prev = { sig, revealAt: g.reveal?.at };
+    } else if (g.step === 'story' || g.step === 'guess') mod?.hold('spannung');
+    prev = { sig, step: g.step, revealAt: g.reveal?.at };
 
     // ---- Kopf ----
     const team = ctx.team(g.tellTeam);
     patch($('.pf-teamline'), team && g.step !== 'idle'
       ? `<span class="pf-dot" style="--team:${ctx.teamColor(g.tellTeam)}"></span>Erzählrunde: ${esc(team.name)}` : '');
-    patch($('.pf-progress'), g.tellers?.length && g.step !== 'idle'
-      ? `Geschichte ${Math.min(g.tellerIdx + 1, g.tellers.length)} / ${g.tellers.length}` : '');
+    patch($('.pf-progress'), g.step === 'story' && g.tellers?.length
+      ? `Geschichte ${Math.min(g.tellerIdx + 1, g.tellers.length)} / ${g.tellers.length}` : g.step === 'guess' ? 'Wer lügt?' : '');
 
     // ---- Frage ----
     const q = g.step === 'idle' ? 'Gleich geht’s los …' : (g.question || '');
@@ -68,14 +70,24 @@ export default function mount(el, ctx) {
         <div class="pf-chips">${gts.map((t) => `
           <span class="pf-chip ${g.guesses?.[t.id] ? 'is-in' : ''}" style="--team:${ctx.teamColor(t.id)}">
             <span class="pf-dot"></span>${esc(t.name)} ${g.guesses?.[t.id] ? '✔ getippt' : '🤔'}</span>`).join('')}</div>`;
+    } else if (g.step === 'guess') {
+      const gts = ctx.teams().filter((t) => t.id !== g.tellTeam && (!g.tiebreakTeams || g.tiebreakTeams[t.id]));
+      stage = `
+        <div class="pf-whoq">🤥 Wer hat gelogen?</div>
+        <div class="pf-suspects">${(g.tellers || []).map((u) => `
+          <div class="pf-suspect" style="--team:${ctx.teamColor(g.tellTeam)}">${ctx.face(u, null, 'pf-face-md')}
+            <span>${esc(ctx.player(u)?.name || '?')}</span></div>`).join('')}</div>
+        <div class="pf-chips">${gts.map((t) => `
+          <span class="pf-chip ${g.guesses?.[t.id] ? 'is-in' : ''}" style="--team:${ctx.teamColor(t.id)}">
+            <span class="pf-dot"></span>${esc(t.name)} ${g.guesses?.[t.id] ? '✔ getippt' : '🤔'}</span>`).join('')}</div>`;
     } else if (g.step === 'revealed' && g.reveal) {
       const r = g.reveal;
       const p = ctx.player(r.uid);
       stage = `
-        <div class="pf-verdict pf-${r.rolle}" key="${esc(String(r.at))}">
+        <div class="pf-verdict pf-luege" key="${esc(String(r.at))}">
           <span class="pf-verdict-face">${ctx.face(r.uid, null, 'pf-face')}</span>
-          <div><div class="pf-verdict-name">${esc(p?.name || '?')}:</div>
-          <div class="pf-verdict-word">${ROLLE[r.rolle].icon} ${esc(ROLLE[r.rolle].tv)}</div></div>
+          <div><div class="pf-verdict-name">${esc(p?.name || '?')}</div>
+          <div class="pf-verdict-word">🤥 hat gelogen!</div></div>
         </div>
         <div class="pf-chips">
           ${Object.entries(r.right || {}).map(([tid, ok]) => `

@@ -2,24 +2,23 @@
    Spielmodul: POKER FACE 🃏
    ---------------------------------------------------------------------
    Ein Team erzählt. Jedes Mitglied bekommt geheim aufs Handy:
-   „Wahrheit“ oder „Lüge“ (zufällig 50:50 – es kann also auch nur
-   Wahrheiten oder nur Lügen geben). Alle erzählen nacheinander eine
-   Geschichte zur Frage auf dem TV. Nach jeder Geschichte einigen sich
-   die anderen Teams; die Moderation tippt den Tipp jedes Teams ein.
-   Sind alle Tipps da, wird auf dem TV aufgelöst.
-     • Ratendes Team richtig   → +1 für das ratende Team
-     • Ratendes Team reingelegt → +1 für das erzählende Team
+   „Wahrheit“ oder „Lüge“ – pro Team und Runde gibt es GENAU EINEN
+   Lügner. Alle erzählen nacheinander eine Geschichte zur Frage auf dem
+   TV. Danach einigen sich die anderen Teams: Wer lügt? Die Moderation
+   tippt je Team eine Person ein, dann wird auf dem TV aufgelöst.
+     • Lügner erraten        → +1 für das ratende Team
+     • Daneben (reingelegt)  → +1 für das erzählende Team (je Team)
    Dann erzählt das nächste Team – mit einer neuen Frage.
 
    Datenstruktur (rooms/{id}/game, öffentlich – OHNE Rollen):
-     step       'idle' | 'story' | 'revealed'
+     step       'idle' | 'story' | 'guess' | 'revealed'
      round      laufende Nummer der Erzählrunde
      tellTeam   Team, das gerade erzählt
      question   Frage dieser Runde
      tellers    [uid, …] Reihenfolge der Erzählenden
      tellerIdx  wer gerade erzählt
-     guesses    { teamId: 'wahrheit' | 'luege' }
-     reveal     { uid, rolle, right: { teamId: true|false } }
+     guesses    { teamId: uid }   Tipp „Wer lügt?“
+     reveal     { uid (Lügner), rolle: 'luege', right: { teamId: true|false }, fooled }
      told       { teamId: Anzahl Runden, in denen das Team erzählt hat }
    rooms/{id}/private/{uid}: { pf: { rolle, round } }  ← nur die Person selbst
    hostOnly/{id}/game:       { questions: [{ frage }], qIndex, roles: { uid: rolle } }
@@ -52,14 +51,14 @@ export default {
   /** Runde fertig, wenn jedes spielende Team einmal komplett erzählt hat. */
   roundsDone: (g, s) => {
     const told = g.told || {};
-    const roundOver = g.step === 'revealed' && (g.tellerIdx || 0) >= (g.tellers?.length || 0) - 1;
+    const roundOver = g.step === 'revealed';
     const ids = Object.keys(s.teams || {}).filter((id) =>
       (!g.tiebreakTeams || g.tiebreakTeams[id]) &&
       Object.values(s.players || {}).some((p) => p.approved && p.teamId === id));
     if (!ids.length) return 0;
     return Math.min(...ids.map((id) => (told[id] || 0) - (id === g.tellTeam && !roundOver && g.step !== 'idle' ? 1 : 0)));
   },
-  rules: 'Ein Team erzählt: Jede*r bekommt geheim „Wahrheit“ oder „Lüge“ aufs Handy und erzählt eine Geschichte zur Frage. Die anderen Teams einigen sich – du tippst ihren Tipp ein, dann auflösen. Richtig geraten: +1 fürs ratende Team. Reingelegt: +1 fürs erzählende Team.',
+  rules: 'Ein Team erzählt: Jede*r bekommt geheim „Wahrheit“ oder „Lüge“ aufs Handy – genau eine Person lügt. Alle erzählen nacheinander eine Geschichte zur Frage. Danach einigen sich die anderen Teams: Wer lügt? Du tippst ihren Tipp ein, dann auflösen. Lügner erraten: +1 fürs ratende Team. Daneben: +1 fürs erzählende Team.',
   styles: new URL('./style.css', import.meta.url).href,
   sample: new URL('./beispiel.json', import.meta.url).href,
   contentEditLabel: '✏️ Fragen bearbeiten',

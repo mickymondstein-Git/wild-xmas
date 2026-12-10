@@ -42,7 +42,7 @@ export default function mount(el, ctx) {
     } else if (iTell) {
       const r = ROLLE[pf.rolle];
       const mineNow = myIdx === g.tellerIdx && g.step === 'story';
-      const doneMine = myIdx < g.tellerIdx || (myIdx === g.tellerIdx && g.step === 'revealed');
+      const doneMine = g.step !== 'story' || myIdx < g.tellerIdx;
       const sig = `${g.round}|${g.tellerIdx}`;
       if (mineNow && lastBuzzSig !== sig) { lastBuzzSig = sig; vibrate([80, 60, 80]); }
       html = `
@@ -54,7 +54,7 @@ export default function mount(el, ctx) {
             <div class="pf-card-word">${esc(r.label)}</div>
             <div class="pf-card-hint">${pf.rolle === 'wahrheit'
               ? 'Erzähl eine wahre Geschichte.'
-              : 'Erfinde eine Geschichte – so glaubwürdig wie möglich.'}</div>
+              : 'Du bist der Lügner! Erfinde eine Geschichte – so glaubwürdig wie möglich.'}</div>
           </div>
         </div>
         <p class="pf-p-q">${esc(g.question || '')}</p>
@@ -68,13 +68,16 @@ export default function mount(el, ctx) {
     } else if (g.step === 'revealed' && g.reveal) {
       const ok = g.reveal.right?.[me.teamId];
       html = `<div class="pf-p-status">${ok === true ? '✅ Richtig getippt!' : ok === false ? '😵 Reingelegt!' : '👀 Aufgelöst'}</div>
-        <p class="pf-p-hint">${esc(ctx.player(g.reveal.uid)?.name || '')}: ${esc(ROLLE[g.reveal.rolle].tv)}</p>`;
-    } else {
+        <p class="pf-p-hint">🤥 Gelogen hat: <b>${esc(ctx.player(g.reveal.uid)?.name || '')}</b></p>`;
+    } else if (g.step === 'guess') {
       const tip = g.guesses?.[me.teamId];
+      html = `<div class="pf-p-status">🤔 Wer hat gelogen?</div>
+        <p class="pf-p-hint">Einigt euch im Team auf <b>eine</b> Person – die Moderation tippt euren Tipp ein.${tip ? '<br>✔ Euer Tipp ist abgegeben.' : ''}</p>`;
+    } else {
       html = `<div class="pf-p-status">👂 Hört gut zu!</div>
         <p class="pf-p-q">${esc(g.question || '')}</p>
-        <p class="pf-p-hint">${nowName ? `<b>${esc(nowName)}</b> erzählt. ` : ''}Wahrheit oder Lüge? Einigt euch im Team –
-          die Moderation tippt euren Tipp ein.${tip ? '<br>✔ Euer Tipp ist abgegeben.' : ''}</p>`;
+        <p class="pf-p-hint">${nowName ? `<b>${esc(nowName)}</b> erzählt. ` : ''}Eine*r aus dem Team lügt – wer?
+          Merkt euch alles, geraten wird nach der letzten Geschichte.</p>`;
     }
     patch(box, html);
   });
