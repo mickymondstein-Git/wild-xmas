@@ -235,6 +235,10 @@ html, body.tv {
 .tile-title.is-long { font-size: 42px; }
 .tile-title.is-xlong { font-size: 35px; }
 .tile.is-shown .tile-icon { font-size: 62px; }
+/* Viele Spiele (schmale Kacheln): Namen dürfen umbrechen, Größe passt sich der Kachel an */
+.hub-tiles.is-many .tile-inner { container-type: inline-size; }
+.hub-tiles.is-many .tile-title { white-space: normal; text-wrap: balance; line-height: 1.02; font-size: min(42px, 17cqi); }
+.hub-tiles.is-many .tile.is-shown .tile-icon { font-size: 52px; }
 .tile-badge {
   margin-top: 6px;
   max-width: 100%;
