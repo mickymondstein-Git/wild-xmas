@@ -9,9 +9,10 @@
    2. Moderation drückt „🎬 Show starten!“ → der Vorhang fällt, hebt sich
       wieder und der Opener läuft (1:25, so lang wie OPENER_MUSIC):
         „Meine Damen und Herren …“ · „Handys raus …“ · „Zwei Teams. Acht
-        spektakuläre Spiele. Ein Pokal.“ · Logo · die Teams laufen ein:
-        jeder Spieler als Wackelkopf-Figur mit seinem Selfie, abwechselnd
-        Team 1 von links, Team 2 von rechts · Ansage des Gastgebers
+        spektakuläre Spiele. Ein Pokal.“ · Logo · Kandidatenvorstellung:
+        jeder Spieler hat seinen großen Auftritt (Selfie groß im Goldring,
+        „Hier kommt …“ + Name), dann fliegt das Foto auf sein Kandidatenpult –
+        abwechselnd Team 1 links, Team 2 rechts · Ansage des Gastgebers
         (HOST_NAME): Micky erscheint in der Mitte, alle jubeln ·
         „Viel Vergnügen!“ → Hauptseite.
    Spielnamen werden bewusst NICHT verraten – die lüften wir erst im
@@ -46,7 +47,7 @@ const T_HOST = 64000;      // … Ansage des Gastgebers, dann Micky …
 const T_FUN = 76500;       // … „Viel Vergnügen!“ …
 const T_END = 84500;       // … Ende (= Songende)
 const DROP_MS = 2000;      // so lange fällt der Vorhang
-const WALK_MS = 2200;      // so lange läuft eine Figur ein (= css .wk.is-in)
+const FLY_MS = 750;        // so lange fliegt ein Foto auf sein Pult (= css .kd-big)
 
 const WORDS = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'];
 const word = (n) => WORDS[n] || String(n);
@@ -54,20 +55,7 @@ const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const CONFETTI = ['#ffd968', '#ff5a6a', '#3fbf7a', '#5ab4ff', '#ff8ad8', '#fff0c2', '#ff9b3d'];
 
-/** Comic-Körper einer Wackelkopf-Figur (Farbe über --team). */
-const BODY_SVG = `
-  <svg class="wk-body" viewBox="0 0 200 300" aria-hidden="true">
-    <g class="wk-leg wk-leg-l"><rect class="wk-pants" x="66" y="176" width="30" height="96" rx="14"/><ellipse class="wk-shoe" cx="74" cy="278" rx="28" ry="14"/></g>
-    <g class="wk-leg wk-leg-r"><rect class="wk-pants" x="104" y="176" width="30" height="96" rx="14"/><ellipse class="wk-shoe" cx="126" cy="278" rx="28" ry="14"/></g>
-    <g class="wk-arm wk-arm-l"><path class="wk-sleeve" d="M56 84 Q24 124 30 174"/><circle class="wk-hand" cx="30" cy="180" r="15"/></g>
-    <g class="wk-arm wk-arm-r"><path class="wk-sleeve" d="M144 84 Q178 64 176 22"/><circle class="wk-hand" cx="176" cy="16" r="15"/></g>
-    <path class="wk-torso" d="M52 70 Q100 50 148 70 L158 194 Q100 212 42 194 Z"/>
-    <path class="wk-shine" d="M62 80 Q72 140 60 188" />
-    <path class="wk-collar" d="M78 62 Q100 84 122 62"/>
-    <text class="wk-no" x="100" y="160" text-anchor="middle"></text>
-  </svg>`;
-
-/** Jubel-Körper für die Siegerehrung: beide Arme hoch, rechts ein Pokal (gleiche Klassen wie BODY_SVG). */
+/** Jubel-Körper für die Siegerehrung (Wackelkopf-Figur): beide Arme hoch, rechts ein Pokal. */
 export const CHAMP_SVG = `
   <svg class="wk-body" viewBox="0 0 200 300" aria-hidden="true">
     <g class="wk-leg wk-leg-l"><rect class="wk-pants" x="66" y="176" width="30" height="96" rx="14"/><ellipse class="wk-shoe" cx="74" cy="278" rx="28" ry="14"/></g>
@@ -243,31 +231,31 @@ export function createIntro(stage, { data, forceShow, onUnlock, onShow, onCovere
     at(T_END, finish);                                     // = Songende
   }
 
-  const figure = (p, i) => `
-    <div class="wk" style="--d:${((i * 0.37) % 1.1).toFixed(2)}s">
-      <div class="wk-fig">
-        ${BODY_SVG.replace('></text>', `>${i + 1}</text>`)}
-        <div class="wk-head">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span>${esc(p.emoji || '😎')}</span>`}</div>
-      </div>
-      <div class="wk-name">${esc(p.name)}</div>
+  const face = (p) => (p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span>${esc(p.emoji || '😎')}</span>`);
+  /** Kandidatenpult: Foto obenauf, vorne Nummer und Name. */
+  const podium = (p, i) => `
+    <div class="kd" style="--i:${i}">
+      <div class="kd-face">${face(p)}</div>
+      <div class="kd-desk"><span class="kd-no">${i + 1}</span><span class="kd-name">${esc(p.name)}</span></div>
     </div>`;
 
   /**
-   * Die Bühne: Team 1 links, Team 2 rechts. Die Spieler laufen abwechselnd
-   * ein (links von links, rechts von rechts), jeder als Wackelkopf-Figur.
-   * Zum Schluss erscheint Micky in der Mitte – und alle jubeln.
+   * Die Bühne: Team 1 links, Team 2 rechts. Abwechselnd hat jeder Spieler
+   * seinen großen Auftritt auf seiner Teamseite, dann fliegt sein Foto auf
+   * sein Pult. Zum Schluss erscheint Micky in der Mitte – und alle jubeln.
    */
   function stageBlock(teams, step) {
     const card = el.querySelector('.in-cT');
     const most = Math.max(1, ...teams.map((t) => t.players?.length || 0));
-    const w = Math.min(240, Math.floor(740 / most) - 18);
+    const w = Math.min(220, Math.floor(740 / most) - 18);
     const side = (t, ti) => t ? `
       <div class="in-side in-side-${ti ? 'r' : 'l'}" style="--team:${esc(t.color || '#f5c042')}">
         <div class="in-team-head">
           <div class="label in-team-no">Team ${ti + 1}</div>
           <div class="script in-team-name">${esc(t.name)}</div>
         </div>
-        <div class="in-floor">${(t.players || []).map(figure).join('')}</div>
+        <div class="kd-star"></div>
+        <div class="in-floor">${(t.players || []).map(podium).join('')}</div>
       </div>` : '';
     card.innerHTML = `
       <div class="in-stage" style="--wk:${w}px">
@@ -280,22 +268,50 @@ export function createIntro(stage, { data, forceShow, onUnlock, onShow, onCovere
     at(T_TEAMS + 1200, () => { stage.classList.add('is-r'); burst(80, 1500); });
 
     // Reihenfolge: links 1, rechts 1, links 2, rechts 2, …
-    const figs = [0, 1].map((ti) => [...card.querySelectorAll(`.in-side-${ti ? 'r' : 'l'} .wk`)]);
+    const sides = [0, 1].map((ti) => card.querySelector(`.in-side-${ti ? 'r' : 'l'}`));
     const order = [];
-    for (let i = 0; i < Math.max(figs[0].length, figs[1].length); i++) {
-      if (figs[0][i]) order.push([figs[0][i], 0]);
-      if (figs[1][i]) order.push([figs[1][i], 1]);
+    for (let i = 0; i < most; i++) {
+      [0, 1].forEach((ti) => {
+        const p = teams[ti]?.players?.[i];
+        if (p) order.push({ p, i, ti, slot: sides[ti].querySelectorAll('.kd')[i], star: sides[ti].querySelector('.kd-star') });
+      });
     }
     const per = order.length ? Math.min(6000, (T_WALK_END - T_WALK) / order.length) : 0;
-    order.forEach(([f, ti], k) => at(T_WALK + k * per, () => {
-      card.querySelectorAll('.wk.is-star').forEach((x) => x.classList.remove('is-star'));
-      f.classList.add('is-in', 'is-star');
-      at(WALK_MS - 200, () => burst(36, ti ? 1200 + Math.random() * 400 : 300 + Math.random() * 400));
-    }));
-    const lastIn = T_WALK + Math.max(0, order.length - 1) * per + WALK_MS;
+    const cx = (ti) => (ti ? 1500 : 420);
+    order.forEach((o, k) => {
+      const t0 = T_WALK + k * per;
+      at(t0, () => {                                       // großer Auftritt
+        o.star.innerHTML = `
+          <div class="kd-star-in">
+            <div class="kd-rays"></div>
+            <div class="label kd-pre">Hier kommt …</div>
+            <div class="kd-big">${face(o.p)}</div>
+            <div class="script kd-big-name">${esc(o.p.name)}</div>
+          </div>`;
+        o.star.classList.remove('is-fly');
+        burst(70, cx(o.ti));
+      });
+      at(t0 + per - FLY_MS - 150, () => {                  // Foto fliegt aufs Pult
+        const big = o.star.querySelector('.kd-big');
+        const target = o.slot?.querySelector('.kd-face');
+        if (!big || !target) return;
+        const k = el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1;
+        const a = big.getBoundingClientRect();
+        const b = target.getBoundingClientRect();
+        const dx = (b.left + b.width / 2 - (a.left + a.width / 2)) / k;
+        const dy = (b.top + b.height / 2 - (a.top + a.height / 2)) / k;
+        o.star.classList.add('is-fly');
+        big.style.transform = `translate(${dx}px, ${dy}px) scale(${(b.width / a.width).toFixed(3)})`;
+      });
+      at(t0 + per - 150, () => {                           // gelandet
+        o.slot?.classList.add('is-in');
+        o.star.innerHTML = '';
+        o.star.classList.remove('is-fly');
+      });
+    });
+    const lastIn = T_WALK + order.length * per;
     if (order.length) {
-      at(lastIn + 600, () => {                             // alle da: kurzer Jubel
-        card.querySelectorAll('.wk.is-star').forEach((x) => x.classList.remove('is-star'));
+      at(lastIn + 400, () => {                             // alle da: kurzer Jubel
         stage.classList.add('is-cheer');
         burst(140, 960);
       });

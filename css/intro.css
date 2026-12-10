@@ -372,3 +372,74 @@ body.intro-on .tv-controls { opacity: 0; pointer-events: none; }
 @keyframes wk-jump { from { transform: translateY(0); } to { transform: translateY(-36px); } }
 .in-stage.is-cheer .wk.is-in .wk-arm-l { animation: wk-wave .45s ease-in-out infinite alternate-reverse; }
 .in-stage.is-cheer .wk.is-in .wk-arm-r { animation: wk-wave .35s ease-in-out infinite alternate; }
+
+/* ---------------------------------------------------------------------
+   Kandidatenvorstellung: großer Auftritt + Kandidatenpult
+   --------------------------------------------------------------------- */
+.kd-star { position: absolute; left: 0; right: 0; top: 336px; display: grid; justify-items: center; pointer-events: none; z-index: 3; }
+.kd-star-in { position: relative; display: grid; justify-items: center; animation: kd-pop .75s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes kd-pop { from { opacity: 0; transform: scale(.3) rotate(-8deg); } }
+.kd-rays {
+  position: absolute; left: 50%; top: 181px; width: 700px; height: 700px; margin: -350px 0 0 -350px; z-index: -1;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--team) 60%, transparent) 0 9deg, transparent 9deg 18deg);
+  -webkit-mask: radial-gradient(closest-side, #000 25%, transparent 100%); mask: radial-gradient(closest-side, #000 25%, transparent 100%);
+  animation: kd-spin 14s linear infinite; transition: opacity .3s;
+}
+@keyframes kd-spin { to { transform: rotate(360deg); } }
+.kd-pre {
+  font-size: 38px; letter-spacing: .14em; color: var(--gold-100); margin-bottom: 18px;
+  text-shadow: 0 0 18px var(--team), 0 4px 12px #000; transition: opacity .25s;
+  animation: in-up .6s .15s both;
+}
+.kd-big {
+  width: 250px; height: 250px; border-radius: 50%; overflow: hidden; position: relative; z-index: 2;
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 40% 35%, #fff7e6, #e9cfa6);
+  box-shadow: 0 0 0 8px #fff, 0 0 0 18px var(--team), 0 0 0 24px var(--gold-300), 0 0 90px 24px color-mix(in srgb, var(--team) 70%, transparent), 0 30px 50px rgba(0,0,0,.7);
+  transition: transform .75s cubic-bezier(.55, 0, .3, 1);
+}
+.kd-big img, .kd-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.kd-big span { font-size: 150px; line-height: 1; }
+.kd-big-name {
+  margin-top: 24px; font-size: 92px; line-height: 1; color: #fff; white-space: nowrap;
+  text-shadow: 0 0 30px var(--team), 0 0 70px var(--team), 0 8px 18px #000;
+  transition: opacity .25s; animation: in-logo .8s .25s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+.kd-star.is-fly .kd-pre, .kd-star.is-fly .kd-big-name, .kd-star.is-fly .kd-rays { opacity: 0; }
+
+/* Das Pult */
+.kd { flex: 0 0 var(--wk); width: var(--wk); display: grid; justify-items: center; visibility: hidden; }
+.kd.is-in { visibility: visible; animation: kd-land .55s cubic-bezier(.2, 1.7, .4, 1) both; }
+@keyframes kd-land { 0% { transform: translateY(10px) scale(.94); } 60% { transform: translateY(-6px) scale(1.03); } }
+.kd-face {
+  width: 80%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; position: relative; z-index: 2;
+  margin-bottom: -18px; display: grid; place-items: center;
+  background: radial-gradient(circle at 40% 35%, #fff7e6, #e9cfa6);
+  box-shadow: 0 0 0 5px #fff, 0 0 0 11px var(--team), 0 0 0 14px var(--gold-300), 0 14px 24px rgba(0,0,0,.6);
+}
+.kd-face span { font-size: calc(var(--wk) * .45); line-height: 1; }
+.kd.is-in .kd-face { animation: kd-bob 2.4s calc(var(--i) * -.6s) ease-in-out infinite; }
+@keyframes kd-bob { 50% { transform: translateY(-7px); } }
+.kd-desk {
+  position: relative; width: 100%; height: 128px; padding: 34px 8px 0;
+  display: grid; justify-items: center; align-content: start; gap: 2px;
+  border-radius: 16px 16px 6px 6px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.35), transparent 22%),
+    linear-gradient(180deg, var(--team), color-mix(in srgb, var(--team) 55%, #000));
+  box-shadow: inset 0 0 0 4px var(--gold-300), inset 0 -24px 30px rgba(0,0,0,.35), 0 22px 30px rgba(0,0,0,.6);
+}
+.kd-desk::before {      /* Glühbirnenleiste */
+  content: ''; position: absolute; left: 14px; right: 14px; top: 10px; height: 12px;
+  background: radial-gradient(circle, #fff6cf 0 3.5px, transparent 4.5px) 0 50% / 20px 12px repeat-x;
+  filter: drop-shadow(0 0 5px #ffd968); animation: kd-bulbs 1.2s steps(2, jump-none) infinite;
+}
+@keyframes kd-bulbs { 50% { opacity: .45; } }
+.kd-no { font: 400 34px/1 var(--font-label); color: var(--gold-100); text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+.kd-name {
+  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 900 clamp(22px, calc(var(--wk) * .17), 36px)/1.15 var(--font-body); color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.6);
+}
+/* Jubel: die Fotos hüpfen */
+.in-stage.is-cheer .kd.is-in .kd-face { animation: kd-jump .45s calc(var(--i) * -.17s) ease-in-out infinite alternate; }
+@keyframes kd-jump { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-34px) rotate(4deg); } }
