@@ -35,7 +35,7 @@ export default function mount(el, ctx) {
 
   const showSwitch = () => {
     clearTimeout(switchTimer);
-    $('.pm-switch').innerHTML = '<div class="pm-switch-card">🔄 Spielerwechsel!<small>Korken an die nächste Person</small></div>';
+    $('.pm-switch').innerHTML = `<div class="pm-switch-card">🔄 Spielerwechsel!<small>${modus(ctx.game()?.round).switchHint}</small></div>`;
     switchTimer = setTimeout(() => { $('.pm-switch').innerHTML = ''; }, 3000);
   };
   const showRound = (round) => {
@@ -44,10 +44,8 @@ export default function mount(el, ctx) {
     clearTimeout(roundTimer);
     $('.pm-round').innerHTML = `<div class="pm-round-card">
       <div class="pm-round-kicker">Runde ${round + 1}</div>
-      <div class="pm-round-title">${m.icon} ${m.id === 'korken' ? 'Korken' : 'Pantomime'}</div>
-      <div class="pm-round-rule">${m.id === 'korken'
-        ? 'Korken in den Mund – nur Worte, keine Gesten! Nach 3 Begriffen: Spielerwechsel.'
-        : 'Kein Wort, kein Geräusch – nur darstellen! Nach jedem Treffer: die nächste Person.'}</div>
+      <div class="pm-round-title">${m.icon} ${m.title}</div>
+      <div class="pm-round-rule">${m.tvRule}</div>
     </div>`;
     play('fanfare');
     roundTimer = setTimeout(() => { $('.pm-round').innerHTML = ''; }, 5000);
@@ -95,8 +93,9 @@ export default function mount(el, ctx) {
         if (g.hit.next && bigSwitch) setTimeout(showSwitch, 700);
       }
       if (g.skip && g.skip.at !== prev.skipAt) {
-        play('pop');
-        showFlash(`⏭${g.skip.next && !bigSwitch ? '<small>Spielerwechsel!</small>' : ''}`, 'is-skip');
+        play(g.skip.foul ? 'wrong' : 'pop');
+        if (g.skip.foul) mod?.react('falsch', 1800);
+        showFlash(g.skip.foul ? '❌<small>Regelverstoß – mehr als eine Silbe!</small>' : `⏭${g.skip.next && !bigSwitch ? '<small>Spielerwechsel!</small>' : ''}`, g.skip.foul ? 'is-skip is-foul' : 'is-skip');
         if (g.skip.next && bigSwitch) setTimeout(showSwitch, 700);
       }
       if (g.step === 'ready' && prev.step !== 'ready' && roundShown !== (g.round || 0)) showRound(g.round || 0);
@@ -111,10 +110,10 @@ export default function mount(el, ctx) {
 
     let stage;
     if (g.step === 'idle') {
-      stage = '<div class="pm-idle">🤫🍾</div><div class="pm-idle-text">Runde 1: Pantomime – ohne Worte. Runde 2 und 3: Korken – jede Person 3 Begriffe.</div>';
+      stage = '<div class="pm-idle">🤫🍾🦴</div><div class="pm-idle-text">Runde 1: Pantomime – ohne Worte. Runde 2: Korken – nur Worte. Runde 3: Neandertal – nur Wörter mit einer Silbe.</div>';
     } else {
       const per = m.perPerson || 1;
-      const label = g.step === 'ready' ? `gleich am Zug … ${m.id === 'korken' ? 'Korken rein!' : 'Psst!'}`
+      const label = g.step === 'ready' ? `gleich am Zug … ${m.ready}`
         : g.step === 'play' ? `am Zug – ${m.tv}${per > 1 ? ` · Begriff ${(g.personCount || 0) + 1} von ${per}` : ''}` : `${(g.guessed || []).length} erraten`;
       stage = `<div class="pm-actor" style="--team:${color}" key="${g.turn}">
         <span class="pm-face">${m.icon}</span>

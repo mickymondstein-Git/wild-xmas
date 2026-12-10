@@ -92,7 +92,7 @@ export default function mount(el, ctx) {
         step: 'ready', turn: g.step === 'idle' ? 0 : (g.turn || 0) + 1,
         team: p.team, round: p.round,
         timer: { running: false, startAt: 0, elapsed: 0, limit: TURN_MS },
-        guessed: null, skipped: 0, hit: null, skip: null, personCount: 0,
+        guessed: null, skipped: 0, fouls: 0, hit: null, skip: null, personCount: 0,
       });
     }),
 
@@ -126,6 +126,15 @@ export default function mount(el, ctx) {
       if (g.step !== 'play') return;
       const c = countTerm(g, false);
       await ctx.updateGame({ skipped: (g.skipped || 0) + 1, personCount: c.personCount, skip: { at: ctx.api.TS, next: c.next } });
+      await nextTerm();
+    }),
+
+    // Neandertal: mehrsilbiges Wort gefallen → Begriff verloren (zählt wie Überspringen)
+    foul: () => once(async () => {
+      const g = ctx.game();
+      if (g.step !== 'play' || !modus(g.round).foul) return;
+      const c = countTerm(g, false);
+      await ctx.updateGame({ skipped: (g.skipped || 0) + 1, fouls: (g.fouls || 0) + 1, personCount: c.personCount, skip: { at: ctx.api.TS, next: c.next, foul: true } });
       await nextTerm();
     }),
 
@@ -178,7 +187,7 @@ export default function mount(el, ctx) {
     const pc = g.personCount || 0;
     const lastOfPerson = pc + 1 >= per;
     const whoLine = per > 1
-      ? (pc === 0 && ((g.guessed || []).length || g.skipped) ? `🔄 Spielerwechsel – Korken rein! Begriff 1 von ${per}` : `Begriff ${pc + 1} von ${per} für diese Person`)
+      ? (pc === 0 && ((g.guessed || []).length || g.skipped) ? `🔄 Spielerwechsel – ${m.ready} Begriff 1 von ${per}` : `Begriff ${pc + 1} von ${per} für diese Person`)
       : (g.guessed || []).length ? `🔄 ${(g.guessed || []).length} erraten – Spielerwechsel!` : 'Erste Person holt sich den Begriff';
 
     // Großer Hinweis „Spielerwechsel!“ – 4 s nach dem Treffer/Überspringen, das den Wechsel auslöst
@@ -190,8 +199,8 @@ export default function mount(el, ctx) {
         <div class="pm-term-front">${k ? `<span class="pm-term-kat">${k.icon} ${esc(k.label)}</span>` : ''}${current ? esc(current) : '– keine Begriffe mehr –'}</div>
       </div>`;
     const guessedList = (g.guessed || []).length
-      ? `<p class="small">✓ Erraten: ${(g.guessed || []).map((x) => `<b>${esc(x)}</b>`).join(', ')}${g.skipped ? ` · ⏭ ${g.skipped} übersprungen` : ''}</p>`
-      : g.skipped ? `<p class="small muted">⏭ ${g.skipped} übersprungen</p>` : '';
+      ? `<p class="small">✓ Erraten: ${(g.guessed || []).map((x) => `<b>${esc(x)}</b>`).join(', ')}${g.skipped ? ` · ⏭ ${g.skipped} übersprungen` : ''}${g.fouls ? ` (davon ❌ ${g.fouls} Regelverstoß)` : ''}</p>`
+      : g.skipped ? `<p class="small muted">⏭ ${g.skipped} übersprungen${g.fouls ? ` (davon ❌ ${g.fouls} Regelverstoß)` : ''}</p>` : '';
 
     // ---- Zwischen den Zügen ----
     if (g.step === 'idle' || g.step === 'over') {
@@ -205,7 +214,7 @@ export default function mount(el, ctx) {
             ${guessedList}
             ${current && (g.guessed || []).slice(-1)[0] !== current ? `<button class="btn btn-sm btn-green" data-action="hit" ${dis}>✓ „${esc(current)}“ doch noch erraten</button>` : ''}
             ${lastUndo ? '<button class="btn btn-sm btn-dark" data-action="undoHit">↩ Letztes Erraten zurück</button>' : ''}
-          </div>` : `<p class="pm-h-intro">Jedes Team ist ${g.rounds || 3}× dran, jeweils 2 Minuten. Runde 1: 🤫 Pantomime (nach jedem Treffer die nächste Person). Ab Runde 2: 🍾 Korken (nur Worte, jede Person 3 Begriffe am Stück, dann Spielerwechsel). Die Begriffe siehst nur du.</p>`}
+          </div>` : `<p class="pm-h-intro">Jedes Team ist ${g.rounds || 3}× dran, jeweils 2 Minuten. Runde 1: 🤫 Pantomime (nach jedem Treffer die nächste Person). Runde 2: 🍾 Korken (nur Worte). Runde 3: 🦴 Neandertal (nur einsilbige Wörter, sonst ❌ Regelverstoß). Bei Korken und Neandertal erklärt jede Person 3 Begriffe am Stück. Die Begriffe siehst nur du.</p>`}
         ${doneAll ? `
           <p class="pm-h-done">🏁 Alle Runden gespielt. Jetzt „Spiel beenden &amp; werten“ – oder „＋ Zusatzrunde“.</p>` : `
           <div class="label muted">Als Nächstes · Zug ${nextN + 1} von ${total} · Runde ${p.round + 1}</div>
@@ -225,10 +234,10 @@ export default function mount(el, ctx) {
       <div class="label muted">Zug ${(g.turn || 0) + 1} von ${total} · Runde ${(g.round || 0) + 1} · ${modus(g.round).icon} ${esc(modus(g.round).label)}</div>
       <div class="pm-h-who" style="--team:${color}">
         <div><b><span class="pm-dot"></span>${esc(team?.name || '')}</b>
-          <div class="small muted pm-h-person">${esc(g.step === 'ready' && per > 1 ? `Erste Person – Korken rein! Sie erklärt ${per} Begriffe am Stück.` : whoLine)}</div></div>
+          <div class="small muted pm-h-person">${esc(g.step === 'ready' && per > 1 ? `Erste Person – ${m.ready} Sie erklärt ${per} Begriffe am Stück.` : whoLine)}</div></div>
         <span class="pm-h-clock ${t.running ? 'is-running' : ''} ${ms <= 10000 ? 'is-last' : ''}">${fmt(ms)}</span>
       </div>
-      ${switchNow ? `<div class="pm-h-switch">🔄 Spielerwechsel!${per > 1 ? '<small>Korken an die nächste Person</small>' : '<small>Die nächste Person stellt dar</small>'}</div>` : ''}
+      ${switchNow ? `<div class="pm-h-switch">🔄 Spielerwechsel!<small>${esc(m.switchHint)}</small></div>` : ''}
       ${g.step === 'ready' ? `
         ${termCard('Gedrückt halten – Begriff der ersten Person zeigen')}
         <button class="btn btn-lg btn-block btn-green" data-action="start" ${dis}>▶ 2:00 starten</button>` : `
@@ -236,6 +245,7 @@ export default function mount(el, ctx) {
         <div class="pm-h-btns">
           <button class="btn btn-lg btn-green" data-action="hit" ${dis || (current ? '' : 'disabled')}>✓ Erraten → ${lastOfPerson ? 'nächste Person' : 'nächster Begriff'}</button>
           <button class="btn btn-lg btn-dark" data-action="skip" ${dis || (current ? '' : 'disabled')}>⏭ Überspringen${m.skipCounts && lastOfPerson ? ' → nächste Person' : ''}</button>
+          ${m.foul ? `<button class="btn btn-lg btn-red pm-h-foul" data-action="foul" ${dis || (current ? '' : 'disabled')}>❌ Regelverstoß${lastOfPerson ? ' → nächste Person' : ''}</button>` : ''}
         </div>
         ${guessedList}
         <div class="h-actions">
