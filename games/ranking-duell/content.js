@@ -49,7 +49,7 @@ export default function mount(el, ctx) {
   saveBtn.addEventListener('click', async () => {
     const qs = upd();
     if (qs.some((q) => q.error)) return;
-    const data = qs.map(({ frage, antworten }) => ({ frage, antworten }));
+    const data = qs.map(({ frage, antworten, quelle }) => (quelle ? { frage, antworten, quelle } : { frage, antworten }));
     try {
       await ctx.api.set(`library/${ID}`, data.length ? data : null);
       toast(data.length ? `${data.length} Fragen gespeichert.` : 'Fragen gelöscht – es gelten die Beispielfragen.', 'ok');

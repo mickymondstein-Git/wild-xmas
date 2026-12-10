@@ -108,7 +108,8 @@ export default function mount(el, ctx) {
     } else if (g.step === 'end') {
       status = `<div class="td-who td-win" style="--team:${ctx.teamColor(g.winner)}">🏆
           <div><b>${esc(teamName(g.winner))}</b><span class="label">Rundensieg!</span></div>
-          <span class="td-plus">+${g.bank || 0}</span></div>`;
+          <span class="td-plus">+${g.bank || 0}</span></div>
+        ${g.source ? `<div class="td-source">Quelle: ${esc(g.source)}</div>` : ''}`;
     }
     patch($('.td-status'), status);
   });

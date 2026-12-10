@@ -28,8 +28,9 @@
      strikes  0–3
      winner, bank                    Ergebnis der Runde (step 'end')
      hit / miss  { …, at }           für Sounds & Animation auf dem TV
-   hostOnly/{id}/game: { questions: [{ frage, antworten: [{ text, rang }] }], qIndex }
-   library/ranking-duell: [{ frage, antworten: [{ text, rang }] }]
+   hostOnly/{id}/game: { questions: [{ frage, antworten: [{ text, rang }], quelle? }], qIndex }
+   library/ranking-duell: [{ frage, antworten: [{ text, rang }], quelle? }]
+   quelle (optional): steht klein in der Moderation und am TV ab der Auflösung (game.source).
    ===================================================================== */
 
 export const ID = 'ranking-duell';
@@ -58,7 +59,8 @@ export function normalizeQuestion(q) {
     .filter((a) => a.text)
     .sort((a, b) => a.rang - b.rang || a.i - b.i)
     .map(({ text, rang }) => ({ text, rang }));
-  return { frage, antworten };
+  const quelle = String(q?.quelle ?? q?.source ?? '').trim().slice(0, 120);
+  return quelle ? { frage, antworten, quelle } : { frage, antworten };
 }
 
 /** Fehler einer Frage als Text – oder '' wenn alles passt. */
@@ -73,12 +75,16 @@ export function questionError(q) {
  * Text aus dem Editor lesen. Ein Block pro Frage, Blöcke durch eine
  * Leerzeile getrennt. Erste Zeile = Frage, danach „1. Antwort“ – gleiche
  * Nummer = Gleichstand. Zeilen ohne Nummer bekommen den nächsten Platz.
+ * Optional eine Zeile „Quelle: …“ (wird klein angezeigt).
  */
 export function parseText(text) {
   const blocks = String(text || '').replace(/\r/g, '').split(/\n\s*\n/);
   const out = [];
   for (const block of blocks) {
-    const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+    let lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+    const srcLine = lines.find((l) => /^quelle\s*:/i.test(l));
+    const quelle = srcLine ? srcLine.replace(/^quelle\s*:\s*/i, '') : '';
+    lines = lines.filter((l) => l !== srcLine);
     if (!lines.length) continue;
     const frage = lines[0].replace(/^\d+[.)]\s*/, '').replace(/\*\*/g, '').trim();
     let last = 0;
@@ -89,7 +95,7 @@ export function parseText(text) {
       last = rang;
       return { text, rang };
     });
-    const q = normalizeQuestion({ frage, antworten });
+    const q = normalizeQuestion({ frage, antworten, quelle });
     out.push({ ...q, error: questionError(q) });
   }
   return out;
@@ -97,7 +103,7 @@ export function parseText(text) {
 
 /** Zurück in Text (für den Editor). */
 export function toText(list) {
-  return list.map((q) => [q.frage, ...(q.antworten || []).map((a) => `${a.rang}. ${a.text}`)].join('\n')).join('\n\n');
+  return list.map((q) => [q.frage, ...(q.antworten || []).map((a) => `${a.rang}. ${a.text}`), ...(q.quelle ? [`Quelle: ${q.quelle}`] : [])].join('\n')).join('\n\n');
 }
 
 export const topRank = (ranks) => Math.min(...ranks);

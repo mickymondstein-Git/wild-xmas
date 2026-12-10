@@ -83,7 +83,7 @@ export default function mount(el, ctx) {
     await ctx.updateHostGame({ qIndex });
     await ctx.updateGame({
       teams, step: 'play', qNo, control: starter(teams, qNo), strikes: 0,
-      question: q.frage, ranks: q.antworten.map((a) => a.rang),
+      question: q.frage, source: q.quelle || null, ranks: q.antworten.map((a) => a.rang),
       shown: null, winner: null, bank: null, hit: null, miss: null,
       // Reste des alten Duell-Ablaufs aufräumen
       duel: null, k: null, order: null, turn: null, buzz: null, buzzerOpen: false, lockedPlayers: null,
@@ -234,6 +234,7 @@ export default function mount(el, ctx) {
       <div class="td-h-head">
         <div class="label muted">Frage ${g.qNo} · ${chip(A)} gegen ${chip(B)} · Topf: <b>${bankOf(shown)}</b></div>
         <div class="td-h-q">${esc(g.question || '')}</div>
+        ${current()?.quelle ? `<div class="td-h-source">Quelle: ${esc(current().quelle)}</div>` : ''}
       </div>
       <div class="td-h-status">${status}</div>
       <div class="td-h-board ${canJudge ? 'can-judge' : ''}">${rows}</div>
