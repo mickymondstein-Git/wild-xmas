@@ -91,7 +91,7 @@ export default function mount(el, ctx) {
       await ctx.updateGame({
         step: 'ready', turn: g.step === 'idle' ? 0 : (g.turn || 0) + 1,
         team: p.team, round: p.round,
-        timer: { running: false, startAt: 0, elapsed: 0, limit: TURN_MS },
+        timer: { running: false, startAt: 0, elapsed: 0, limit: modus(p.round).ms || TURN_MS },
         guessed: null, skipped: 0, fouls: 0, hit: null, skip: null, personCount: 0,
       });
     }),
@@ -214,7 +214,7 @@ export default function mount(el, ctx) {
             ${guessedList}
             ${current && (g.guessed || []).slice(-1)[0] !== current ? `<button class="btn btn-sm btn-green" data-action="hit" ${dis}>✓ „${esc(current)}“ doch noch erraten</button>` : ''}
             ${lastUndo ? '<button class="btn btn-sm btn-dark" data-action="undoHit">↩ Letztes Erraten zurück</button>' : ''}
-          </div>` : `<p class="pm-h-intro">Jedes Team ist ${g.rounds || 3}× dran, jeweils 2 Minuten. Runde 1: 🤫 Pantomime (nach jedem Treffer die nächste Person). Runde 2: 🍾 Korken (nur Worte). Runde 3: 🦴 Neandertal (nur einsilbige Wörter, sonst ❌ Regelverstoß). Bei Korken und Neandertal erklärt jede Person 3 Begriffe am Stück. Die Begriffe siehst nur du.</p>`}
+          </div>` : `<p class="pm-h-intro">Jedes Team ist ${g.rounds || 3}× dran: Pantomime 2 Minuten, Korken und Neandertal 3 Minuten. Runde 1: 🤫 Pantomime (nach jedem Treffer die nächste Person). Runde 2: 🍾 Korken (nur Worte). Runde 3: 🦴 Neandertal (nur einsilbige Wörter, sonst ❌ Regelverstoß). Bei Korken und Neandertal erklärt jede Person 3 Begriffe am Stück. Die Begriffe siehst nur du.</p>`}
         ${doneAll ? `
           <p class="pm-h-done">🏁 Alle Runden gespielt. Jetzt „Spiel beenden &amp; werten“ – oder „＋ Zusatzrunde“.</p>` : `
           <div class="label muted">Als Nächstes · Zug ${nextN + 1} von ${total} · Runde ${p.round + 1}</div>
