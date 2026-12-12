@@ -71,6 +71,8 @@ function showLayer(name) {
   for (const [k, el] of Object.entries(L)) el.classList.toggle('is-active', k === name);
   stage.classList.toggle('is-ending', name === 'end');    // Siegerehrung: Moderator links
   lobbyMusic(introMusic || name === 'lobby' || name === 'wait' || name === 'end');
+  // Pause zwischen den Spielen (Hauptseite mit Spielstand): Songs der Poker-App
+  soundExtra.pauseMusic?.(!introMusic && name === 'hub');
   mod.setMode(name === 'hub' ? 'stand' : name === 'game' || name === 'end' ? 'side' : 'off');
 }
 

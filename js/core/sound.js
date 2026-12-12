@@ -104,6 +104,11 @@ function fadeTo(target, ms, done) {
 }
 
 function applyMusic() {
+  applyLobby();
+  applyPause();
+}
+
+function applyLobby() {
   if (!LOBBY_MUSIC?.file) return;
   if (!music) {
     music = new Audio(encodeURI(LOBBY_MUSIC.file));
@@ -216,6 +221,69 @@ export function playMusicToEnd(done) {
   if (!music || music.paused) { done?.(); return; }
   music.loop = false;
   music.addEventListener('ended', () => { music.loop = true; done?.(); }, { once: true });
+}
+
+/* ---------- Pausenmusik (TV-Hauptseite zwischen den Spielen) ---------- */
+let pauseWanted = false;
+let pauseAudio = null;      // aktueller Song (pausiert während der Spiele, läuft danach weiter)
+let pauseQueue = [];        // gemischte Reihenfolge; ist sie leer, wird neu gemischt
+let pauseLast = null;
+let pauseFails = 0;         // fehlen alle Dateien, nicht endlos weiterprobieren
+let pauseFadeTimer = 0;
+const pauseCfg = () => CFG.PAUSE_MUSIC;
+
+function nextPauseSong() {
+  const list = pauseCfg()?.files || [];
+  if (!list.length || pauseFails >= list.length) return null;
+  if (!pauseQueue.length) {
+    pauseQueue = [...list];
+    for (let i = pauseQueue.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pauseQueue[i], pauseQueue[j]] = [pauseQueue[j], pauseQueue[i]];
+    }
+    // nicht zweimal hintereinander derselbe Song
+    if (pauseQueue.length > 1 && pauseQueue[0] === pauseLast) pauseQueue.push(pauseQueue.shift());
+  }
+  pauseLast = pauseQueue.shift();
+  const a = new Audio(encodeURI(pauseLast));
+  a.preload = 'auto';
+  a.volume = 0;
+  a.addEventListener('playing', () => { pauseFails = 0; });
+  a.addEventListener('ended', () => { if (pauseAudio === a) { pauseAudio = null; applyPause(); } });
+  a.addEventListener('error', () => { if (pauseAudio === a) { pauseFails++; pauseAudio = null; applyPause(); } });
+  return a;
+}
+
+function applyPause() {
+  const on = pauseWanted && !musicMuted && !anthem && !opener;
+  if (on) {
+    if (!pauseAudio) pauseAudio = nextPauseSong();
+    const a = pauseAudio;
+    if (!a) return;
+    if (a.paused) a.play().catch(() => {});   // klappt erst nach „Ton an“
+    fadeEl(a, pauseCfg()?.volume ?? 0.4, 1500);
+  } else if (pauseAudio && !pauseAudio.paused) {
+    const a = pauseAudio;
+    fadeEl(a, 0, 1800, () => a.pause());
+  }
+}
+
+function fadeEl(a, target, ms, done) {
+  clearInterval(pauseFadeTimer);
+  const start = a.volume;
+  const t0 = performance.now();
+  pauseFadeTimer = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    a.volume = start + (target - start) * k;
+    if (k >= 1) { clearInterval(pauseFadeTimer); done?.(); }
+  }, 50);
+}
+
+/** Pausenmusik an/aus (TV-Hauptseite mit dem Spielstand). */
+export function pauseMusic(on) {
+  if (!on && !pauseWanted) return;
+  pauseWanted = on;              // bei „an“ jedes Mal neu versuchen (Ton evtl. gerade erst freigegeben)
+  applyPause();
 }
 
 /** Startseiten-Musik an/aus (z. B. je nach sichtbarer Ebene). */

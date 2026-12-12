@@ -90,6 +90,26 @@ export const CEREMONY_MUSIC = {
   afterVolume: 0.75,
 };
 
+/**
+ * PAUSENMUSIK (TV-Hauptseite mit dem Spielstand, zwischen den Spielen):
+ * die Songs der Hell-of-Poker-App in zufälliger Reihenfolge, einer nach
+ * dem anderen. Startet ein Spiel, blendet sie aus; in der nächsten Pause
+ * geht der Song weiter. Der Knopf „🎵 Musik aus“ schaltet auch sie stumm.
+ */
+export const PAUSE_MUSIC = {
+  volume: 0.4,
+  files: [
+    '01-welcome-to-the-hell-of-poker', '02-beware-of-the-hork', '03-the-tale-of-bluff-sultan',
+    '04-vision-vince', '05-kindness-has-its-price-the-poker-pope',
+    '06-never-trust-the-man-with-the-beard-tribute-to-bert-igerman',
+    '01-welcome-to-the-hell-of-poker-gospel', '02-beware-of-the-hork-nu-blues-version',
+    '03-the-tale-of-bluff-sultan-nu-jazz-version', '04-vision-vince-nu-jazz-version',
+    '05-kindness-has-its-price-the-poker-pope-nu-jazz-version',
+    '06-never-trust-the-man-with-the-beard-nu-blues-version',
+    '01-poker-im-wald', '02-poker-im-wald-live-at-millerntor-stadium-hamburg',
+  ].map((f) => `Media/Music/Pausenmusik/${f}.mp3`),
+};
+
 // Soundeffekte (alle CC0 von freesound.org, Quellen: Media/Sounds/QUELLEN.md).
 // Pro Effekt: src = Datei, optional start/dur (Sekunden, Ausschnitt), vol (Lautstärke,
 // darf über 1 liegen), fade (Ausblenden am Ende, Sekunden). null = Platzhalter-Klang.
