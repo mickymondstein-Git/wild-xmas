@@ -444,21 +444,21 @@ body.intro-on .tv-controls { opacity: 0; pointer-events: none; }
 .in-stage.is-cheer .kd.is-in .kd-face { animation: kd-jump .45s calc(var(--i) * -.17s) ease-in-out infinite alternate; }
 @keyframes kd-jump { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-34px) rotate(4deg); } }
 
-/* Gäste-WLAN auf dem Vorhang (meta/wlan) */
+/* Zwei QR-Codes auf dem Vorhang: 1. ins WLAN (meta/wlan), 2. Anmelden */
 .in-door-wlan:empty { display: none; }
 .in-wlan {
-  display: flex; align-items: center; gap: 34px;
-  padding: 24px 40px 24px 24px; border-radius: 26px;
+  display: flex; align-items: flex-start; gap: 70px;
+  padding: 28px 50px; border-radius: 26px;
   background: rgba(20, 2, 6, .72); border: 2px solid rgba(245, 192, 66, .7);
   box-shadow: 0 12px 40px rgba(0, 0, 0, .55), inset 0 0 30px rgba(245, 192, 66, .12);
   animation: in-wlan-in .9s .4s both cubic-bezier(.2, 1.4, .4, 1);
 }
-.in-wlan-qr { width: 190px; height: 190px; padding: 10px; background: #fff; border-radius: 14px; }
+.in-qr { display: grid; justify-items: center; gap: 18px; }
+.in-wlan-qr { width: 230px; height: 230px; padding: 12px; background: #fff; border-radius: 16px; }
 .in-wlan-qr svg { width: 100%; height: 100%; display: block; }
-.in-wlan-txt { display: grid; gap: 8px; color: #fff; }
-.in-wlan-head { font-size: 30px; color: #f5c042; letter-spacing: .08em; }
-.in-wlan-row { display: flex; align-items: baseline; gap: 18px; font-size: 46px; }
-.in-wlan-row span { width: 200px; font-size: 26px; color: rgba(255, 255, 255, .65); text-transform: uppercase; letter-spacing: .08em; }
-.in-wlan-row b { font-weight: 700; letter-spacing: .02em; }
-.in-wlan-hint { font-size: 22px; color: rgba(255, 255, 255, .6); margin-top: 4px; }
+.in-qr-label { display: flex; align-items: center; gap: 14px; font-size: 40px; font-weight: 700; color: #fff; white-space: nowrap; }
+.in-qr-num {
+  display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%;
+  background: #f5c042; color: #2a0508; font-size: 34px; font-weight: 800;
+}
 @keyframes in-wlan-in { from { opacity: 0; transform: translateY(40px) scale(.92); } }

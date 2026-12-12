@@ -13,7 +13,7 @@
 import { connect, isDemo } from '../fb.js';
 import { START_IMAGE, LOBBY_PANEL, PLAYER_URL_LABEL, APP_NAME } from '../config.js';
 import { roomStore } from '../core/store.js';
-import { $, esc, patch, params, showDemoBanner, face } from '../core/ui.js';
+import { $, esc, patch, params, showDemoBanner, face, baseUrl } from '../core/ui.js';
 import { sortedTeams, playerList, isOnline, teamColor } from '../core/teams.js';
 import { totals, ranking, pointsFor, pointsText, isFinale, scoringOf } from '../core/scoring.js';
 import { GAMES, getGame } from '../../games/registry.js';
@@ -200,29 +200,32 @@ function waitHtml(title, text) {
 /* =====================================================================
    Rendern je nach Ansicht
    ===================================================================== */
-/* ---------- WLAN für die Gäste auf dem Vorhang ----------
-   rooms/{id}/meta/wlan: { name, pass } – pro Abend in der Datenbank (nicht im Code).
-   Mit QR-Code: Handy-Kamera drauf → direkt im WLAN. */
+/* ---------- Zwei QR-Codes für die Gäste auf dem Vorhang ----------
+   1. ins WLAN (rooms/{id}/meta/wlan: { name, pass } – pro Abend in der
+   Datenbank, nicht im Code), 2. zur Anmeldung (Spieler-Seite, folgt dem
+   aktiven Raum). Ohne WLAN-Daten erscheint nur der Anmelde-Code. */
 function showWlan(s) {
   const w = s.meta?.wlan;
-  const sig = w?.name ? `${w.name}|${w.pass || ''}` : '';
+  const join = baseUrl();
+  const sig = s.meta ? `${w?.name || ''}|${w?.pass || ''}|${join}` : '';
   const box = document.querySelector('.in-door-wlan');
   if (!box || box.dataset.sig === sig) return;   // Vorhang wird ggf. neu gebaut → Karte am Element merken
   box.dataset.sig = sig;
   if (!sig) { box.innerHTML = ''; return; }
   const q = (v) => String(v).replace(/([\\;,:"])/g, '\\$1');
-  box.innerHTML = `<div class="in-wlan">
-      <div class="in-wlan-qr"></div>
-      <div class="in-wlan-txt">
-        <div class="label in-wlan-head">📶 Gäste-WLAN</div>
-        <div class="in-wlan-row"><span>Name</span><b>${esc(w.name)}</b></div>
-        ${w.pass ? `<div class="in-wlan-row"><span>Passwort</span><b>${esc(w.pass)}</b></div>` : ''}
-        <div class="in-wlan-hint">Code mit der Handy-Kamera scannen → verbunden</div>
-      </div>
+  const codes = [];
+  if (w?.name) codes.push({ label: 'Ins WLAN', icon: '📶', text: `WIFI:T:${w.pass ? 'WPA' : 'nopass'};S:${q(w.name)};${w.pass ? `P:${q(w.pass)};` : ''};` });
+  codes.push({ label: 'Anmelden', icon: '🎮', text: join });
+  box.innerHTML = `<div class="in-wlan">${codes.map((c, i) => `
+      <div class="in-qr">
+        <div class="in-wlan-qr"></div>
+        <div class="in-qr-label"><span class="in-qr-num">${i + 1}</span>${c.icon} ${c.label}</div>
+      </div>`).join('')}
     </div>`;
-  qrSvg(`WIFI:T:${w.pass ? 'WPA' : 'nopass'};S:${q(w.name)};${w.pass ? `P:${q(w.pass)};` : ''};`)
-    .then((svg) => { const el = box.querySelector('.in-wlan-qr'); if (el && box.dataset.sig === sig) el.innerHTML = svg; })
-    .catch(() => box.querySelector('.in-wlan-qr')?.remove());
+  const slots = box.querySelectorAll('.in-wlan-qr');
+  codes.forEach((c, i) => qrSvg(c.text)
+    .then((svg) => { if (box.dataset.sig === sig) slots[i].innerHTML = svg; })
+    .catch(() => slots[i].closest('.in-qr')?.remove()));
 }
 
 setInterval(() => { const st = roomState(); if (st?.loaded) showWlan(st); }, 1000);
