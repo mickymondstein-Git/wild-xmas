@@ -247,7 +247,7 @@ export function mountLivePlayer(el, ctx, { icon = '🙌', status = 'Handy weg, H
     const g = s.game;
     if (!g) return;
     patch(box, g.phase === 'result'
-      ? '<div class="lg-p-icon">🏁</div><div class="lg-p-status">Spiel vorbei</div><p class="lg-p-hint">Schau auf den Fernseher!</p>'
+      ? '<div class="lg-p-icon">🏁</div><div class="lg-p-status">Spiel vorbei</div><p class="lg-p-hint">Geduld, gleich geht’s weiter!</p>'
       : `<div class="lg-p-icon">${icon}</div><div class="lg-p-status">${esc(status)}</div><p class="lg-p-hint">${esc(hint)}</p>`);
   });
   return () => unsub();

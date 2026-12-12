@@ -110,6 +110,7 @@ export function createIntro(stage, { data, forceShow, onUnlock, onShow, onCovere
         ${withDoor ? `
         <div class="in-door">
           <div class="script gold-text in-door-title">Gleich geht’s los …</div>
+          <div class="in-door-wlan"></div>
         </div>` : ''}
       </div>`;
     stage.append(el);

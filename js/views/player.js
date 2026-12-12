@@ -198,7 +198,7 @@ function render(s) {
   }
   if (!team) {
     teardownGame();
-    showScreen(centerCard('🧭', 'Wohin mit dir?', 'Die Moderation teilt dich gleich einem Team zu. Schau solange auf den Fernseher!'));
+    showScreen(centerCard('🧭', 'Wohin mit dir?', 'Die Moderation teilt dich gleich einem Team zu. Geduld, gleich geht’s weiter!'));
     return;
   }
 
@@ -209,7 +209,7 @@ function render(s) {
   }
   teardownGame();
   if (view === 'hub') {
-    showScreen(centerCard('🎄', 'Gleich geht’s weiter!', 'Schau auf den Fernseher – gleich wird das nächste Spiel aufgedeckt.'));
+    showScreen(centerCard('⏳', 'Geduld …', 'Gleich geht’s weiter – das nächste Spiel wird gleich aufgedeckt.'));
   } else {
     const mates = playerList(s.players, me.teamId).filter((p) => p.approved);
     showScreen(`
@@ -218,7 +218,7 @@ function render(s) {
         <div class="label muted">Du spielst im Team</div>
         <div class="script gold-text p-teamname">${esc(team.name)}</div>
         <div class="p-mates">${mates.map((p) => `<span class="chip" style="--team:${teamColor(team)}">${face(s.photos[p.uid], p.emoji, 'face-sm')} ${esc(p.name)}</span>`).join('')}</div>
-        <p class="p-hint">📺 Schau auf den Fernseher – gleich geht’s los!</p>
+        <p class="p-hint">⏳ Geduld, gleich geht’s los!</p>
         ${s.meta.lobbyOpen ? '<button class="btn btn-dark btn-sm" data-action="edit">✏️ Name oder Selfie ändern</button>' : ''}
       </div>`);
   }

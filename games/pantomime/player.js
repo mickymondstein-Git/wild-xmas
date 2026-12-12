@@ -21,8 +21,8 @@ export default function mount(el, ctx) {
     let icon = '🤫';
     let status;
     let hint;
-    if (g.phase === 'result') { icon = '🏁'; status = 'Spiel vorbei'; hint = 'Schau auf den Fernseher!'; }
-    else if (g.step === 'idle') { status = 'Gleich geht’s los …'; hint = 'Schau auf den Fernseher.'; }
+    if (g.phase === 'result') { icon = '🏁'; status = 'Spiel vorbei'; hint = 'Geduld, gleich geht’s weiter!'; }
+    else if (g.step === 'idle') { status = 'Gleich geht’s los …'; hint = 'Geduld, gleich geht’s weiter!'; }
     else if (g.tiebreakTeams && !g.tiebreakTeams[me.teamId]) { icon = '⚡'; status = 'Tiebreak'; hint = 'Jetzt spielen nur die Teams mit Gleichstand.'; }
     else if (g.team === me.teamId) {
       if (buzzedFor !== g.turn && g.step === 'ready') { buzzedFor = g.turn; vibrate([80, 60, 80]); }

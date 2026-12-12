@@ -40,7 +40,7 @@ export default function mount(el, ctx) {
     if (!g || !me) return;
     const mine = g.inputs?.[ctx.uid]?.q === g.qNo ? g.inputs[ctx.uid].text : '';
 
-    if (g.phase === 'result') { shownQ = null; patch(box, '<div class="gg-p-status">🏁 Spiel vorbei</div><p class="gg-p-hint">Schau auf den Fernseher!</p>'); return; }
+    if (g.phase === 'result') { shownQ = null; patch(box, '<div class="gg-p-status">🏁 Spiel vorbei</div><p class="gg-p-hint">Geduld, gleich geht’s weiter!</p>'); return; }
     if (g.tiebreakTeams && !g.tiebreakTeams[me.teamId]) { shownQ = null; patch(box, '<div class="gg-p-status">⚡ Tiebreak</div><p class="gg-p-hint">Jetzt spielen nur die Teams mit Gleichstand.</p>'); return; }
     if (g.step === 'idle') { shownQ = null; patch(box, '<div class="gg-p-status">🧠 Gleich geht’s los …</div><p class="gg-p-hint">Gleich kommt eine Frage. Tippe, was dein Team wohl auch tippt!</p>'); return; }
 

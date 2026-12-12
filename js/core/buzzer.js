@@ -73,7 +73,7 @@ export function mountBuzzer(el, ctx, { waiting = () => null } = {}) {
     let mode = 'off';           // off | ready | mine | team | other
     if (g.phase === 'result') {
       status = '🏁 Spiel vorbei';
-      hint = 'Schau auf den Fernseher!';
+      hint = 'Geduld, gleich geht’s weiter!';
     } else if (outOfTiebreak) {
       status = '⚡ Tiebreak';
       hint = 'Jetzt spielen nur die Teams mit Gleichstand. Daumen drücken!';

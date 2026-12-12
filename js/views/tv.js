@@ -27,6 +27,7 @@ import { bulbifyAll } from '../core/bulbs.js';
 import { startSnow } from '../core/snow.js';
 import { createModerator } from '../core/moderator.js';
 import { createIntro, CHAMP_SVG } from '../core/intro.js';
+import { qrSvg } from '../core/qr.js';
 
 const stage = $('#stage');
 
@@ -197,8 +198,36 @@ function waitHtml(title, text) {
 /* =====================================================================
    Rendern je nach Ansicht
    ===================================================================== */
+/* ---------- WLAN für die Gäste auf dem Vorhang ----------
+   rooms/{id}/meta/wlan: { name, pass } – pro Abend in der Datenbank (nicht im Code).
+   Mit QR-Code: Handy-Kamera drauf → direkt im WLAN. */
+function showWlan(s) {
+  const w = s.meta?.wlan;
+  const sig = w?.name ? `${w.name}|${w.pass || ''}` : '';
+  const box = document.querySelector('.in-door-wlan');
+  if (!box || box.dataset.sig === sig) return;   // Vorhang wird ggf. neu gebaut → Karte am Element merken
+  box.dataset.sig = sig;
+  if (!sig) { box.innerHTML = ''; return; }
+  const q = (v) => String(v).replace(/([\\;,:"])/g, '\\$1');
+  box.innerHTML = `<div class="in-wlan">
+      <div class="in-wlan-qr"></div>
+      <div class="in-wlan-txt">
+        <div class="label in-wlan-head">📶 Gäste-WLAN</div>
+        <div class="in-wlan-row"><span>Name</span><b>${esc(w.name)}</b></div>
+        ${w.pass ? `<div class="in-wlan-row"><span>Passwort</span><b>${esc(w.pass)}</b></div>` : ''}
+        <div class="in-wlan-hint">Code mit der Handy-Kamera scannen → verbunden</div>
+      </div>
+    </div>`;
+  qrSvg(`WIFI:T:${w.pass ? 'WPA' : 'nopass'};S:${q(w.name)};${w.pass ? `P:${q(w.pass)};` : ''};`)
+    .then((svg) => { const el = box.querySelector('.in-wlan-qr'); if (el && box.dataset.sig === sig) el.innerHTML = svg; })
+    .catch(() => box.querySelector('.in-wlan-qr')?.remove());
+}
+
+setInterval(() => { const st = roomState(); if (st?.loaded) showWlan(st); }, 1000);
+
 function render(s) {
   if (!s.loaded) return;
+  showWlan(s);
   if (!s.meta) {
     L.wait.innerHTML = waitHtml('Raum nicht gefunden', 'Bitte den TV-Link aus der Moderation verwenden.');
     showLayer('wait');

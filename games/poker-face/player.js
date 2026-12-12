@@ -36,9 +36,9 @@ export default function mount(el, ctx) {
     let html;
 
     if (g.phase === 'result') {
-      html = '<div class="pf-p-status">🏁 Spiel vorbei</div><p class="pf-p-hint">Schau auf den Fernseher!</p>';
+      html = '<div class="pf-p-status">🏁 Spiel vorbei</div><p class="pf-p-hint">Geduld, gleich geht’s weiter!</p>';
     } else if (g.step === 'idle') {
-      html = '<div class="pf-p-status">🃏 Gleich geht’s los …</div><p class="pf-p-hint">Schau auf den Fernseher.</p>';
+      html = '<div class="pf-p-status">🃏 Gleich geht’s los …</div><p class="pf-p-hint">Geduld, gleich geht’s weiter!</p>';
     } else if (iTell) {
       const r = ROLLE[pf.rolle];
       const mineNow = myIdx === g.tellerIdx && g.step === 'story';

@@ -86,13 +86,13 @@ export default function mount(el, ctx) {
 
     if (g.phase === 'result') {
       status = '🏁 Spiel vorbei';
-      hint = 'Schau auf den Fernseher!';
+      hint = 'Geduld, gleich geht’s weiter!';
     } else if (g.tiebreakTeams && !g.tiebreakTeams[me.teamId]) {
       status = '⚡ Tiebreak';
       hint = 'Jetzt spielen nur die Teams mit Gleichstand.';
     } else if (g.step === 'idle' || !g.turn) {
       status = '🚇 Gleich geht’s los …';
-      hint = 'Schau auf den Fernseher.';
+      hint = 'Geduld, gleich geht’s weiter!';
     } else if (!mine) {
       const r = g.reveal;
       status = g.step === 'revealed' && r ? `${turnName}: ${esc(fmtDiff(r.diff))}` : `${turnName} ist dran`;

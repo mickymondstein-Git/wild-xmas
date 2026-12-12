@@ -50,7 +50,7 @@ export default function mount(el, ctx) {
     if (!g || !me) return;
     const mine = g.inputs?.[ctx.uid]?.q === g.qNo ? g.inputs[ctx.uid].text : '';
 
-    if (g.phase === 'result') { shownQ = null; patch(box, '<div class="dn-p-status">🏁 Spiel vorbei</div><p class="dn-p-hint">Schau auf den Fernseher!</p>'); return; }
+    if (g.phase === 'result') { shownQ = null; patch(box, '<div class="dn-p-status">🏁 Spiel vorbei</div><p class="dn-p-hint">Geduld, gleich geht’s weiter!</p>'); return; }
     if (g.tiebreakTeams && !g.tiebreakTeams[me.teamId]) { shownQ = null; patch(box, '<div class="dn-p-status">⚡ Tiebreak</div><p class="dn-p-hint">Jetzt spielen nur die Teams mit Gleichstand.</p>'); return; }
     if (g.step === 'idle') { shownQ = null; patch(box, '<div class="dn-p-status">🧩 Gleich geht’s los …</div><p class="dn-p-hint">Gleich kommt eine Kategorie. Tippe einen Begriff, den sonst keiner aus deinem Team nimmt!</p>'); return; }
 

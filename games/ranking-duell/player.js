@@ -19,8 +19,8 @@ export default function mount(el, ctx) {
     let icon = '📊';
     let status;
     let hint;
-    if (g.phase === 'result') { icon = '🏁'; status = 'Spiel vorbei'; hint = 'Schau auf den Fernseher!'; }
-    else if (g.step === 'idle') { status = 'Gleich geht’s los …'; hint = 'Schau auf den Fernseher.'; }
+    if (g.phase === 'result') { icon = '🏁'; status = 'Spiel vorbei'; hint = 'Geduld, gleich geht’s weiter!'; }
+    else if (g.step === 'idle') { status = 'Gleich geht’s los …'; hint = 'Geduld, gleich geht’s weiter!'; }
     else if (!(g.teams || []).includes(my)) { icon = '👀'; status = 'Zuschauen'; hint = 'Diese Runde spielen zwei andere Teams.'; }
     else if (g.step === 'play') {
       if (g.control === my) {

@@ -29,9 +29,9 @@ export default function mount(el, ctx) {
     const priv = ctx.myPrivate()?.gz;
     const team = ctx.team(g.team);
 
-    if (g.phase === 'result') { patch(box, '<div class="gz-p-status">🏁 Spiel vorbei</div><p class="gz-p-hint">Schau auf den Fernseher!</p>'); return; }
+    if (g.phase === 'result') { patch(box, '<div class="gz-p-status">🏁 Spiel vorbei</div><p class="gz-p-hint">Geduld, gleich geht’s weiter!</p>'); return; }
     if (g.tiebreakTeams && !g.tiebreakTeams[me.teamId]) { patch(box, '<div class="gz-p-status">⚡ Tiebreak</div><p class="gz-p-hint">Jetzt spielen nur die Teams mit Gleichstand.</p>'); return; }
-    if (g.step === 'idle') { patch(box, '<div class="gz-p-status">🌗 Gleich geht’s los …</div><p class="gz-p-hint">Schau auf den Fernseher.</p>'); return; }
+    if (g.step === 'idle') { patch(box, '<div class="gz-p-status">🌗 Gleich geht’s los …</div><p class="gz-p-hint">Geduld, gleich geht’s weiter!</p>'); return; }
 
     if (g.step === 'clue' && g.giver === ctx.uid && priv && priv.turn === g.turn) {
       if (buzzed !== g.turn) { buzzed = g.turn; vibrate([80, 60, 80]); }
