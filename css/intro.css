@@ -447,8 +447,8 @@ body.intro-on .tv-controls { opacity: 0; pointer-events: none; }
 /* Zwei QR-Codes auf dem Vorhang: 1. ins WLAN (meta/wlan), 2. Anmelden */
 .in-door-wlan:empty { display: none; }
 .in-wlan {
-  display: flex; align-items: flex-start; gap: 70px;
-  padding: 28px 50px; border-radius: 26px;
+  display: flex; align-items: flex-start; gap: 140px;
+  padding: 28px 70px; border-radius: 26px;
   background: rgba(20, 2, 6, .72); border: 2px solid rgba(245, 192, 66, .7);
   box-shadow: 0 12px 40px rgba(0, 0, 0, .55), inset 0 0 30px rgba(245, 192, 66, .12);
   animation: in-wlan-in .9s .4s both cubic-bezier(.2, 1.4, .4, 1);
