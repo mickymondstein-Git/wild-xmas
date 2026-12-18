@@ -13,7 +13,7 @@
         jeder Spieler hat seinen großen Auftritt (Selfie groß im Goldring,
         „Hier kommt …“ + Name), dann fliegt das Foto auf sein Kandidatenpult –
         abwechselnd Team 1 links, Team 2 rechts · Ansage des Gastgebers
-        (HOST_NAME): Micky erscheint in der Mitte, alle jubeln ·
+        (HOST_NAME): Winnetou erscheint in der Mitte, alle jubeln ·
         „Viel Vergnügen!“ → Hauptseite.
    Spielnamen werden bewusst NICHT verraten – die lüften wir erst im
    Laufe des Abends.
@@ -35,7 +35,7 @@
 
 import { esc } from './ui.js';
 
-const HOST_NAME = 'Micky Mondstein';
+const HOST_NAME = 'Winnetou Häberle';
 const MOD_IMG = 'Media/Pictures/Moderator/moderator-jubel.png';
 
 // Zeitplan (ms nach dem Hochziehen des Vorhangs), abgestimmt auf den
@@ -43,7 +43,7 @@ const MOD_IMG = 'Media/Pictures/Moderator/moderator-jubel.png';
 const T_TEAMS = 19500;     // Teams laufen ein …
 const T_WALK = 22000;      // … erster Spieler …
 const T_WALK_END = 58000;  // … spätestens hier kommt der letzte …
-const T_HOST = 64000;      // … Ansage des Gastgebers, dann Micky …
+const T_HOST = 64000;      // … Ansage des Gastgebers, dann Winnetou …
 const T_FUN = 76500;       // … „Viel Vergnügen!“ …
 const T_END = 84500;       // … Ende (= Songende)
 const DROP_MS = 2000;      // so lange fällt der Vorhang
@@ -227,7 +227,7 @@ export function createIntro(stage, { data, forceShow, onUnlock, onShow, onCovere
     at(6000, step(2));                                     // Handys raus …
     at(10500, step(8));                                    // Zwei Teams. Acht spektakuläre Spiele. Ein Pokal.
     at(15000, () => { step(3)(); burst(260); });           // Logo
-    stageBlock(teams, step);                               // Teams laufen ein, dann Micky
+    stageBlock(teams, step);                               // Teams laufen ein, dann Winnetou
     at(T_FUN, () => { step(6)(); burst(420); rain(); });   // Viel Vergnügen!
     at(T_END, finish);                                     // = Songende
   }
@@ -243,7 +243,7 @@ export function createIntro(stage, { data, forceShow, onUnlock, onShow, onCovere
   /**
    * Die Bühne: Team 1 links, Team 2 rechts. Abwechselnd hat jeder Spieler
    * seinen großen Auftritt auf seiner Teamseite, dann fliegt sein Foto auf
-   * sein Pult. Zum Schluss erscheint Micky in der Mitte – und alle jubeln.
+   * sein Pult. Zum Schluss erscheint Winnetou in der Mitte – und alle jubeln.
    */
   function stageBlock(teams, step) {
     const card = el.querySelector('.in-cT');
@@ -261,7 +261,7 @@ export function createIntro(stage, { data, forceShow, onUnlock, onShow, onCovere
     card.innerHTML = `
       <div class="in-stage" style="--wk:${w}px">
         ${side(teams[0], 0)}
-        <div class="in-mid"><div class="in-vs label">VS</div><img class="in-micky" src="${MOD_IMG}" alt=""></div>
+        <div class="in-mid"><div class="in-vs label">VS</div><img class="in-hostfig" src="${MOD_IMG}" alt=""></div>
         ${side(teams[1], 1)}
       </div>`;
     const stage = card.firstElementChild;
@@ -319,9 +319,9 @@ export function createIntro(stage, { data, forceShow, onUnlock, onShow, onCovere
       at(Math.min(lastIn + 4000, T_HOST), () => stage.classList.remove('is-cheer'));
     }
     at(T_HOST, () => { step(9)(); stage.classList.add('is-host'); });   // Und jetzt begrüßt mit mir …
-    at(T_HOST + 4000, () => {                              // The one and only … Micky!
+    at(T_HOST + 4000, () => {                              // The one and only … Winnetou!
       step(4)();
-      stage.classList.add('is-micky', 'is-cheer');
+      stage.classList.add('is-hostfig', 'is-cheer');
       burst(320, 960);
       at(900, () => { burst(140, 420); burst(140, 1500); });
     });
