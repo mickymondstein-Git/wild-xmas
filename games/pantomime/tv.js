@@ -7,7 +7,7 @@
    Der aktuelle Begriff erscheint NIE auf dem TV.
    ===================================================================== */
 
-import { TURN_MS, kat, modus } from './index.js';
+import { TURN_MS, NEANDERTAL, kat, modus } from './index.js';
 import { elapsed, fmt } from '../../js/core/live-game.js';
 
 export default function mount(el, ctx) {
@@ -110,7 +110,7 @@ export default function mount(el, ctx) {
 
     let stage;
     if (g.step === 'idle') {
-      stage = '<div class="pm-idle">🤫🍾🦴</div><div class="pm-idle-text">Runde 1: Pantomime – ohne Worte. Runde 2: Korken – nur Worte. Runde 3: Neandertal – nur Wörter mit einer Silbe.</div>';
+      stage = `<div class="pm-idle">🤫🍾${NEANDERTAL ? '🦴' : ''}</div><div class="pm-idle-text">Runde 1: Pantomime – ohne Worte. Runde 2: Korken – nur Worte.${NEANDERTAL ? ' Runde 3: Neandertal – nur Wörter mit einer Silbe.' : ''}</div>`;
     } else {
       const per = m.perPerson || 1;
       const label = g.step === 'ready' ? `gleich am Zug … ${m.ready}`

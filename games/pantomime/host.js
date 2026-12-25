@@ -6,7 +6,7 @@
    Korken nach 3 Begriffen, Pantomime nach jedem Treffer (siehe MODI).
    ===================================================================== */
 
-import { TURN_MS, kat, modus } from './index.js';
+import { TURN_MS, NEANDERTAL, kat, modus } from './index.js';
 import { elapsed, fmt } from '../../js/core/live-game.js';
 
 export default function mount(el, ctx) {
@@ -214,7 +214,7 @@ export default function mount(el, ctx) {
             ${guessedList}
             ${current && (g.guessed || []).slice(-1)[0] !== current ? `<button class="btn btn-sm btn-green" data-action="hit" ${dis}>✓ „${esc(current)}“ doch noch erraten</button>` : ''}
             ${lastUndo ? '<button class="btn btn-sm btn-dark" data-action="undoHit">↩ Letztes Erraten zurück</button>' : ''}
-          </div>` : `<p class="pm-h-intro">Jedes Team ist ${g.rounds || 3}× dran: Pantomime 2 Minuten, Korken und Neandertal 3 Minuten. Runde 1: 🤫 Pantomime (nach jedem Treffer die nächste Person). Runde 2: 🍾 Korken (nur Worte). Runde 3: 🦴 Neandertal (nur einsilbige Wörter, sonst ❌ Regelverstoß). Bei Korken und Neandertal erklärt jede Person 3 Begriffe am Stück. Die Begriffe siehst nur du.</p>`}
+          </div>` : `<p class="pm-h-intro">Jedes Team ist ${g.rounds || 3}× dran, jeweils 3 Minuten. Runde 1: 🤫 Pantomime (nach jedem Treffer die nächste Person). Runde 2: 🍾 Korken (nur Worte).${NEANDERTAL ? ' Runde 3: 🦴 Neandertal (nur einsilbige Wörter, sonst ❌ Regelverstoß).' : ''} Bei Korken${NEANDERTAL ? ' und Neandertal' : ''} erklärt jede Person 3 Begriffe am Stück. Die Begriffe siehst nur du.</p>`}
         ${doneAll ? `
           <p class="pm-h-done">🏁 Alle Runden gespielt. Jetzt „Spiel beenden &amp; werten“ – oder „＋ Zusatzrunde“.</p>` : `
           <div class="label muted">Als Nächstes · Zug ${nextN + 1} von ${total} · Runde ${p.round + 1}</div>
