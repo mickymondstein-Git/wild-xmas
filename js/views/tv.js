@@ -235,7 +235,7 @@ function showWlan(s) {
   box.innerHTML = `<div class="in-wlan">${codes.map((c, i) => `
       <div class="in-qr">
         <div class="in-wlan-qr"></div>
-        <div class="in-qr-label"><span class="in-qr-num">${i + 1}</span>${c.icon} ${c.label}</div>
+        <div class="in-qr-label">${codes.length > 1 ? `<span class="in-qr-num">${i + 1}</span>` : ''}${c.icon} ${c.label}</div>
       </div>`).join('')}
     </div>`;
   const slots = box.querySelectorAll('.in-wlan-qr');
