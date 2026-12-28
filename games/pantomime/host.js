@@ -231,7 +231,7 @@ export default function mount(el, ctx) {
       ${switchNow ? `<div class="pm-h-switch">🔄 Spielerwechsel!<small>${esc(m.switchHint)}</small></div>` : ''}
       ${g.step === 'ready' ? `
         ${termCard('Gedrückt halten – Begriff der ersten Person zeigen')}
-        <button class="btn btn-lg btn-block btn-green" data-action="start" ${dis}>▶ ${fmt(ms)} starten</button>` : `
+        <button class="btn btn-lg btn-block btn-green" data-action="start" ${dis}>▶ ${fmt(ms).split(",")[0]} starten</button>` : `
         ${termCard('Gedrückt halten – Begriff der Person zeigen')}
         <div class="pm-h-btns">
           <button class="btn btn-lg btn-green" data-action="hit" ${dis || (current ? '' : 'disabled')}>✓ Erraten → ${lastOfPerson ? 'nächste Person' : 'nächster Begriff'}</button>

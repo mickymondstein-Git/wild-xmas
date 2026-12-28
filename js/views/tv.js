@@ -156,7 +156,7 @@ applyTheme('TV');
 // Schnee (Weihnachten) oder Goldfunken mit Raketen (Silvester). Raketen nur auf Startbild und Hauptseite.
 const fxCanvas = document.getElementById('snow');
 const sparks = THEME.effect === 'funken'
-  ? startSparks(fxCanvas, { rockets: () => (layerNow === 'lobby' || layerNow === 'hub') && intro.state !== 'running' })
+  ? startSparks(fxCanvas, { rockets: () => (layerNow === 'lobby' || layerNow === 'hub') && ['open', 'done'].includes(intro.state) })
   : (startSnow(fxCanvas), null);
 keepAwake();
 L.wait.innerHTML = waitHtml('Verbinde …', '');
