@@ -300,6 +300,8 @@ Die Startbilder liegen in `Media/Pictures/`. Beim Weihnachtsbild steckt der QR-C
 
 **Hintergrundmusik:** `LOBBY_MUSIC` in `js/config.js` (Datei und Lautstärke). Sie läuft auf Warte- und Lobby-Bildschirm und blendet bei der Hauptseite aus.
 
+**Eigene Lobby-Musik nur vom Laptop:** Am TV die Maus bewegen und **📁 Lobby-Musik** klicken (oder eine MP3 auf die Seite ziehen). Die Datei ersetzt `LOBBY_MUSIC` und bleibt nur in diesem Browser gespeichert – nicht auf GitHub, nicht in der Datenbank. Gedacht für Musik, die nicht öffentlich sein darf. Sie gilt je Browser-Profil, also im Fenster der Verknüpfung „Wild Xmas TV“ wählen. **✖ Entfernen** (zweimal klicken) stellt die normale Musik wieder her.
+
 ---
 
 ## 11. Sounds

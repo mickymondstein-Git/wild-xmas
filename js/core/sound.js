@@ -91,6 +91,7 @@ let music = null;
 let musicWanted = false;   // soll gerade laufen (z. B. Lobby sichtbar)
 let musicMuted = false;    // vom Bediener stummgeschaltet
 let fadeTimer = 0;
+let ownLobby = null;       // eigene Datei vom TV-Gerät (js/core/own-music.js)
 
 function fadeTo(target, ms, done) {
   clearInterval(fadeTimer);
@@ -103,15 +104,25 @@ function fadeTo(target, ms, done) {
   }, 50);
 }
 
+/** Eigene Lobby-Musik (Blob-Adresse) statt LOBBY_MUSIC; null = wieder die normale. */
+export function setLobbyFile(url) {
+  if (ownLobby === url) return;
+  ownLobby = url;
+  if (music) { clearInterval(fadeTimer); music.pause(); music = null; }
+  applyLobby();
+}
+
 function applyMusic() {
   applyLobby();
   applyPause();
 }
 
 function applyLobby() {
-  if (!LOBBY_MUSIC?.file) return;
+  if (!LOBBY_MUSIC?.file && !ownLobby) return;
   if (!music) {
-    music = new Audio(encodeURI(LOBBY_MUSIC.file));
+    const own = ownLobby;
+    music = new Audio(own || encodeURI(LOBBY_MUSIC.file));
+    if (own) music.addEventListener('error', () => { if (ownLobby === own) setLobbyFile(null); });   // kaputt → normale Musik
     music.loop = true;
     music.preload = 'auto';
     music.volume = 0;

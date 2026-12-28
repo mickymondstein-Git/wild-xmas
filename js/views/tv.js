@@ -11,9 +11,9 @@
    ===================================================================== */
 
 import { connect, isDemo } from '../fb.js';
-import { START_IMAGE, LOBBY_PANEL, PLAYER_URL_LABEL, APP_NAME, THEME } from '../config.js';
+import { START_IMAGE, LOBBY_PANEL, PLAYER_URL_LABEL, APP_NAME, THEME, THEME_ID } from '../config.js';
 import { roomStore } from '../core/store.js';
-import { $, esc, patch, params, showDemoBanner, face, baseUrl, applyTheme } from '../core/ui.js';
+import { $, esc, patch, params, showDemoBanner, face, baseUrl, applyTheme, toast } from '../core/ui.js';
 import { sortedTeams, playerList, isOnline, teamColor } from '../core/teams.js';
 import { totals, ranking, pointsFor, pointsText, isFinale, scoringOf } from '../core/scoring.js';
 import { GAMES, getGame } from '../../games/registry.js';
@@ -26,6 +26,7 @@ import { keepAwake } from '../core/device.js';
 import { bulbifyAll } from '../core/bulbs.js';
 import { startSnow } from '../core/snow.js';
 import { startSparks } from '../core/sparks.js';
+import { initOwnMusic } from '../core/own-music.js';
 import { startMidnight } from '../core/midnight.js';
 import { createModerator } from '../core/moderator.js';
 import { createIntro, CHAMP_SVG } from '../core/intro.js';
@@ -90,6 +91,8 @@ $('.music-btn', controls)?.addEventListener('click', (e) => {
   const muted = toggleMusicMute();
   e.currentTarget.textContent = muted ? '🎵 Musik an' : '🎵 Musik aus';
 });
+// Eigene Lobby-Musik vom Laptop (bleibt nur in diesem Browser)
+initOwnMusic(controls, { key: THEME_ID, setFile: (url) => soundExtra.setLobbyFile?.(url), toast });
 const soundBtn = $('.sound-btn', controls);
 const updateSoundBtn = () => { soundBtn.hidden = audioReady(); };
 document.addEventListener('click', () => { unlockAudio(); setTimeout(updateSoundBtn, 100); });
