@@ -81,10 +81,10 @@ const THEMES = {
     startAlt: 'Wilder Rutsch – mit Winnetou Häberle',
     lobbyPanel: { left: 39.5, top: 52.5, width: 30, height: 27 },
     qrCircle: { x: 84.7, y: 63.2, size: 23.5 },
-    songs: {   // lobby und after sind PLATZHALTER (Weihnachts-Fassungen), bis die Silvester-Fassungen da sind
+    songs: {   // lobby: nur Ersatz, falls am TV-Laptop keine eigene Lobby-Musik gewählt ist
       lobby: 'Media/Music/Wild Xmas Song Instrumental.mp3',
       opener: 'Media/Music/Wild New Years Eve Opener.mp3',
-      after: 'Media/Music/Wild Xmas Song.mp3',
+      after: 'Media/Music/Wild New Years Eve Opener.mp3',   // bewusst nochmal die 1:25-Fassung
     },
     icon: '🎆',
     face: '🎩',
