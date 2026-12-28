@@ -21,7 +21,7 @@ const ANLASS = 'silvester';
  *              Startbild – dort erscheint der QR-Code der Spieler-Seite.
  *              null = der QR-Code steckt schon im Bild.
  * songs        lobby: Endlosschleife · opener: 1:25 lang (Zeiten in
- *              js/core/intro.js) · after: volle Länge, nach der Siegerhymne
+ *              js/core/intro.js) · after: einmal nach der Siegerhymne
  * effect       'schnee' | 'funken' (Goldfunken, dazu Raketen auf Startbild
  *              und Hauptseite)
  * midnight     Uhr und Mitternachts-Countdown am 31.12. (js/core/midnight.js)
@@ -188,8 +188,8 @@ export const OPENER_MUSIC = {
 
 /**
  * SIEGERHYMNE der Siegerehrung (TV, nach „🏆 Siegerehrung“). Läuft
- * einmal bis zum Ende, danach nahtlos `after` (der Song in voller Länge).
- * Die Startseiten-Musik pausiert solange.
+ * einmal bis zum Ende, danach nahtlos `after` (der Song des Anlasses).
+ * Danach bleibt es still, bis die Ansicht wechselt.
  * Fehlt die Datei oder blockiert der Browser, kommt die Fanfare.
  */
 export const CEREMONY_MUSIC = {

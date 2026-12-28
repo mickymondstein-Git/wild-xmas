@@ -139,7 +139,7 @@ function applyLobby() {
 let anthem = null;
 
 /** Hymne einmal abspielen, danach (falls eingetragen) nahtlos der Song in voller Länge
- *  (CEREMONY_MUSIC.after). Die Startseiten-Musik pausiert solange. Fallback: Fanfare. */
+ *  (CEREMONY_MUSIC.after). Danach Stille, bis die Ansicht wechselt. Fallback: Fanfare. */
 export function playAnthem() {
   if (anthem) return;
   if (!CEREMONY_MUSIC?.file || musicMuted) { play('fanfare'); return; }
@@ -155,7 +155,7 @@ export function playAnthem() {
     if (anthem !== a) return;         // inzwischen gestoppt
     if (!b) return done(a);
     anthem = b;
-    b.addEventListener('ended', () => done(b));
+    // Nach dem Song bleibt es still: anthem bleibt gesetzt, bis stopAnthem() (Ansicht wechselt)
     b.addEventListener('error', () => done(b));
     b.play().catch(() => done(b));
   });
