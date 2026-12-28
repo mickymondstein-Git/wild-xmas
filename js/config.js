@@ -81,9 +81,9 @@ const THEMES = {
     startAlt: 'Wilder Rutsch – mit Winnetou Häberle',
     lobbyPanel: { left: 39.5, top: 52.5, width: 30, height: 27 },
     qrCircle: { x: 84.7, y: 63.2, size: 23.5 },
-    songs: {   // PLATZHALTER: noch die Weihnachts-Fassungen, bis der Silvester-Song da ist
+    songs: {   // lobby und after sind PLATZHALTER (Weihnachts-Fassungen), bis die Silvester-Fassungen da sind
       lobby: 'Media/Music/Wild Xmas Song Instrumental.mp3',
-      opener: 'Media/Music/Wild Xmas Song Opener.mp3',
+      opener: 'Media/Music/Wild New Years Eve Opener.mp3',
       after: 'Media/Music/Wild Xmas Song.mp3',
     },
     icon: '🎆',
