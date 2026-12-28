@@ -11,9 +11,9 @@
    ===================================================================== */
 
 import { connect, isDemo } from '../fb.js';
-import { START_IMAGE, LOBBY_PANEL, PLAYER_URL_LABEL, APP_NAME } from '../config.js';
+import { START_IMAGE, LOBBY_PANEL, PLAYER_URL_LABEL, APP_NAME, THEME } from '../config.js';
 import { roomStore } from '../core/store.js';
-import { $, esc, patch, params, showDemoBanner, face, baseUrl } from '../core/ui.js';
+import { $, esc, patch, params, showDemoBanner, face, baseUrl, applyTheme } from '../core/ui.js';
 import { sortedTeams, playerList, isOnline, teamColor } from '../core/teams.js';
 import { totals, ranking, pointsFor, pointsText, isFinale, scoringOf } from '../core/scoring.js';
 import { GAMES, getGame } from '../../games/registry.js';
@@ -25,6 +25,8 @@ import * as soundExtra from '../core/sound.js';
 import { keepAwake } from '../core/device.js';
 import { bulbifyAll } from '../core/bulbs.js';
 import { startSnow } from '../core/snow.js';
+import { startSparks } from '../core/sparks.js';
+import { startMidnight } from '../core/midnight.js';
 import { createModerator } from '../core/moderator.js';
 import { createIntro, CHAMP_SVG } from '../core/intro.js';
 import { qrSvg } from '../core/qr.js';
@@ -150,7 +152,12 @@ const intro = createIntro(stage, {
 
 /* ---------- Start ---------- */
 if (isDemo) showDemoBanner();
-startSnow(document.getElementById('snow'));
+applyTheme('TV');
+// Schnee (Weihnachten) oder Goldfunken mit Raketen (Silvester). Raketen nur auf Startbild und Hauptseite.
+const fxCanvas = document.getElementById('snow');
+const sparks = THEME.effect === 'funken'
+  ? startSparks(fxCanvas, { rockets: () => (layerNow === 'lobby' || layerNow === 'hub') && intro.state !== 'running' })
+  : (startSnow(fxCanvas), null);
 keepAwake();
 L.wait.innerHTML = waitHtml('Verbinde …', '');
 showLayer('wait');
@@ -158,6 +165,15 @@ showLayer('wait');
 const api = await connect();
 let store = null;
 let currentRoom = null;
+if (THEME.midnight) {
+  startMidnight(stage, {
+    now: () => api.now(),
+    meta: () => roomState()?.meta,
+    clockEl: () => $('.hub-clock', L.hub),
+    play,
+    finale: (ms) => sparks?.finale(ms),
+  });
+}
 let unsubStore = null;
 let knownRevealed = null;   // aufgedeckte Kacheln – neue bekommen einen Tusch
 
@@ -277,8 +293,9 @@ let knownPlayers = null;
 
 function buildLobby() {
   const p = LOBBY_PANEL;
+  const qc = THEME.qrCircle;      // leerer Kreis im Startbild → QR-Code der Spieler-Seite
   L.lobby.innerHTML = `
-    <img class="lobby-img" src="${encodeURI(START_IMAGE)}" alt="Wilde Weihnachten – Der schräge Spieleabend">
+    <img class="lobby-img" src="${encodeURI(START_IMAGE)}" alt="${esc(THEME.startAlt)}">
     <div class="lobby-panel panel" style="left:${p.left}%;top:${p.top}%;width:${p.width}%;height:${p.height}%">
       <div class="lp-head">
         <span class="label lp-title gold-text">Die Teams</span>
@@ -287,7 +304,10 @@ function buildLobby() {
       <div class="lp-teams"></div>
       <div class="lp-foot label"></div>
     </div>
-    <div class="lobby-url">📱 ${esc(PLAYER_URL_LABEL)}</div>`;
+    ${qc ? `<div class="lobby-qr" style="left:${qc.x}%;top:${qc.y}%;width:${qc.size}%"><div class="lobby-qr-code"></div><div class="label">Hier anmelden!</div></div>`
+      : `<div class="lobby-url">📱 ${esc(PLAYER_URL_LABEL)}</div>`}`;
+  if (qc) qrSvg(baseUrl()).then((svg) => { $('.lobby-qr-code', L.lobby).innerHTML = svg; })
+    .catch(() => { $('.lobby-qr', L.lobby).textContent = PLAYER_URL_LABEL; });
   lobbyBuilt = true;
   // Schrift lädt evtl. erst nach dem ersten Rendern → dann noch einmal einpassen
   document.fonts?.ready.then(() => fitLobby($('.lp-teams', L.lobby)));
@@ -363,6 +383,7 @@ function buildHub() {
     <header class="hub-head">
       <div class="hub-title script gold-text">${esc(APP_NAME)}</div>
       <div class="hub-sub label">Der schräge Spieleabend</div>
+      <div class="hub-clock label" hidden></div>
     </header>
     <section class="hub-tiles"></section>
     <footer class="scoreboard"></footer>`;
@@ -628,7 +649,7 @@ function renderEnd(s) {
           <div class="end-champ-pts">${pts(top[0].points)}</div>
         </div>
         ${winners.length ? `<div class="end-stage" style="--wk:${w}px">${winners.map(fig).join('')}</div>` : ''}` : '<div class="script gold-text end-title">Siegerehrung</div>'}
-      <div class="label end-foot">Danke fürs Mitspielen – frohe Weihnachten! 🎄</div>
+      <div class="label end-foot">Danke fürs Mitspielen – ${THEME.bye}</div>
     </div>`);
 }
 

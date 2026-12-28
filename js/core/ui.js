@@ -2,6 +2,8 @@
    Wild Xmas – kleine UI-Helfer (ohne Framework)
    ===================================================================== */
 
+import { THEME } from '../config.js';
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -146,10 +148,17 @@ export function showDemoBanner() {
 export function face(photo, emoji, cls = '') {
   return photo
     ? `<img class="face ${cls}" src="${esc(photo)}" alt="">`
-    : `<span class="face face-emoji ${cls}">${esc(emoji || '🎅')}</span>`;
+    : `<span class="face face-emoji ${cls}">${esc(emoji || THEME.face)}</span>`;
 }
 
 /** Kurz vibrieren (falls das Handy es kann). */
 export function vibrate(pattern) {
   try { navigator.vibrate?.(pattern); } catch { /* egal */ }
+}
+
+/** Fenstertitel und Browser-Symbol passend zum Anlass (js/config.js). */
+export function applyTheme(view, icon = THEME.icon) {
+  document.title = `${THEME.name} – ${view}`;
+  const l = document.querySelector('link[rel="icon"]');
+  if (l) l.href = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>${icon}</text></svg>`)}`;
 }

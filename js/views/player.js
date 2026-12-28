@@ -8,9 +8,9 @@
    ===================================================================== */
 
 import { connect, isDemo, testSlot } from '../fb.js';
-import { APP_NAME } from '../config.js';
+import { APP_NAME, THEME } from '../config.js';
 import { roomStore } from '../core/store.js';
-import { $, esc, patch, onAction, toast, showDemoBanner, fehlertext, vibrate, face } from '../core/ui.js';
+import { $, esc, patch, onAction, toast, showDemoBanner, fehlertext, vibrate, face, applyTheme } from '../core/ui.js';
 import { openSelfieEditor } from '../core/selfie.js';
 import { profileList, claimedBy, profilePhoto } from '../core/profiles.js';
 import { playerList, teamColor } from '../core/teams.js';
@@ -31,7 +31,8 @@ app.innerHTML = `
 const headEl = $('.p-head', app);
 const screenEl = $('.p-screen', app);
 const gameEl = $('.p-game', app);
-showScreen(centerCard('🎄', 'Verbinde …', 'Einen Moment, wir suchen die Bühne.'));
+applyTheme('Mitspielen');
+showScreen(centerCard(THEME.icon, 'Verbinde …', 'Einen Moment, wir suchen die Bühne.'));
 
 const api = await connect();
 const profileKey = 'wx-profile' + (testSlot() ? '-' + testSlot() : '');
@@ -61,7 +62,7 @@ function openRoom(id) {
   chosen = null;
   if (!id) {
     headEl.hidden = true;
-    showScreen(centerCard('🎅', 'Gleich geht’s los!',
+    showScreen(centerCard(THEME.face, 'Gleich geht’s los!',
       'Noch ist kein Spieleabend gestartet. Lass diese Seite einfach offen – sobald es losgeht, bist du automatisch dabei.'));
     return;
   }
@@ -122,7 +123,7 @@ async function join() {
   if (!name) return toast('Bitte gib deinen Namen ein.', 'bad');
   if (!draft.photo) return toast('Mach bitte noch ein Selfie.', 'bad');
   const me = s.players[api.uid];
-  const emoji = draft.emoji || '🎅';                 // Ersatz, falls das Foto mal fehlt
+  const emoji = draft.emoji || THEME.face;                 // Ersatz, falls das Foto mal fehlt
   // Das Team teilt die Moderation zu – außer es steht schon im vorab angelegten Profil.
   const data = { name, emoji };
   if (!me) Object.assign(data, { approved: !!s.meta.lobbyOpen, joinedAt: api.TS });
@@ -155,7 +156,7 @@ function render(s) {
   if (!s.meta) {
     headEl.hidden = true;
     teardownGame();
-    showScreen(centerCard('🎅', 'Gleich geht’s los!', 'Der Spieleabend wird gerade vorbereitet …'));
+    showScreen(centerCard(THEME.face, 'Gleich geht’s los!', 'Der Spieleabend wird gerade vorbereitet …'));
     return;
   }
   const me = s.players[api.uid];
@@ -236,7 +237,7 @@ function endText(s, me) {
   } else if (top.length > 1) {
     win = `Gleichstand an der Spitze: ${top.map((t) => `„${t.name}“`).join(' und ')}! `;
   }
-  return `${win}Der Abend ist vorbei – frohe Weihnachten! 🎄`;
+  return `${win}Der Abend ist vorbei – ${THEME.bye}`;
 }
 
 function showScreen(html) {

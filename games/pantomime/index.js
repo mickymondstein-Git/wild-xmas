@@ -5,15 +5,12 @@
    Begriff dar, der Rest rät. Modus je Runde (MODI):
      Runde 1      🤫 Pantomime  – kein Wort, nur darstellen
      Runde 2      🍾 Korken     – Korken im Mund, NUR Worte, keine Gesten
-     Runde 3      🦴 Neandertal – NUR einsilbige Wörter, keine Gesten
-                  (Zusatzrunden wechseln Korken / Neandertal ab)
-     Neandertal: Fällt ein mehrsilbiges Wort, tippt die Moderation
-     „❌ Regelverstoß“ – Begriff verloren (kein Punkt), nächster Begriff.
+     Zusatzrunden wechseln zwischen beiden ab.
    Zwei Begriffs-Töpfe: Pantomime zieht aus den Pantomime-Kategorien
-   (Tätigkeiten, Berufe, Sport, Tiere, Dinge), Korken und Neandertal aus dem Rest
+   (Tätigkeiten, Berufe, Sport, Tiere, Dinge), Korken aus dem Rest
    (Filme, Promis, Sprüche, Songs). Ist ein Topf leer, hilft der andere aus.
    Wann die NÄCHSTE Person dran ist (das Team wechselt selbst durch):
-     Korken/Neandertal – nach 3 Begriffen am Stück (erratene, übersprungene und Regelverstöße zählen),
+     Korken    – nach 3 Begriffen am Stück (erratene und übersprungene zählen),
                  damit nicht ständig der Korken gewechselt wird
      Pantomime – nach jedem erratenen Begriff
    Die Begriffe stehen NUR auf dem Tablet der Moderation (gedrückt halten zum Anzeigen) – die
@@ -21,8 +18,6 @@
      ✓ Erraten     → +1 fürs Team, nächster Begriff
      ⏭ Überspringen → nächster Begriff (ohne Punkt)
    Jedes Team ist pro Runde einmal dran (mit wechselnden Personen).
-   Neandertal ist zurzeit AUS (Schalter NEANDERTAL): Zusatzrunden wechseln
-   dann zwischen Pantomime und Korken.
 
    Reihenfolge: Zug n → Runde = n ÷ Teams, Team = Teams[n mod Teams].
    Personen werden nicht erfasst – nur Teams.
@@ -34,10 +29,9 @@
      team      welches Team gerade dran ist
      timer     { running, startAt, elapsed, limit }  (js/core/live-game.js)
      guessed   [Begriff …]  erratene Begriffe dieses Zugs (erst NACH dem Erraten öffentlich)
-     skipped   Anzahl übersprungen (inkl. Regelverstöße)
-     fouls     davon Regelverstöße (Neandertal)
+     skipped   Anzahl übersprungen
      personCount  Begriffe der aktuellen Person (Korken: bis 3, dann 0)
-     hit / skip { at, next, foul? }  für Sound & Animation; next = jetzt ist die nächste Person dran
+     hit / skip { at, next }  für Sound & Animation; next = jetzt ist die nächste Person dran
      kategorie Themengebiet des aktuellen Begriffs (öffentlich – hilft beim Raten)
    hostOnly/{id}/game: { terms: [{ begriff, kategorie }] (Korken-Topf, gemischt), termIdx,
                          pmTerms (Pantomime-Topf, gemischt), pmIdx, current }
@@ -81,10 +75,7 @@ function katId(v) {
   if (s.startsWith('ding') || s.startsWith('masch') || s.startsWith('gegen')) return 'ding';
   return '';
 }
-/** Neandertal-Runde mitspielen? false = nur Pantomime und Korken. */
-export const NEANDERTAL = false;
-/** Modus je Runde: 1. Pantomime, 2. Korken, 3. Neandertal – Zusatzrunden wechseln Korken/Neandertal ab.
- *  Ohne Neandertal: Pantomime und Korken im Wechsel. */
+/** Modus je Runde: Pantomime und Korken im Wechsel (auch bei Zusatzrunden). */
 export const MODI = [
   { id: 'pantomime', icon: '🤫', title: 'Pantomime', label: 'Pantomime-Runde', tv: 'kein Wort – nur darstellen!', ms: 180000, perPerson: 1, skipCounts: false,
     ready: 'Psst!', switchHint: 'Die nächste Person stellt dar',
@@ -94,18 +85,13 @@ export const MODI = [
     ready: 'Korken rein!', switchHint: 'Korken an die nächste Person',
     tvRule: 'Korken in den Mund – nur Worte, keine Gesten! Nach 3 Begriffen: Spielerwechsel.',
     rule: 'Korken in den Mund und den Begriff nur mit Worten erklären – keine Gesten. Der Begriff und Teile davon sind tabu. Jede Person erklärt 3 Begriffe am Stück (übersprungene zählen mit), dann ist die nächste dran.' },
-  { id: 'neandertal', icon: '🦴', title: 'Neandertal', label: 'Neandertal-Runde', tv: 'nur Wörter mit einer Silbe!', ms: 180000, perPerson: 3, skipCounts: true, foul: true,
-    ready: 'Ugh – eine Silbe!', switchHint: 'Die nächste Person erklärt',
-    tvRule: 'Nur Wörter mit EINER Silbe – keine Gesten! Ein Wort mit mehr Silben: Begriff weg. Nach 3 Begriffen: Spielerwechsel.',
-    rule: 'Den Begriff nur mit einsilbigen Wörtern erklären („Mann, Hut, groß, rot …“) – keine Gesten. Der Begriff und Teile davon sind tabu. Fällt ein Wort mit mehr Silben, tippst du ❌ Regelverstoß: Begriff verloren, nächster Begriff. Jede Person erklärt 3 Begriffe am Stück, dann ist die nächste dran.' },
 ];
 export const modus = (round) => {
   const r = Number(round) || 0;
-  if (!NEANDERTAL) return MODI[r % 2];
-  return MODI[r === 0 ? 0 : r % 2 === 1 ? 1 : 2];
+  return MODI[r % 2];
 };
 export const TURN_MS = 180000;
-export const ROUNDS = NEANDERTAL ? 3 : 2;
+export const ROUNDS = 2;
 
 export function shuffle(arr) {
   const a = [...arr];
@@ -132,7 +118,7 @@ export default {
     const finishedTurns = g.step === 'over' ? (g.turn || 0) + 1 : g.step === 'idle' ? 0 : (g.turn || 0);
     return Math.floor(finishedTurns / n);
   },
-  rules: `Runde 1 Pantomime (kein Wort), Runde 2 Korken (Korken im Mund, nur Worte, keine Gesten)${NEANDERTAL ? ', Runde 3 Neandertal (nur einsilbige Wörter, keine Gesten – bei einem längeren Wort tippst du ❌ Regelverstoß, der Begriff ist weg)' : ''}. Ein Team ist jeweils 3 Minuten dran. Pantomime: nach jedem erratenen Begriff ist die nächste Person dran – Begriffe aus Tätigkeiten, Berufe, Sport, Tiere, Dinge. ${NEANDERTAL ? 'Korken und Neandertal' : 'Korken'}: jede Person erklärt 3 Begriffe am Stück (übersprungene zählen mit), dann Spielerwechsel – Begriffe aus Filmtitel, Prominente, Sprichwörter & Redewendungen, Songtitel. Das Gebiet steht auf dem TV. Die Begriffe siehst nur du am Tablet (gedrückt halten) – zeig sie der Person. ✓ Erraten = +1 und nächster Begriff, ⏭ Überspringen = nächster ohne Punkt. Jede Runde ist jedes Team einmal dran; die Rundenzahl legst du im Ablauf fest.`,
+  rules: `Runde 1 Pantomime (kein Wort), Runde 2 Korken (Korken im Mund, nur Worte, keine Gesten). Ein Team ist jeweils 3 Minuten dran. Pantomime: nach jedem erratenen Begriff ist die nächste Person dran – Begriffe aus Tätigkeiten, Berufe, Sport, Tiere, Dinge. Korken: jede Person erklärt 3 Begriffe am Stück (übersprungene zählen mit), dann Spielerwechsel – Begriffe aus Filmtitel, Prominente, Sprichwörter & Redewendungen, Songtitel. Das Gebiet steht auf dem TV. Die Begriffe siehst nur du am Tablet (gedrückt halten) – zeig sie der Person. ✓ Erraten = +1 und nächster Begriff, ⏭ Überspringen = nächster ohne Punkt. Jede Runde ist jedes Team einmal dran; die Rundenzahl legst du im Ablauf fest.`,
   styles: new URL('./style.css', import.meta.url).href,
   sample: new URL('./beispiel.json', import.meta.url).href,
   contentEditLabel: '✏️ Begriffe bearbeiten',

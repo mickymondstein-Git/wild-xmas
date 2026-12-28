@@ -5,6 +5,7 @@
    Zeigt die Lösung erst nach „Richtig“ oder „Auflösen“.
    ===================================================================== */
 
+import { APP_NAME } from '../../js/config.js';
 import { freshIn } from '../../js/core/fx.js';
 import { revealedCount, total, msToNext, pieces, clipPath, rng } from './logic.js';
 import { kat } from './index.js';
@@ -36,7 +37,7 @@ export default function mount(el, ctx) {
             <div class="bh-covers"></div>
             <div class="bh-glass"></div>
           </div>
-          <div class="bh-knobs"><i></i><i></i><span class="bh-brand">Wild&nbsp;Xmas · Color</span></div>
+          <div class="bh-knobs"><i></i><i></i><span class="bh-brand">${esc(APP_NAME).replace(' ', '&nbsp;')} · Color</span></div>
         </div>
       </div>
       <div class="bh-bottom"></div>

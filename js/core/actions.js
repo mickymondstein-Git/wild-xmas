@@ -6,6 +6,7 @@
    schreiben dürfen.
    ===================================================================== */
 
+import { THEME_ID } from '../config.js';
 import { orderedContent, plannedItems, itemId } from './picks.js';
 import { buildTemplate, TPL_PATH, PLAYED_PATH } from './templates.js';
 import { profilePhotoKey } from './profiles.js';
@@ -81,6 +82,9 @@ export const setView = (api, roomId, view) => api.update(`${room(roomId)}/meta`,
 export const startShow = (api, roomId) => api.update(`${room(roomId)}/meta`, { view: 'hub', showAt: api.TS });
 /** Abend starten: Vorhang am TV hebt sich → Anmeldebild. Lobby wird dabei geöffnet. */
 export const openEvening = (api, roomId) => api.update(`${room(roomId)}/meta`, { openAt: api.TS, lobbyOpen: true, view: 'lobby' });
+
+/** Mitternachts-Countdown: { midnightOff } oder { midnightTest } (js/core/midnight.js). */
+export const setMidnight = (api, roomId, obj) => api.update(`${room(roomId)}/meta`, obj);
 
 export const setLobbyOpen = (api, roomId, open) => api.update(`${room(roomId)}/meta`, { lobbyOpen: !!open });
 
@@ -205,10 +209,24 @@ export function contentItems(state, gameId) {
     .sort((a, b) => (a.n || 0) - (b.n || 0));
 }
 
+/**
+ * Inhalte, die beim aktuellen Anlass drankommen dürfen: library/_nurFuer/{anlass}/{spiel}
+ * nennt Inhalte ({ itemId: true }), die nur zu diesem Anlass passen – z. B. Weihnachtslieder.
+ * Zum Bearbeiten immer contentItems() nehmen, sonst gingen die ausgeblendeten verloren.
+ */
+export function playableItems(state, gameId) {
+  const out = new Set();
+  for (const [anlass, spiele] of Object.entries(state.library?._nurFuer || {})) {
+    if (anlass !== THEME_ID) for (const x of Object.keys(spiele?.[gameId] || {})) out.add(x);
+  }
+  const all = contentItems(state, gameId);
+  return out.size ? all.filter((it) => !out.has(itemId(it))) : all;
+}
+
 export async function startGame(api, state, gameId, rounds = plannedRounds(state, gameId)) {
   const game = getGame(gameId);
   if (!game) throw new Error('Unbekanntes Spiel');
-  let content = contentItems(state, gameId);
+  let content = playableItems(state, gameId);
   let source = 'upload';
   if (game.noContent) {
     content = [];                 // Spiel ohne Fragen/Bilder (läuft live im Raum)
@@ -371,7 +389,7 @@ export const removeProfile = (api, roomId, pid) => api.update(room(roomId), {
 export async function pickableContent(state, gameId) {
   const game = getGame(gameId);
   if (!game || game.noContent) return [];
-  const own = contentItems(state, gameId);
+  const own = playableItems(state, gameId);
   return own.length ? own : loadSample(game);
 }
 

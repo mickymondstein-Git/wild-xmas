@@ -5,8 +5,127 @@
    Der restliche Code liest diese Werte nur.
    ===================================================================== */
 
+/**
+ * ANLASS – der Umschalter: 'silvester' oder 'xmas'.
+ * Name, Startbild, Musik, Texte, Teamnamen, Symbole und der Effekt auf dem
+ * TV wechseln damit gemeinsam. Inhalte, die in der Datenbank unter
+ * library/_nurFuer/<anlass> stehen, kommen nur bei diesem Anlass dran.
+ * Zum Anschauen ohne Umstellen: …/tv.html?anlass=xmas (gilt nur für diese Adresse).
+ */
+const ANLASS = 'silvester';
+
+/**
+ * startImage   Startbild der Lobby (exakte Groß-/Kleinschreibung!)
+ * lobbyPanel   Lage des Team-Panels in Prozent des 16:9-Bildes
+ * qrCircle     Mitte und Größe (Prozent der Bildbreite) des leeren Kreises im
+ *              Startbild – dort erscheint der QR-Code der Spieler-Seite.
+ *              null = der QR-Code steckt schon im Bild.
+ * songs        lobby: Endlosschleife · opener: 1:25 lang (Zeiten in
+ *              js/core/intro.js) · after: volle Länge, nach der Siegerhymne
+ * effect       'schnee' | 'funken' (Goldfunken, dazu Raketen auf Startbild
+ *              und Hauptseite)
+ * midnight     Uhr und Mitternachts-Countdown am 31.12. (js/core/midnight.js)
+ */
+const THEMES = {
+  xmas: {
+    name: 'Wild Xmas',
+    startImage: 'Media/Pictures/Wilde Weihnachten - Startseite.png',
+    startAlt: 'Wilde Weihnachten – Der schräge Spieleabend',
+    lobbyPanel: { left: 38, top: 53.5, width: 27, height: 35 },
+    qrCircle: null,
+    songs: {
+      lobby: 'Media/Music/Wild Xmas Song Instrumental.mp3',
+      opener: 'Media/Music/Wild Xmas Song Opener.mp3',
+      after: 'Media/Music/Wild Xmas Song.mp3',
+    },
+    icon: '🎄',
+    face: '🎅',
+    bye: 'frohe Weihnachten! 🎄',
+    effect: 'schnee',
+    midnight: false,
+    teamNames: [
+      'Die Glühwein-Gangster',
+      'Rentier-Rowdys',
+      'Lametta-Lümmel',
+      'Die Plätzchen-Piraten',
+      'Schneemann-Mafia',
+      'Zimtstern-Zocker',
+      'Wichtel-Wahnsinn',
+      'Spekulatius-Spezialisten',
+      'Die Bratapfel-Bande',
+      'Geschenkpapier-Gauner',
+      'Stille-Nacht-Störer',
+      'Rudolfs rote Nasen',
+      'Punsch-Profis',
+      'Die Elch-Elite',
+      'Lebkuchen-Legenden',
+      'Krippen-Krawallos',
+      'Die Christbaum-Kugeln',
+      'Last-Christmas-Leugner',
+      'Mandel-Mafiosi',
+      'Die Rauschgold-Rocker',
+      'Kekskrümel-Kommando',
+      'Socken-am-Kamin-Clan',
+      'Die Tannenzapfen-Truppe',
+      'Jingle-Bells-Junkies',
+    ],
+    avatars: [
+      '🎅', '🤶', '🦌', '⛄', '🎄', '🎁', '🍪', '🥨', '🍷', '🔔',
+      '⭐', '❄️', '🧦', '🕯️', '🐧', '🦊', '🐻‍❄️', '🧸', '🍊', '🌰',
+      '🥶', '🤪', '😎', '👑', '🦄', '🐸', '🍕', '🎸', '🚀', '🧙',
+    ],
+  },
+  silvester: {
+    name: 'Wilder Rutsch',
+    startImage: 'Media/Pictures/Wilder Rutsch - Startseite.webp',
+    startAlt: 'Wilder Rutsch – mit Winnetou Häberle',
+    lobbyPanel: { left: 39.5, top: 52.5, width: 30, height: 27 },
+    qrCircle: { x: 84.7, y: 63.2, size: 23.5 },
+    songs: {   // PLATZHALTER: noch die Weihnachts-Fassungen, bis der Silvester-Song da ist
+      lobby: 'Media/Music/Wild Xmas Song Instrumental.mp3',
+      opener: 'Media/Music/Wild Xmas Song Opener.mp3',
+      after: 'Media/Music/Wild Xmas Song.mp3',
+    },
+    icon: '🎆',
+    face: '🎩',
+    bye: 'guten Rutsch! 🎆',
+    effect: 'funken',
+    midnight: true,
+    teamNames: [
+      'Raketen-Rabauken',
+      'Sektkorken-Knaller',
+      'Glücksschwein-Gang',
+      'Böller-Bande',
+      'Bleigieß-Banausen',
+      'Raclette-Rowdys',
+      'Fondue-Fanatiker',
+      'Konfetti-Kanonen',
+      'Luftschlangen-Lümmel',
+      'Mitternachts-Meute',
+      'Prosit-Profis',
+      'Kleeblatt-Klub',
+      'Schornsteinfeger-Schwadron',
+    ],
+    avatars: [
+      '🎩', '🎆', '🥂', '🍾', '🎉', '🐷', '🍀', '🕛', '🎇', '🪩',
+      '⭐', '🌙', '🎈', '🕺', '💃', '🐧', '🦊', '🧸', '🍩', '🥨',
+      '🥳', '🤪', '😎', '👑', '🦄', '🐸', '🍕', '🎸', '🚀', '🧙',
+    ],
+  },
+};
+
+/** Kennung des aktiven Anlasses ('xmas' | 'silvester'). */
+export const THEME_ID = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('anlass');
+    if (THEMES[q]) return q;
+  } catch { /* kein Browser (Tests) */ }
+  return ANLASS;
+})();
+export const THEME = THEMES[THEME_ID];
+
 /** Name der App (Fenstertitel, Überschriften). */
-export const APP_NAME = 'Wild Xmas';
+export const APP_NAME = THEME.name;
 
 /**
  * Feste Spieler-Adresse. Sie steckt im QR-Code im Startbild und wird
@@ -15,19 +134,9 @@ export const APP_NAME = 'Wild Xmas';
 export const PLAYER_URL = 'https://mickymondstein-git.github.io/wild-xmas/';
 export const PLAYER_URL_LABEL = 'mickymondstein-git.github.io/wild-xmas';
 
-/**
- * STARTBILD der Lobby – die EINZIGE Stelle, an der der Dateiname steht.
- * Wenn du die Version mit QR-Code hast: Datei nach Media/Pictures legen
- * und hier den Namen eintragen (exakte Groß-/Kleinschreibung!).
- */
-export const START_IMAGE = 'Media/Pictures/Wilde Weihnachten - Startseite.png';
-
-/**
- * Lage des Team-Panels in der Lobby, in Prozent des 16:9-Bildes.
- * So gewählt, dass Moderator (links), Glücksrad (rechts) und Buzzer
- * frei bleiben. Bei einem neuen Startbild ggf. hier nachjustieren.
- */
-export const LOBBY_PANEL = { left: 38, top: 53.5, width: 27, height: 35 };
+/** Startbild der Lobby und Lage des Team-Panels (siehe THEMES oben). */
+export const START_IMAGE = THEME.startImage;
+export const LOBBY_PANEL = THEME.lobbyPanel;
 
 /**
  * FIREBASE-KONFIGURATION – aus der Firebase-Konsole kopieren
@@ -63,7 +172,7 @@ export const TEAM_LIMITS = { min: 2, max: 4, default: 2 };
  * volume: 0 … 1.  file: null = keine Musik.
  */
 export const LOBBY_MUSIC = {
-  file: 'Media/Music/Wild Xmas Song Instrumental.mp3',   // instrumental – stört nicht beim Reden
+  file: THEME.songs.lobby,   // instrumental – stört nicht beim Reden
   volume: 0.55,
 };
 
@@ -73,7 +182,7 @@ export const LOBBY_MUSIC = {
  * js/core/intro.js). Danach übernimmt wieder LOBBY_MUSIC.
  */
 export const OPENER_MUSIC = {
-  file: 'Media/Music/Wild Xmas Song Opener.mp3',
+  file: THEME.songs.opener,
   volume: 0.55,
 };
 
@@ -86,13 +195,13 @@ export const OPENER_MUSIC = {
 export const CEREMONY_MUSIC = {
   file: 'Media/Music/Champions Anthem.mp3',
   volume: 0.9,
-  after: 'Media/Music/Wild Xmas Song.mp3',
+  after: THEME.songs.after,
   afterVolume: 0.75,
 };
 
 /**
  * PAUSENMUSIK (TV-Hauptseite mit dem Spielstand, zwischen den Spielen):
- * die Songs der Hell-of-Poker-App in zufälliger Reihenfolge, einer nach
+ * die Rotation der Hell-of-Poker-App (Stand 28.12.2026, 20 Songs) in zufälliger Reihenfolge, einer nach
  * dem anderen. Startet ein Spiel, blendet sie aus; in der nächsten Pause
  * geht der Song weiter. Der Knopf „🎵 Musik aus“ schaltet auch sie stumm.
  */
@@ -106,7 +215,11 @@ export const PAUSE_MUSIC = {
     '03-the-tale-of-bluff-sultan-nu-jazz-version', '04-vision-vince-nu-jazz-version',
     '05-kindness-has-its-price-the-poker-pope-nu-jazz-version',
     '06-never-trust-the-man-with-the-beard-nu-blues-version',
-    '01-poker-im-wald', '02-poker-im-wald-live-at-millerntor-stadium-hamburg',
+    '01-poker-im-wald',
+    '07-vision-vince-alternate-take-bonus-track',
+    '01-welcome-to-the-hell-of-poker-govinda-remix', '02-everybody-loves-a-family-pot',
+    '03-learn-your-lesson-jencel-s-theme', '04-pocket-rockets', '05-set-over-set',
+    '06-poker-with-the-lads',
   ].map((f) => `Media/Music/Pausenmusik/${f}.mp3`),
 };
 

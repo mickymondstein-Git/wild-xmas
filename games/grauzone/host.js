@@ -1,7 +1,7 @@
 /* =====================================================================
    Grauzone – Moderation
    ▶ Nächster Zug (Paar + Zahl werden gezogen, die Person bekommt die Zahl
-   aufs Handy) → Tipp des Teams eintippen (1–10) → Einschätzung des
+   aufs Handy; passt das Paar nicht: 🔄 Anderes Paar) → Tipp des Teams eintippen (1–10) → Einschätzung des
    Gegners (zu hoch / genau / zu niedrig) → 🎬 Auflösen (Punkte werden
    verbucht) → nächster Zug (das andere Team).
    ===================================================================== */
@@ -67,6 +67,19 @@ export default function mount(el, ctx) {
         links: pair.links, rechts: pair.rechts, guess: null, call: null, target: null, award: null, clueAt: ctx.api.TS,
       });
     }),
+    // Paar passt nicht? Neues Paar und neue Zahl für dieselbe Person – solange noch kein Tipp steht
+    swap: () => once(async () => {
+      const g = ctx.game();
+      if (g.step !== 'clue' || g.guess) return;
+      const pIdx = (hg().pIdx ?? -1) + 1;
+      const pair = (hg().pairs || [])[pIdx];
+      if (!pair) return toast('Keine Gegensatzpaare mehr übrig.', 'bad');
+      const zahl = drawNumber();
+      showNum = false;
+      if (g.giver) await ctx.setPrivate(g.giver, { gz: { zahl, turn: g.turn, links: pair.links, rechts: pair.rechts } });
+      await ctx.updateHostGame({ pIdx, target: zahl });
+      await ctx.updateGame({ links: pair.links, rechts: pair.rechts, guess: null, call: null, clueAt: ctx.api.TS });
+    }),
     guess: (d) => once(() => ctx.updateGame({ guess: Number(d.n) })),
     call: (d) => once(() => ctx.updateGame({ call: ctx.game().call === d.c ? null : d.c })),
     peek: () => { showNum = !showNum; draw(); },
@@ -113,6 +126,7 @@ export default function mount(el, ctx) {
       const target = hg().target;
       patch(box, `<div class="panel h-card">${head}
         <button class="btn btn-sm btn-dark gz-h-peek" data-action="peek">${showNum ? `🔢 Zahl: <b>${target}</b> (nur du)` : '👁 Zahl ansehen (nur du)'}</button>
+        <button class="btn btn-sm btn-dark" data-action="swap" ${dis || (g.guess || !left ? 'disabled' : '')} title="Neues Paar und neue Zahl">🔄 Anderes Paar</button>
         <div class="label muted gz-h-step">1 · Tipp von ${esc(team?.name || '')}</div>
         <div class="gz-h-nums">${Array.from({ length: 10 }, (_, i) => i + 1).map((n) => `
           <button class="gz-h-num ${g.guess === n ? 'is-on' : ''}" style="--team:${ctx.teamColor(g.team)}" data-action="guess" data-n="${n}" ${dis}>${n}</button>`).join('')}</div>

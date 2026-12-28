@@ -27,6 +27,7 @@ export default function mount(el, ctx) {
     const mod = ctx.moderator;
     if (prev) {
       if (g.step === 'clue' && prev.turn !== g.turn) { mod?.release(); mod?.react('ansage', 2400); play('reveal'); }
+      if (g.step === 'clue' && prev.turn === g.turn && g.links !== prev.links) play('reveal');   // 🔄 Anderes Paar
       if (g.guess && g.guess !== prev.guess) play('pop');
       if (g.call && g.call !== prev.call) play('buzz');
       if (g.step === 'reveal' && prev.step !== 'reveal') {
@@ -35,7 +36,7 @@ export default function mount(el, ctx) {
         setTimeout(() => { play(hit >= 2 ? 'correct' : hit ? 'pop' : 'wrong'); ctx.moderator?.react(hit >= 2 ? 'richtig' : hit ? 'punkte' : 'falsch', 2800); }, 900);
       }
     }
-    prev = { step: g.step, turn: g.turn, guess: g.guess, call: g.call };
+    prev = { step: g.step, turn: g.turn, links: g.links, guess: g.guess, call: g.call };
 
     const team = ctx.team(g.team);
     const counter = g.counterTeam ? ctx.team(g.counterTeam) : null;

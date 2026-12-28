@@ -1,12 +1,12 @@
 /* =====================================================================
    Funkstille – Moderation
    Welches Team ist dran → Bereit (Begriff gedrückt halten & zeigen)
-   → 2:00 starten → ✓ Erraten / ⏭ Überspringen → Zeit um → nächstes Team.
+   → Uhr starten → ✓ Erraten / ⏭ Überspringen → Zeit um → nächstes Team.
    Personenwechsel (regelt das Team selbst, die Moderation sagt es an):
    Korken nach 3 Begriffen, Pantomime nach jedem Treffer (siehe MODI).
    ===================================================================== */
 
-import { TURN_MS, NEANDERTAL, kat, modus } from './index.js';
+import { TURN_MS, ROUNDS, kat, modus } from './index.js';
 import { elapsed, fmt } from '../../js/core/live-game.js';
 
 export default function mount(el, ctx) {
@@ -27,7 +27,7 @@ export default function mount(el, ctx) {
     if (!ts.length) return null;
     return { round: Math.floor(n / ts.length), team: ts[n % ts.length].id };
   }
-  const totalTurns = (g) => (g.rounds || 3) * teams().length;
+  const totalTurns = (g) => (g.rounds || ROUNDS) * teams().length;
   const left = (t) => (t?.limit || TURN_MS) - elapsed(t, ctx.api.now());
 
   async function once(fn) {
@@ -92,7 +92,7 @@ export default function mount(el, ctx) {
         step: 'ready', turn: g.step === 'idle' ? 0 : (g.turn || 0) + 1,
         team: p.team, round: p.round,
         timer: { running: false, startAt: 0, elapsed: 0, limit: modus(p.round).ms || TURN_MS },
-        guessed: null, skipped: 0, fouls: 0, hit: null, skip: null, personCount: 0,
+        guessed: null, skipped: 0, hit: null, skip: null, personCount: 0,
       });
     }),
 
@@ -126,15 +126,6 @@ export default function mount(el, ctx) {
       if (g.step !== 'play') return;
       const c = countTerm(g, false);
       await ctx.updateGame({ skipped: (g.skipped || 0) + 1, personCount: c.personCount, skip: { at: ctx.api.TS, next: c.next } });
-      await nextTerm();
-    }),
-
-    // Neandertal: mehrsilbiges Wort gefallen → Begriff verloren (zählt wie Überspringen)
-    foul: () => once(async () => {
-      const g = ctx.game();
-      if (g.step !== 'play' || !modus(g.round).foul) return;
-      const c = countTerm(g, false);
-      await ctx.updateGame({ skipped: (g.skipped || 0) + 1, fouls: (g.fouls || 0) + 1, personCount: c.personCount, skip: { at: ctx.api.TS, next: c.next, foul: true } });
       await nextTerm();
     }),
 
@@ -199,8 +190,8 @@ export default function mount(el, ctx) {
         <div class="pm-term-front">${k ? `<span class="pm-term-kat">${k.icon} ${esc(k.label)}</span>` : ''}${current ? esc(current) : '– keine Begriffe mehr –'}</div>
       </div>`;
     const guessedList = (g.guessed || []).length
-      ? `<p class="small">✓ Erraten: ${(g.guessed || []).map((x) => `<b>${esc(x)}</b>`).join(', ')}${g.skipped ? ` · ⏭ ${g.skipped} übersprungen` : ''}${g.fouls ? ` (davon ❌ ${g.fouls} Regelverstoß)` : ''}</p>`
-      : g.skipped ? `<p class="small muted">⏭ ${g.skipped} übersprungen${g.fouls ? ` (davon ❌ ${g.fouls} Regelverstoß)` : ''}</p>` : '';
+      ? `<p class="small">✓ Erraten: ${(g.guessed || []).map((x) => `<b>${esc(x)}</b>`).join(', ')}${g.skipped ? ` · ⏭ ${g.skipped} übersprungen` : ''}</p>`
+      : g.skipped ? `<p class="small muted">⏭ ${g.skipped} übersprungen</p>` : '';
 
     // ---- Zwischen den Zügen ----
     if (g.step === 'idle' || g.step === 'over') {
@@ -214,7 +205,7 @@ export default function mount(el, ctx) {
             ${guessedList}
             ${current && (g.guessed || []).slice(-1)[0] !== current ? `<button class="btn btn-sm btn-green" data-action="hit" ${dis}>✓ „${esc(current)}“ doch noch erraten</button>` : ''}
             ${lastUndo ? '<button class="btn btn-sm btn-dark" data-action="undoHit">↩ Letztes Erraten zurück</button>' : ''}
-          </div>` : `<p class="pm-h-intro">Jedes Team ist ${g.rounds || 3}× dran, jeweils 3 Minuten. Runde 1: 🤫 Pantomime (nach jedem Treffer die nächste Person). Runde 2: 🍾 Korken (nur Worte).${NEANDERTAL ? ' Runde 3: 🦴 Neandertal (nur einsilbige Wörter, sonst ❌ Regelverstoß).' : ''} Bei Korken${NEANDERTAL ? ' und Neandertal' : ''} erklärt jede Person 3 Begriffe am Stück. Die Begriffe siehst nur du.</p>`}
+          </div>` : `<p class="pm-h-intro">Jedes Team ist ${g.rounds || ROUNDS}× dran, jeweils 3 Minuten. Runde 1: 🤫 Pantomime (nach jedem Treffer die nächste Person). Runde 2: 🍾 Korken (nur Worte). Bei Korken erklärt jede Person 3 Begriffe am Stück. Die Begriffe siehst nur du.</p>`}
         ${doneAll ? `
           <p class="pm-h-done">🏁 Alle Runden gespielt. Jetzt „Spiel beenden &amp; werten“ – oder „＋ Zusatzrunde“.</p>` : `
           <div class="label muted">Als Nächstes · Zug ${nextN + 1} von ${total} · Runde ${p.round + 1}</div>
@@ -240,12 +231,11 @@ export default function mount(el, ctx) {
       ${switchNow ? `<div class="pm-h-switch">🔄 Spielerwechsel!<small>${esc(m.switchHint)}</small></div>` : ''}
       ${g.step === 'ready' ? `
         ${termCard('Gedrückt halten – Begriff der ersten Person zeigen')}
-        <button class="btn btn-lg btn-block btn-green" data-action="start" ${dis}>▶ 2:00 starten</button>` : `
+        <button class="btn btn-lg btn-block btn-green" data-action="start" ${dis}>▶ ${fmt(ms)} starten</button>` : `
         ${termCard('Gedrückt halten – Begriff der Person zeigen')}
         <div class="pm-h-btns">
           <button class="btn btn-lg btn-green" data-action="hit" ${dis || (current ? '' : 'disabled')}>✓ Erraten → ${lastOfPerson ? 'nächste Person' : 'nächster Begriff'}</button>
           <button class="btn btn-lg btn-dark" data-action="skip" ${dis || (current ? '' : 'disabled')}>⏭ Überspringen${m.skipCounts && lastOfPerson ? ' → nächste Person' : ''}</button>
-          ${m.foul ? `<button class="btn btn-lg btn-red pm-h-foul" data-action="foul" ${dis || (current ? '' : 'disabled')}>❌ Regelverstoß${lastOfPerson ? ' → nächste Person' : ''}</button>` : ''}
         </div>
         ${guessedList}
         <div class="h-actions">

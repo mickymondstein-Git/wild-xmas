@@ -9,10 +9,10 @@
    ===================================================================== */
 
 import { connect, isDemo } from '../fb.js';
-import { APP_NAME, TEAM_LIMITS, PLAYER_URL } from '../config.js';
+import { APP_NAME, TEAM_LIMITS, PLAYER_URL, THEME } from '../config.js';
 import { roomStore } from '../core/store.js';
 import {
-  $, esc, patch, onAction, toast, modal, confirmDialog, copyText, params, baseUrl, showDemoBanner, fehlertext, face,
+  $, esc, patch, onAction, toast, modal, confirmDialog, copyText, params, baseUrl, applyTheme, showDemoBanner, fehlertext, face,
 } from '../core/ui.js';
 import { sortedTeams, playerList, isOnline, teamColor, TEAM_COLORS, randomTeamName } from '../core/teams.js';
 import { ranking, matchList, gameLeaders, nextMatchNo, pointsFor, pointsText, scoringOf, isFinale, MAX_EACH } from '../core/scoring.js';
@@ -70,7 +70,7 @@ async function showAdminScreen() {
       e.preventDefault();
       try {
         await A.loginAdmin(api, $('#mk').value);
-        toast('Angemeldet! 🎅', 'ok');
+        toast(`Angemeldet! ${THEME.face}`, 'ok');
         showAdminScreen();
       } catch (err) {
         toast(/permission/i.test(err.message) ? 'Falsches Master-Passwort.' : fehlertext(err), 'bad');
@@ -103,7 +103,7 @@ async function showAdminScreen() {
             ${range(TEAM_LIMITS.min, TEAM_LIMITS.max).map((n) => `
               <button type="button" class="seg-btn ${n === TEAM_LIMITS.default ? 'is-on' : ''}" data-n="${n}">${n}</button>`).join('')}
           </div>
-          <button class="btn btn-lg btn-block">🎄 Abend anlegen</button>
+          <button class="btn btn-lg btn-block">${THEME.icon} Abend anlegen</button>
           <p class="muted small">Der neue Abend wird sofort der aktive Raum. Spieler landen automatisch dort.</p>
         </form>
       </div>
@@ -337,6 +337,13 @@ function buildRoomUI(store, id) {
     planAdd: (d) => {
       const g = getGame(d.game);
       return A.savePlan(api, id, [...planOf(S()), { id: d.game, rounds: g?.defaultRounds || 1 }]);
+    },
+    // Silvester: Mitternachts-Countdown am TV (js/core/midnight.js)
+    midnightToggle: () => A.setMidnight(api, id, { midnightOff: S().meta?.midnightOff ? null : true }),
+    midnightTest: async () => {
+      if (!(await confirmDialog('Probelauf starten?', 'Auf dem TV läuft ein Countdown von 15 Sekunden mit Feuerwerk, danach geht es normal weiter.', 'Starten'))) return;
+      await A.setMidnight(api, id, { midnightTest: api.TS });
+      toast('🎆 Probelauf läuft auf dem TV', 'ok');
     },
     startGame: async (d) => {
       if (S().game) return toast('Es läuft schon ein Spiel.');
@@ -1170,6 +1177,16 @@ function buildRoomUI(store, id) {
 
     sec('room').hidden = false;
     patch(sec('room'), `
+      ${THEME.midnight ? `
+      <div class="panel h-card">
+        <h2 class="script gold-text h-title">🕛 Mitternacht</h2>
+        <p>Countdown um 23:59 Uhr: <b>${s.meta.midnightOff ? 'aus' : 'an'}</b></p>
+        <p class="muted small">Er legt sich am 31.12. auf dem TV über alles, um 0:00 Uhr kommt das Feuerwerk. Nach 30 Sekunden geht es weiter. Ein laufendes Spiel hält dabei nicht von selbst an.</p>
+        <div class="h-actions">
+          <button class="btn btn-sm ${s.meta.midnightOff ? 'btn-green' : 'btn-dark'}" data-action="midnightToggle">${s.meta.midnightOff ? 'Einschalten' : 'Ausschalten'}</button>
+          <button class="btn btn-sm btn-dark" data-action="midnightTest">🎆 Probelauf</button>
+        </div>
+      </div>` : ''}
       <div class="panel h-card">
         <h2 class="script gold-text h-title">Links</h2>
         <div class="h-link">

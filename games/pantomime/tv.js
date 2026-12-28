@@ -1,13 +1,13 @@
 /* =====================================================================
    Funkstille – TV
-   Modus der Runde (🍾 Korken / 🤫 Pantomime), welches Team ist dran, Themengebiet, große Uhr (2:00 abwärts),
+   Modus der Runde (🍾 Korken / 🤫 Pantomime), welches Team ist dran, Themengebiet, große Uhr (3:00 abwärts),
    erratene Begriffe als Chips. Zu Beginn jeder Runde groß „Runde 1: Pantomime“ …
    Beim Personenwechsel: Korken → große Einblendung „Spielerwechsel!“ (nach 3 Begriffen),
    Pantomime → kleines „Spielerwechsel!“ im ✓-Blitz (nach jedem Treffer).
    Der aktuelle Begriff erscheint NIE auf dem TV.
    ===================================================================== */
 
-import { TURN_MS, NEANDERTAL, kat, modus } from './index.js';
+import { TURN_MS, ROUNDS, kat, modus } from './index.js';
 import { elapsed, fmt } from '../../js/core/live-game.js';
 
 export default function mount(el, ctx) {
@@ -93,9 +93,8 @@ export default function mount(el, ctx) {
         if (g.hit.next && bigSwitch) setTimeout(showSwitch, 700);
       }
       if (g.skip && g.skip.at !== prev.skipAt) {
-        play(g.skip.foul ? 'wrong' : 'pop');
-        if (g.skip.foul) mod?.react('falsch', 1800);
-        showFlash(g.skip.foul ? '❌<small>Regelverstoß – mehr als eine Silbe!</small>' : `⏭${g.skip.next && !bigSwitch ? '<small>Spielerwechsel!</small>' : ''}`, g.skip.foul ? 'is-skip is-foul' : 'is-skip');
+        play('pop');
+        showFlash(`⏭${g.skip.next && !bigSwitch ? '<small>Spielerwechsel!</small>' : ''}`, 'is-skip');
         if (g.skip.next && bigSwitch) setTimeout(showSwitch, 700);
       }
       if (g.step === 'ready' && prev.step !== 'ready' && roundShown !== (g.round || 0)) showRound(g.round || 0);
@@ -104,13 +103,13 @@ export default function mount(el, ctx) {
     prev = { step: g.step, turn: g.turn, running: !!g.timer?.running, hitAt: g.hit?.at, skipAt: g.skip?.at };
 
     const tbTeams = ctx.teams().filter((t) => (!g.tiebreakTeams || g.tiebreakTeams[t.id]) && ctx.players(t.id).length);
-    const total = (g.rounds || 3) * tbTeams.length;
+    const total = (g.rounds || ROUNDS) * tbTeams.length;
     const m = modus(g.round);
     patch($('.pm-top'), g.step === 'idle' ? '' : `${m.icon} ${m.label} · Zug ${(g.turn || 0) + 1} / ${total}`);
 
     let stage;
     if (g.step === 'idle') {
-      stage = `<div class="pm-idle">🤫🍾${NEANDERTAL ? '🦴' : ''}</div><div class="pm-idle-text">Runde 1: Pantomime – ohne Worte. Runde 2: Korken – nur Worte.${NEANDERTAL ? ' Runde 3: Neandertal – nur Wörter mit einer Silbe.' : ''}</div>`;
+      stage = `<div class="pm-idle">🤫🍾</div><div class="pm-idle-text">Runde 1: Pantomime – ohne Worte. Runde 2: Korken – nur Worte.</div>`;
     } else {
       const per = m.perPerson || 1;
       const label = g.step === 'ready' ? `gleich am Zug … ${m.ready}`

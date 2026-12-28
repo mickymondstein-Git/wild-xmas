@@ -2,6 +2,8 @@
    Wild Xmas – Teams: Farben, schräge Namen, Hilfsfunktionen
    ===================================================================== */
 
+import { THEME } from '../config.js';
+
 /** Feste Teamfarben (Reihenfolge = Vergabe-Reihenfolge). */
 export const TEAM_COLORS = [
   { key: 'rot', hex: '#e8343f', label: 'Rot' },
@@ -10,33 +12,8 @@ export const TEAM_COLORS = [
   { key: 'blau', hex: '#4aa8ec', label: 'Eisblau' },
 ];
 
-/** Vorschläge für schräge, weihnachtliche Teamnamen. */
-export const TEAM_NAMES = [
-  'Die Glühwein-Gangster',
-  'Rentier-Rowdys',
-  'Lametta-Lümmel',
-  'Die Plätzchen-Piraten',
-  'Schneemann-Mafia',
-  'Zimtstern-Zocker',
-  'Wichtel-Wahnsinn',
-  'Spekulatius-Spezialisten',
-  'Die Bratapfel-Bande',
-  'Geschenkpapier-Gauner',
-  'Stille-Nacht-Störer',
-  'Rudolfs rote Nasen',
-  'Punsch-Profis',
-  'Die Elch-Elite',
-  'Lebkuchen-Legenden',
-  'Krippen-Krawallos',
-  'Die Christbaum-Kugeln',
-  'Last-Christmas-Leugner',
-  'Mandel-Mafiosi',
-  'Die Rauschgold-Rocker',
-  'Kekskrümel-Kommando',
-  'Socken-am-Kamin-Clan',
-  'Die Tannenzapfen-Truppe',
-  'Jingle-Bells-Junkies',
-];
+/** Vorschläge für schräge Teamnamen – je Anlass in js/config.js (THEMES). */
+export const TEAM_NAMES = THEME.teamNames;
 
 /** Zufälligen Namen wählen, der noch nicht vergeben ist. */
 export function randomTeamName(taken = []) {
@@ -102,9 +79,5 @@ export function shuffleIntoTeams(players, teams) {
   return upd;
 }
 
-/** Emojis, aus denen Spieler ihren Avatar wählen. */
-export const AVATARS = [
-  '🎅', '🤶', '🦌', '⛄', '🎄', '🎁', '🍪', '🥨', '🍷', '🔔',
-  '⭐', '❄️', '🧦', '🕯️', '🐧', '🦊', '🐻‍❄️', '🧸', '🍊', '🌰',
-  '🥶', '🤪', '😎', '👑', '🦄', '🐸', '🍕', '🎸', '🚀', '🧙',
-];
+/** Emojis, aus denen Spieler ihren Avatar wählen – je Anlass in js/config.js (THEMES). */
+export const AVATARS = THEME.avatars;
