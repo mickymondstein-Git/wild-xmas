@@ -17,7 +17,7 @@ import { $, esc, patch, params, showDemoBanner, face, baseUrl, applyTheme, toast
 import { sortedTeams, playerList, isOnline, teamColor } from '../core/teams.js';
 import { totals, ranking, pointsFor, pointsText, isFinale, scoringOf } from '../core/scoring.js';
 import { GAMES, getGame } from '../../games/registry.js';
-import { planOf, nextPlanned, lastMatchOf, roundInfo } from '../core/plan.js';
+import { planOf, nextPlanned, isFreeChoice, lastMatchOf, roundInfo } from '../core/plan.js';
 import { makeCtx, mountGameView, ensureStyles } from '../core/games.js';
 import { unlockAudio, audioReady, play, lobbyMusic, toggleMusicMute, hasMusic, playAnthem, stopAnthem } from '../core/sound.js';
 // als Namensraum: fehlt die Funktion in einer noch zwischengespeicherten sound.js, bricht nichts
@@ -378,6 +378,8 @@ function memberChip(p, s, fresh) {
    HAUPTSEITE – Kacheln in der Reihenfolge der Moderation, Punktestand
    Eine Kachel bleibt verdeckt („Spiel 3 · ?“), bis die Moderation das
    Spiel aufruft. Danach zeigt sie den Namen, nach der Wertung das Ergebnis.
+   Bei freier Wahl (meta.freiwahl) stehen alle Namen sofort da, ohne Nummer;
+   die Nummer kommt erst mit dem Spielen dazu.
    --------------------------------------------------------------------- */
 let hubBuilt = false;
 
@@ -400,12 +402,14 @@ function renderHub(s) {
   if (!hubBuilt) buildHub();
 
   const plan = planOf(s);
-  const next = nextPlanned(s);
+  const free = isFreeChoice(s);
+  const next = free ? null : nextPlanned(s);
   const tiles = plan.map((e, i) => {
     const g = getGame(e.id);
     const m = lastMatchOf(s, e.id);
     const running = s.game?.id === e.id;
-    const shown = !!s.meta?.revealed?.[e.id] || !!m || running;
+    const no = !free ? i + 1 : m ? m.matchNo : running ? s.game.matchNo : null;
+    const shown = free || !!s.meta?.revealed?.[e.id] || !!m || running;
     const wt = m ? s.teams?.[m.winnerTeamId] : null;
     const cls = [
       'tile', 'marquee',
@@ -416,7 +420,7 @@ function renderHub(s) {
     return `
       <article class="${cls}" ${wt ? `style="--team:${teamColor(wt)}"` : ''}>
         <div class="marquee-inner tile-inner">
-          <div class="tile-no label">Spiel ${i + 1}</div>
+          ${no ? `<div class="tile-no label">Spiel ${no}</div>` : ''}
           ${shown ? `
             <div class="tile-icon">${esc(g.icon)}</div>
             <div class="tile-title script gold-text ${g.title.length > 10 ? 'is-xlong' : g.title.length > 7 ? 'is-long' : ''}">${esc(g.title)}</div>` : `

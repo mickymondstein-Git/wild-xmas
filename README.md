@@ -198,6 +198,7 @@ Mit **Firebase** (nach Schritt 2–6):
 4. **Hauptseite** (TV): Die Spielkacheln erscheinen in eurer Reihenfolge, zunächst **verdeckt** („Spiel 3 · ?“), dazu der Punktestand.
 5. **🗓 Ablauf des Abends** (Moderation, Hauptseite): Reihenfolge mit **▲▼** festlegen, pro Spiel die **Rundenzahl** mit **−/+** (was eine Runde ist, steht dabei, z. B. „1 Runde = 1 Bild“). Mit ✕ nimmst du ein Spiel heraus, mit ＋ kommt es wieder dazu.
    - **▶ … aufrufen & starten** startet das nächste Spiel laut Ablauf. Erst jetzt zeigt die TV-Kachel den Namen. Jedes Spiel lässt sich auch außer der Reihe starten.
+   - **Freie Wahl** (Häkchen im Ablauf): Der TV zeigt alle Spielnamen von Anfang an, ohne Nummern. Du tippst in der Steuerung jedes Mal an, was als Nächstes gespielt wird. Die Punkte richten sich danach, als wievieltes ein Spiel drankommt.
    - Nach der Wertung zeigt die Kachel das **Ergebnis** (Siegerteam und Punkte).
 6. **Spielen.** Oben in der Moderation steht **Runde x / n**. Mit **＋ Zusatzrunde** verlängerst du spontan (z. B. wenn es Spaß macht oder ein Entscheidungsspiel gebraucht wird), mit **−** kürzt du. Sind alle Runden gespielt, erscheint ein Hinweis. Bei den Live-Spielen (Doppelpack, Luftbrücke) schaltest du mit **▶ Runde n starten** weiter. Am Ende tippst du auf **🏁 Spiel beenden & werten**.
    - Der Sieger des *n*-ten Spiels bekommt ***n* Punkte**: Spiel 1 bringt 1 Punkt, Spiel 2 bringt 2 Punkte und so weiter.

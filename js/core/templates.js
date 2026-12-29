@@ -5,7 +5,7 @@
    samt Vorab-Fotos, Inhalte-Auswahl) lässt sich im Reiter 🗓 Ablauf als
    Vorlage speichern und in einen neuen Abend laden – z. B. für Silvester.
 
-   library/_vorlagen/{tid}            { name, savedAt, plan, scoring, profiles, photos, picks }
+   library/_vorlagen/{tid}            { name, savedAt, plan, scoring, freiwahl, profiles, photos, picks }
    library/_gespielt/{gameId}/{itemId} { at, abend }   eingeplante/gespielte Inhalte
 
    library/ ist nur für die Moderation lesbar (Security Rules) – Gäste
@@ -39,6 +39,7 @@ export function buildTemplate(state, name) {
     name: String(name).trim().slice(0, 40),
     plan: planOf(state).map((e) => ({ id: e.id, rounds: e.rounds })),
     scoring: state.meta?.scoring || null,
+    freiwahl: state.meta?.freiwahl || null,
     profiles,
     photos: Object.keys(photos).length ? photos : null,
     picks: state.meta?.picks || null,

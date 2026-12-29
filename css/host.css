@@ -159,6 +159,10 @@ a { color: var(--gold-200); }
 .h-picked { display: flex; align-items: center; gap: 16px; }
 .h-picked-icon { font-size: 4rem; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
 .h-picked-name { font: 800 1.8rem/1.1 var(--font-body); }
+.h-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 10px 0; }
+.h-choice .btn { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 64px; text-align: left; }
+.ctl-hub > .panel:has(.h-choice) { grid-column: 1 / -1; }
+.h-choice small { opacity: .8; white-space: nowrap; }
 .h-gamelist { display: grid; gap: 10px; }
 .h-game {
   display: flex;

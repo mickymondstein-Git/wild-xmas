@@ -185,6 +185,9 @@ export function saveScoring(api, state, scoring) {
 export const savePlan = (api, roomId, plan) =>
   api.set(`${room(roomId)}/meta/plan`, plan.map((e) => ({ id: e.id, rounds: e.rounds })));
 
+/** Freie Wahl an/aus: alle Spielnamen auf dem TV zeigen, Reihenfolge offen. */
+export const saveFreeChoice = (api, roomId, on) => api.set(`${room(roomId)}/meta/freiwahl`, on ? true : null);
+
 /** Runden des laufenden Spiels ändern (＋ Zusatzrunde / −). */
 export const setGameRounds = (api, roomId, rounds) =>
   api.update(`${room(roomId)}/game`, { rounds: Math.max(1, Math.min(MAX_ROUNDS, rounds)) });
@@ -418,6 +421,7 @@ export function applyTemplate(api, state, t) {
   const upd = {
     [`${R}/meta/plan`]: Array.isArray(t.plan) ? t.plan : Object.values(t.plan || {}),
     [`${R}/meta/scoring`]: t.scoring || null,
+    [`${R}/meta/freiwahl`]: t.freiwahl || null,
     [`${R}/meta/picks`]: t.picks || null,
     [`${R}/meta/cats`]: t.cats || null,
     [`${R}/meta/profiles`]: null,

@@ -17,7 +17,7 @@ import {
 import { sortedTeams, playerList, isOnline, teamColor, TEAM_COLORS, randomTeamName } from '../core/teams.js';
 import { ranking, matchList, gameLeaders, nextMatchNo, pointsFor, pointsText, scoringOf, isFinale, MAX_EACH } from '../core/scoring.js';
 import { GAMES, getGame } from '../../games/registry.js';
-import { planOf, unplannedGames, lastMatchOf, nextPlanned, roundInfo, MAX_ROUNDS } from '../core/plan.js';
+import { planOf, unplannedGames, lastMatchOf, nextPlanned, isFreeChoice, roundInfo, MAX_ROUNDS } from '../core/plan.js';
 import { makeCtx, mountGameView, ensureStyles } from '../core/games.js';
 import { qrSvg } from '../core/qr.js';
 import { keepAwake } from '../core/device.js';
@@ -312,6 +312,7 @@ function buildRoomUI(store, id) {
       await A.clearPlayed(api);
       toast('Markierungen gelöscht.', 'ok');
     },
+    freeChoice: () => A.saveFreeChoice(api, id, !isFreeChoice(S())),
     // Punkte-Regel des Abends
     scoringMode: (d) => A.saveScoring(api, S(), { ...scoringOf(S()), mode: d.mode }),
     scoringEach: (d) => {
@@ -348,6 +349,8 @@ function buildRoomUI(store, id) {
     startGame: async (d) => {
       if (S().game) return toast('Es läuft schon ein Spiel.');
       const g = getGame(d.game);
+      // Bei freier Wahl liegen alle Spiele nebeneinander – ein Fehltipp soll nichts starten
+      if (d.ask && !(await confirmDialog(`${g.title} starten?`, 'Das Spiel erscheint sofort auf dem TV und auf den Handys.', '▶ Starten', 'btn-green'))) return;
       const src = await A.startGame(api, S(), d.game);
       toast(`${g.icon} ${g.title} gestartet${src === 'beispiel' ? ' (mit Beispielinhalten)' : ''}!`, 'ok');
       tab = 'control';
@@ -679,10 +682,17 @@ function buildRoomUI(store, id) {
     const next = nextPlanned(s);
     const nextDef = next ? getGame(next.id) : null;
     const n = nextMatchNo(s);
+    const open = isFreeChoice(s) ? planOf(s).filter((e) => !lastMatchOf(s, e.id)) : [];
     patch($('.ctl-hub', root), `
       <div class="panel h-card">
-        <h2 class="script gold-text h-title">Als Nächstes</h2>
-        ${nextDef ? `
+        <h2 class="script gold-text h-title">${open.length ? 'Was spielen wir?' : 'Als Nächstes'}</h2>
+        ${open.length ? `
+          <div class="label muted">Spiel ${n}${scoringOf(s).finale ? '' : ` · Sieg = ${pointsText(pointsFor(s, n))}`}</div>
+          <div class="h-choice">${open.map((e) => {
+            const g = getGame(e.id);
+            return `<button class="btn btn-green" data-action="startGame" data-ask="1" data-game="${e.id}"><span>${esc(g.icon)} ${esc(g.title)}</span><small>${e.rounds} ${e.rounds === 1 ? 'Runde' : 'Runden'}</small></button>`;
+          }).join('')}</div>
+          <p class="muted small">Auf dem TV sind alle Namen zu sehen. Tippe an, was als Nächstes gespielt wird.</p>` : nextDef ? `
           <div class="h-picked">
             <span class="h-picked-icon">${esc(nextDef.icon)}</span>
             <div><div class="label muted">Spiel ${n} · ${next.rounds} ${next.rounds === 1 ? 'Runde' : 'Runden'} · Sieg = ${pointsText(pointsFor(s, n, next.id))}</div>
@@ -703,7 +713,8 @@ function buildRoomUI(store, id) {
   /* ---------- 🗓 Ablauf: Punkte-Regel, Spiele, Reihenfolge, Runden ---------- */
   function renderPlan(s) {
     const plan = planOf(s);
-    const next = nextPlanned(s);
+    const free = isFreeChoice(s);
+    const next = free ? null : nextPlanned(s);
     const extra = unplannedGames(s);
     const sc = scoringOf(s);
     const contentInfo = (g) => {
@@ -718,14 +729,14 @@ function buildRoomUI(store, id) {
       const revealed = !!s.meta?.revealed?.[e.id];
       const status = m
         ? `<span class="h-pill ok">✓ Spiel ${m.matchNo}: ${esc(wt?.name || '?')} +${m.points}</span>`
-        : revealed ? '<span class="h-pill">aufgerufen</span>' : '<span class="h-pill">verdeckt</span>';
+        : free ? '' : revealed ? '<span class="h-pill">aufgerufen</span>' : '<span class="h-pill">verdeckt</span>';
       return `
         <div class="h-plan-row ${m ? 'is-done' : ''} ${next?.id === e.id ? 'is-next' : ''}">
           <div class="h-plan-pos">${i + 1}</div>
           <span class="h-game-icon">${esc(g.icon)}</span>
           <div class="h-game-text">
             <b>${esc(g.title)}</b> ${status}
-            ${m ? '' : `<span class="h-pill ${isFinale(s, e.id) && sc.finale ? 'warn' : ''}">Sieg = ${pointsText(pointsFor(s, i + 1, e.id))}${isFinale(s, e.id) && sc.finale ? ' · Finale ×2' : ''}</span>`}
+            ${m || (free && !(sc.finale && isFinale(s, e.id))) ? '' : free ? '<span class="h-pill warn">Finale ×2</span>' : `<span class="h-pill ${isFinale(s, e.id) && sc.finale ? 'warn' : ''}">Sieg = ${pointsText(pointsFor(s, i + 1, e.id))}${isFinale(s, e.id) && sc.finale ? ' · Finale ×2' : ''}</span>`}
             <div class="muted small">${esc(g.roundUnit || '')} · ${contentInfo(g)}</div>
             ${g.noContent ? '' : `<button class="btn btn-sm btn-dark h-pick-btn" data-action="editPicks" data-game="${e.id}">📋 Inhalte: ${pickedIds(s, e.id).length ? `<b>${pickedIds(s, e.id).length} ausgewählt</b>` : '🎲 zufällig'}${catsText(g, s)}</button>`}
           </div>
@@ -801,6 +812,10 @@ function buildRoomUI(store, id) {
       </div>
       <div class="panel h-card">
         <h2 class="script gold-text h-title">🗓 Ablauf des Abends</h2>
+        <label class="h-check">
+          <input type="checkbox" data-action="freeChoice" ${free ? 'checked' : ''}>
+          <span><b>Freie Wahl</b> – der TV zeigt alle Spielnamen von Anfang an, du suchst jedes Mal das nächste Spiel aus</span>
+        </label>
         <p class="muted small">Reihenfolge mit ▲▼, Runden mit −/+. Mit ▶ Starten geht ein Spiel auch außer der Reihe los.</p>
         <div class="h-plan">${rows || '<p class="muted">Kein Spiel im Ablauf.</p>'}</div>
         ${extra.length ? `

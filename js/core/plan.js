@@ -7,6 +7,8 @@
    rooms/{id}/meta/plan       [{ id, rounds }]   Reihenfolge + Runden
    rooms/{id}/meta/revealed   { gameId: true }   schon aufgerufen → Name
                                                  auf der TV-Kachel sichtbar
+   rooms/{id}/meta/freiwahl   true               alle Namen von Anfang an sichtbar,
+                                                 die Moderation wählt jedes Spiel frei
    rooms/{id}/game/rounds     geplante Runden des laufenden Spiels
                               (＋ Zusatzrunde erhöht sie)
    rooms/{id}/game/roundNo    nur bei Spielen ohne eigene Rundenzählung
@@ -34,6 +36,9 @@ export function planOf(state) {
     .filter((e) => e && getGame(e.id) && !seen.has(e.id) && seen.add(e.id))
     .map((e) => ({ id: e.id, rounds: clampRounds(e.rounds ?? getGame(e.id).defaultRounds) }));
 }
+
+/** Freie Wahl: Die TV-Tafel zeigt alle Namen, es gibt kein festes „nächstes Spiel“. */
+export const isFreeChoice = (state) => !!state.meta?.freiwahl;
 
 /** Spiele, die (noch) nicht im Ablauf stehen. */
 export const unplannedGames = (state) => {
