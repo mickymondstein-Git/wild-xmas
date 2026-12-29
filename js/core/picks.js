@@ -40,6 +40,7 @@ export function itemLabel(item) {
   if (item.kategorie && item.begriffe) return item.kategorie;
   if (item.begriff) return item.kategorie ? `${item.begriff} · ${item.kategorie}` : item.begriff;
   if (item.links || item.rechts) return `${item.links || '?'} ↔ ${item.rechts || '?'}`;
+  if (item.wort) return item.wort;
   if (item.titel) return item.interpret ? `${item.titel} – ${item.interpret}` : item.titel;
   if (item.antwort) return `🖼 ${item.antwort}`;
   return JSON.stringify(item).slice(0, 60);
