@@ -98,7 +98,7 @@ export function plannedItems(game, state, content, rounds, count) {
 }
 
 /**
- * Inhalte für den Spielstart: gewählte zuerst (in Reihenfolge), Rest gemischt.
+ * Inhalte für den Spielstart: gewählte zuerst (in Reihenfolge), Rest gemischt (Ungespieltes vor Gespieltem).
  * → { content, ordered, count }   ordered: Reihenfolge steht fest (das Spiel mischt nicht mehr);
  *   count = Anzahl der gewählten Inhalte (sie stehen vorne).
  */
@@ -111,11 +111,14 @@ export function orderedContent(state, gameId, all, game = null) {
     const inCats = all.filter((it) => cats.includes(catOf(game, it)) || want.has(itemId(it)));
     if (inCats.length) all = inCats;
   }
-  // Ohne Auswahl wird hier gemischt (statt im Spiel) – so ist bekannt, was drankommt
-  if (!ids.length) return { content: shuffle(all), ordered: true, count: 0 };
+  // Ohne Auswahl wird hier gemischt (statt im Spiel) – so ist bekannt, was drankommt.
+  // Noch nie Gespieltes kommt zuerst, schon Gespieltes nur, wenn sonst nichts übrig ist.
+  const played = state.library?._gespielt?.[gameId] || {};
+  const mix = (list) => [...shuffle(list.filter((it) => !played[itemId(it)])), ...shuffle(list.filter((it) => played[itemId(it)]))];
+  if (!ids.length) return { content: mix(all), ordered: true, count: 0 };
   const byId = new Map(all.map((it) => [itemId(it), it]));
   const chosen = ids.map((id) => byId.get(id)).filter(Boolean);
-  if (!chosen.length) return { content: shuffle(all), ordered: true, count: 0 };
+  if (!chosen.length) return { content: mix(all), ordered: true, count: 0 };
   const taken = new Set(chosen);
-  return { content: [...chosen, ...shuffle(all.filter((it) => !taken.has(it)))], ordered: true, count: chosen.length };
+  return { content: [...chosen, ...mix(all.filter((it) => !taken.has(it)))], ordered: true, count: chosen.length };
 }
