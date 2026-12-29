@@ -272,7 +272,10 @@ html, body.tv {
 /* Viele Spiele (schmale Kacheln): Namen dürfen umbrechen, Größe passt sich der Kachel an */
 .hub-tiles.is-many .tile-inner { container-type: inline-size; }
 .hub-tiles.is-many .tile-title { white-space: normal; text-wrap: balance; line-height: 1.02; font-size: min(42px, 17cqi); }
+.hub-tiles.is-many .tile-title.is-xlong { font-size: min(35px, 14cqi); }
 .hub-tiles.is-many .tile.is-shown .tile-icon { font-size: 52px; }
+.hub-tiles.is-many .tile.is-played .tile-icon { font-size: 40px; }
+.hub-tiles.is-many .tile-badge { flex: none; }
 .tile-badge {
   margin-top: 6px;
   max-width: 100%;
