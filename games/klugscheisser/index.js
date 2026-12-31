@@ -1,35 +1,36 @@
 /* =====================================================================
    Spielmodul: KLUGSCHEISSER 🧐
    ---------------------------------------------------------------------
-   Auf dem TV steht ein echtes, aber kaum bekanntes Wort. Jedes Team denkt
-   sich gemeinsam eine glaubwürdige Erklärung aus, eine Person (reihum)
-   tippt sie ins Handy. Die Moderation liest gegen und bessert Tippfehler
-   aus. Dann zeigt der TV gemischt: die echte Erklärung, eine falsche aus
-   der Vorbereitung und die der Teams. Jedes Team tippt geheim, was stimmt.
-     Punkte:  echte Erklärung gefunden             +2
-              ein anderes Team fällt auf uns rein  +1 (je Team)
-              Team hat das Wort wirklich gewusst   +2 (und tippt nicht mit)
+   Auf dem TV steht ein echtes, aber kaum bekanntes Wort. EIN Team
+   schreibt: Jede Person tippt am Handy eine eigene falsche Erklärung. Ist
+   das Team kleiner als das andere, schreibt die Moderation eine dazu. Die
+   Moderation liest gegen. Dann zeigt der TV gemischt alle falschen und die
+   echte Erklärung, und das ANDERE Team einigt sich auf eine. Beim nächsten
+   Wort wird gewechselt (bei 3–4 Teams schreibt eins, die übrigen raten).
+     Punkte:  echte Erklärung gefunden   +2 fürs ratende Team
+              reingefallen               +1 fürs schreibende Team
    Damit sich nichts verrät: Alle Erklärungen erscheinen in
    GROSSBUCHSTABEN, ohne Schlusspunkt, Anführungszeichen und Emojis.
 
    Datenstruktur (rooms/{id}/game, öffentlich):
      step        'idle' | 'write' | 'check' | 'vote' | 'votes' | 'reveal'
      qNo         laufendes Wort (1 …)   ·   word   das Wort
-     writers     { teamId: uid }   wer für sein Team tippt und abstimmt
+     writeTeam   teamId, das schreibt   ·   extra  true = Moderation schreibt mit
+     wrote       { teamId: Anzahl }     wie oft das Team schon dran war (inkl. jetzt)
+     voters      { teamId: uid }        wer für ein ratendes Team tippt
      inputsOpen  Handys dürfen schreiben (Security Rules)
      timer       { startAt, limit }   Uhr fürs Ausdenken (schließt nicht selbst)
      inputs/{uid} { q, text }  bzw. beim Abstimmen  { q, vote }
      opts        ['ERKLÄRUNG', …]   gemischt, ab 'vote' – ohne Urheber
-     knows       { teamId: true }   Team hat das Wort gewusst
      votes       { teamId: Nummer } ab 'votes'
-     by          ['echt' | 'falsch' | teamId, …]  erst ab 'reveal'
+     by          ['echt' | 'mod' | uid, …]  erst ab 'reveal'
      award       { teamId: Punkte }  ab 'reveal' (verbucht)
-   rooms/{id}/private/{uid}: { ks: { q, own } }  Nummer der eigenen Erklärung (-1 = keine)
-   hostOnly/{id}/game: { words: [{ wort, echt, falsch }], qIdx, by, knows }
-   library/klugscheisser: [{ wort, echt, falsch }]
+   hostOnly/{id}/game: { words: [{ wort, echt, falsch }], qIdx, by, modText }
+   library/klugscheisser: [{ wort, echt, falsch }]   falsch = Vorschlag für die Moderation
    ===================================================================== */
 
 import { shuffle } from '../gleich-gedacht/index.js';
+import { activeTeamCount } from '../../js/core/picks.js';
 
 export const ID = 'klugscheisser';
 export const MAX_LEN = 80;
@@ -52,36 +53,40 @@ export function clean(text) {
 /** So steht die Erklärung überall: komplett groß (ß wird SS). */
 export const caps = (text) => clean(text).toLocaleUpperCase('de');
 
-/** Antwort-Liste mischen: [{ text, by }] */
+/** Antwort-Liste mischen: [{ text, by }]   texts: { uid | 'mod': Erklärung } */
 export function buildOptions(word, texts, mix = shuffle) {
   return mix([
     { text: caps(word.echt), by: 'echt' },
-    { text: caps(word.falsch), by: 'falsch' },
     ...Object.entries(texts).map(([by, text]) => ({ text: caps(text), by })),
   ]);
 }
 /** Punkte je Team: { teamId: n } */
-export function points(by, votes, knows = {}) {
+export function points(by, votes, writeTeam) {
   const out = {};
   const add = (id, n) => { out[id] = (out[id] || 0) + n; };
-  for (const id of Object.keys(knows || {})) if (knows[id]) add(id, 2);
   for (const [id, v] of Object.entries(votes || {})) {
-    if (knows?.[id]) continue;
-    const author = by[v];
-    if (author === 'echt') add(id, 2);
-    else if (author && author !== 'falsch' && author !== id) add(author, 1);
+    if (by[v] === 'echt') add(id, 2);
+    else if (by[v]) add(writeTeam, 1);
   }
   return out;
 }
+/** Wer schreibt als Nächstes? Das Team, das am seltensten dran war (sonst Team-Reihenfolge). */
+export const nextWriteTeam = (ids, wrote = {}) =>
+  ids.reduce((best, id) => (best == null || (wrote[id] || 0) < (wrote[best] || 0) ? id : best), null);
 
 export default {
   id: ID,
   title: 'Klugscheißer',
   icon: '🧐',
-  defaultRounds: 5,
-  roundUnit: '1 Runde = 1 Wort (alle Teams gleichzeitig)',
-  roundsDone: (g) => (g.step === 'reveal' ? Number(g.qNo) || 0 : Math.max(0, (Number(g.qNo) || 0) - 1)),
-  rules: 'Auf dem TV steht ein echtes, aber kaum bekanntes Wort. Jedes Team denkt sich gemeinsam eine glaubwürdige Erklärung aus, eine Person (reihum) tippt sie ins Handy. Du liest gegen und besserst Tippfehler aus. Dann zeigt der TV alle Erklärungen gemischt – die echte, eine falsche von uns und die der Teams. Jedes Team tippt geheim, was stimmt. Echte Erklärung gefunden: 2 Punkte. Ein anderes Team reingelegt: 1 Punkt.',
+  defaultRounds: 3,
+  roundUnit: '1 Runde = jedes Team schreibt einmal',
+  itemsPerRound: (s) => activeTeamCount(s),   // pro Runde ein Wort je Team
+  roundsDone: (g, s) => {
+    const n = activeTeamCount(s) || 1;
+    const words = g.step === 'reveal' ? Number(g.qNo) || 0 : Math.max(0, (Number(g.qNo) || 0) - 1);
+    return Math.floor(words / n);
+  },
+  rules: 'Auf dem TV steht ein echtes, aber kaum bekanntes Wort. Ein Team schreibt: Jede Person tippt eine eigene falsche Erklärung ins Handy. Ist das Team kleiner als das andere, schreibst du am Tablet eine dazu. Du liest gegen und besserst Tippfehler aus. Dann zeigt der TV alle falschen und die echte Erklärung gemischt, und das andere Team einigt sich auf eine. Echte gefunden: 2 Punkte fürs ratende Team. Reingefallen: 1 Punkt fürs schreibende Team. Beim nächsten Wort wird gewechselt.',
   styles: new URL('./style.css', import.meta.url).href,
   sample: new URL('./beispiel.json', import.meta.url).href,
   contentEditLabel: '✏️ Wörter bearbeiten',

@@ -12,7 +12,7 @@ export default function mount(el, ctx) {
   const list = (Array.isArray(cur) ? cur : Object.values(cur || {})).filter(Boolean);
   el.innerHTML = `
     <div class="ks-ce">
-      <p class="small">Ein Wort pro Zeile: <code>Wort | echte Erklärung | falsche Erklärung</code>. Je Erklärung höchstens ${MAX_LEN} Zeichen, beide etwa gleich lang und knapp – sonst verrät die Form die Lösung.</p>
+      <p class="small">Ein Wort pro Zeile: <code>Wort | echte Erklärung | falsche Erklärung</code>. Je Erklärung höchstens ${MAX_LEN} Zeichen, kurz und knapp wie im Lexikon. Die falsche ist ein Vorschlag für dich, wenn du beim kleineren Team mitschreibst.</p>
       <textarea class="ks-ce-text" rows="16" spellcheck="true" placeholder="Mumpitz | großer Unsinn | Hügel aus Schnee am Wegrand"></textarea>
       <div class="ks-ce-foot">
         <span class="small muted ks-ce-count"></span>

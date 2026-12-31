@@ -24,7 +24,8 @@
 }
 /* Sobald die Erklärungen stehen, macht sich das Wort kleiner */
 .ks-tv.has-opts { grid-template-rows: 54px 144px minmax(0, 1fr); gap: 12px; }
-.ks-tv.has-opts .ks-word { font-size: 74px; }
+.ks-tv.has-opts .ks-word { font-size: 68px; }
+.ks-tv.has-opts .ks-qinner { padding-block: 0; }
 .ks-tv.has-opts .ks-stage { gap: 14px; }
 .ks-top { font-size: 40px; color: var(--gold-200); text-shadow: 0 3px 8px #000; padding: 0 20px; display: flex; align-items: center; }
 .ks-qframe { --frame: 26px; min-height: 0; }
@@ -87,6 +88,10 @@
 .ks-opts[data-n="5"] .ks-text, .ks-opts[data-n="6"] .ks-text { font-size: 30px; }
 .ks-opts[data-n="5"], .ks-opts[data-n="6"] { gap: 8px; }
 .ks-opts[data-n="5"] .ks-letter, .ks-opts[data-n="6"] .ks-letter { width: 58px; height: 58px; font-size: 36px; }
+.ks-opts[data-n="7"], .ks-opts[data-n="8"] { gap: 6px; }
+.ks-opts[data-n="7"] .ks-opt, .ks-opts[data-n="8"] .ks-opt { min-height: 58px; padding-block: 3px; }
+.ks-opts[data-n="7"] .ks-text, .ks-opts[data-n="8"] .ks-text { font-size: 25px; }
+.ks-opts[data-n="7"] .ks-letter, .ks-opts[data-n="8"] .ks-letter { width: 48px; height: 48px; font-size: 30px; }
 .ks-foot { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
 .ks-chip { display: inline-flex; align-items: center; font: 800 30px/1 var(--font-body); color: #fff; padding: 10px 22px; border-radius: 999px; background: rgba(20,2,6,.82); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--team) 55%, transparent); }
 .ks-chip.is-done { box-shadow: inset 0 0 0 4px var(--team); }
@@ -105,7 +110,8 @@
 .ks-h-writer { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ks-h-edit { width: 100%; font-size: 1.15rem; resize: vertical; }
 .ks-h-prev { font: 800 1rem/1.3 var(--font-body); color: var(--gold-200); overflow-wrap: anywhere; }
-.ks-h-knows { font-weight: 700; color: var(--gold-200); }
+.ks-h-mod { padding: 10px 12px; margin-bottom: 12px; border-radius: var(--r-md); box-shadow: inset 0 0 0 2px var(--gold-300); display: grid; gap: 8px; }
+.ks-h-mod:empty { display: none; }
 .ks-h-pts { font: 900 1.4rem/1 var(--font-body); color: var(--gold-200); }
 .ks-h-opts { display: grid; gap: 6px; margin-bottom: 12px; }
 .ks-h-opt { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); gap: 8px; padding: 8px 12px; border-radius: var(--r-md); background: rgba(0,0,0,.3); overflow-wrap: anywhere; }
@@ -144,7 +150,6 @@
 }
 .ks-p-opt b { font-size: 1.4rem; color: var(--gold-200); }
 .ks-p-opt:disabled { cursor: default; }
-.ks-p-opt.is-own { opacity: .45; }
 .ks-p-opt.is-on { background: rgba(40,150,80,.6); box-shadow: inset 0 0 0 3px #b9ffd0; }
 
 /* ---------------------------------------------------------------------
